@@ -10,6 +10,8 @@ use super::types::{PlaybackCommand, PlaybackEvent, PlaybackItem, PlaybackStatus}
 
 #[path = "worker_poll.rs"]
 mod poll;
+#[path = "worker_recovery.rs"]
+mod recovery;
 
 const TICK: Duration = Duration::from_millis(100);
 const PROGRESS_INTERVAL: Duration = Duration::from_millis(200);
@@ -33,6 +35,9 @@ pub(crate) struct PlaybackWorker {
     session: Option<Session>,
     status: PlaybackStatus,
     last_progress: Instant,
+    pending_recovery: Option<recovery::PendingRecovery>,
+    recovery_position: Option<f64>,
+    recovery_watch: Option<recovery::RecoveryWatch>,
 }
 
 impl PlaybackWorker {
@@ -52,6 +57,9 @@ impl PlaybackWorker {
             session: None,
             status: PlaybackStatus::Stopped,
             last_progress: Instant::now(),
+            pending_recovery: None,
+            recovery_position: None,
+            recovery_watch: None,
         }
     }
 
@@ -72,6 +80,7 @@ impl PlaybackWorker {
     }
 
     fn handle_command(&mut self, command: PlaybackCommand) {
+        self.prepare_command(&command);
         match command {
             PlaybackCommand::PlayQueue { items, start_index } => {
                 self.play_queue(items, start_index);
@@ -81,6 +90,8 @@ impl PlaybackWorker {
                     self.start_play(0, false);
                 }
             }
+            PlaybackCommand::Play => self.play(),
+            PlaybackCommand::Pause => self.pause(),
             PlaybackCommand::TogglePlay => self.toggle_play(),
             PlaybackCommand::Next => {
                 if self.queue.next().is_some() {
@@ -93,6 +104,9 @@ impl PlaybackWorker {
                 }
             }
             PlaybackCommand::Seek { secs } => self.seek(secs),
+            PlaybackCommand::RecoverAfterSuspend { position_secs } => {
+                self.recover_after_suspend(position_secs);
+            }
             PlaybackCommand::SetVolume(volume) => {
                 if volume.is_finite() {
                     self.volume = volume.clamp(0.0, 1.0);
@@ -137,22 +151,9 @@ impl PlaybackWorker {
         let Some(item) = self.queue.current().cloned() else {
             return;
         };
-        if self.engine.is_none() {
-            match (self.factory)() {
-                Ok(engine) => {
-                    engine.set_volume(self.volume);
-                    self.engine = Some(engine);
-                }
-                Err(err) => {
-                    self.session = None;
-                    self.set_status(PlaybackStatus::Error);
-                    self.emit_queue();
-                    self.emit(PlaybackEvent::Error {
-                        message: friendly_error(&err),
-                    });
-                    return;
-                }
-            }
+        self.recovery_position = None;
+        if !self.ensure_engine() {
+            return;
         }
         let Some(engine) = self.engine.as_deref() else {
             return;
@@ -179,6 +180,41 @@ impl PlaybackWorker {
         self.emit_progress_now();
     }
 
+    fn ensure_engine(&mut self) -> bool {
+        if self.engine.is_none() {
+            match (self.factory)() {
+                Ok(engine) => {
+                    engine.set_volume(self.volume);
+                    self.engine = Some(engine);
+                }
+                Err(err) => {
+                    self.session = None;
+                    self.set_status(PlaybackStatus::Error);
+                    self.emit_queue();
+                    self.emit(PlaybackEvent::Error {
+                        message: friendly_error(&err),
+                    });
+                    return false;
+                }
+            }
+        }
+        true
+    }
+
+    /// 幂等播放：播放中忽略，暂停时恢复，停止/错误时从当前队列项重新开始。
+    fn play(&mut self) {
+        if self.status != PlaybackStatus::Playing {
+            self.toggle_play();
+        }
+    }
+
+    /// 幂等暂停：仅在播放中暂停，其他状态忽略。
+    fn pause(&mut self) {
+        if self.status == PlaybackStatus::Playing {
+            self.toggle_play();
+        }
+    }
+
     fn toggle_play(&mut self) {
         match self.status {
             PlaybackStatus::Playing => {
@@ -192,6 +228,14 @@ impl PlaybackWorker {
                 self.emit_progress_now();
             }
             PlaybackStatus::Paused => {
+                if self.engine.is_none() || self.session.is_none() {
+                    if self.pending_recovery.is_some() {
+                        self.attempt_recovery();
+                    } else if !self.retry_failed_recovery() {
+                        self.start_play(0, false);
+                    }
+                    return;
+                }
                 if let Some(session) = self.session.as_mut() {
                     session.want_paused = false;
                 }
@@ -204,7 +248,7 @@ impl PlaybackWorker {
                 if self.queue.current().is_none() && !self.queue.is_empty() {
                     self.queue.set_current(0);
                 }
-                if self.queue.current().is_some() {
+                if self.queue.current().is_some() && !self.retry_failed_recovery() {
                     self.start_play(0, false);
                 }
             }

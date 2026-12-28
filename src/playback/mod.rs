@@ -44,3 +44,5 @@ mod test_support;
 mod tests;
 #[cfg(test)]
 mod tests_control;
+#[cfg(test)]
+mod tests_recovery;

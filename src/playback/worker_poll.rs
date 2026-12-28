@@ -12,8 +12,20 @@ enum PollAction {
     Error(PlaybackError),
 }
 
+fn is_transient_recovery_error(err: &PlaybackError) -> bool {
+    match err {
+        PlaybackError::Device(_) | PlaybackError::Network(_) | PlaybackError::Http(_) => true,
+        PlaybackError::Source(msg) => {
+            msg.contains("网络") || msg.contains("HTTP") || msg.contains("超时")
+        }
+        PlaybackError::Unsupported(_) | PlaybackError::Decode(_) => false,
+    }
+}
+
 impl PlaybackWorker {
     pub(super) fn poll(&mut self) {
+        self.check_recovery_watch();
+        self.maybe_retry_recovery();
         match self.plan_poll() {
             PollAction::None => {}
             PollAction::PauseNow => {
@@ -79,6 +91,7 @@ impl PlaybackWorker {
     }
 
     fn handle_track_finished(&mut self) {
+        self.recovery_watch = None;
         if self.queue.next().is_some() {
             self.start_play(0, false);
             return;
@@ -102,6 +115,9 @@ impl PlaybackWorker {
             self.engine = None;
         } else if let Some(engine) = self.engine.as_deref() {
             engine.stop();
+        }
+        if self.retry_recovery_after_error(is_transient_recovery_error(&err)) {
+            return;
         }
         self.set_status(PlaybackStatus::Error);
         self.emit(PlaybackEvent::Error {

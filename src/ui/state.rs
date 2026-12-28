@@ -73,6 +73,7 @@ pub(crate) struct AppState {
     pub(crate) playback_queue: Vec<PlaybackItem>,
     pub(crate) playback_current_index: Option<usize>,
     pub(crate) playback_status: PlaybackStatus,
+    pub(crate) suspend_resume_position: Option<f64>,
     pub(crate) last_song_click: Option<(i64, Instant)>,
     pub(crate) view_loading: bool,
     pub(crate) loading_more: bool,
@@ -106,6 +107,7 @@ impl AppState {
             playback_queue: Vec::new(),
             playback_current_index: None,
             playback_status: PlaybackStatus::Stopped,
+            suspend_resume_position: None,
             last_song_click: None,
             view_loading: true,
             loading_more: false,
@@ -188,6 +190,7 @@ impl AppState {
         self.playback_queue.clear();
         self.playback_current_index = None;
         self.playback_status = PlaybackStatus::Stopped;
+        self.suspend_resume_position = None;
         self.playing = false;
         self.progress = 0.0;
         self.selected_id = None;

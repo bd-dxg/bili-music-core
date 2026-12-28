@@ -1,0 +1,120 @@
+use std::sync::mpsc::Sender;
+use std::sync::{Arc, Mutex, MutexGuard};
+
+use slint::Weak;
+
+use crate::MainWindow;
+use crate::ui::model::{SearchEvent, WorkerCommand, WorkerEvent};
+use crate::ui::platform::{PlatformSlot, sync_platform};
+use crate::ui::render;
+use crate::ui::render_text;
+use crate::ui::state::AppState;
+use bili_music_core::playback::PlaybackEvent;
+
+/// 后台线程事件统一在 UI 线程处理：更新 AppState、回发后续命令并刷新界面。
+pub(super) fn dispatch_from_worker(
+    event: WorkerEvent,
+    state: Arc<Mutex<AppState>>,
+    ui: Weak<MainWindow>,
+    sender: Sender<WorkerCommand>,
+) {
+    if let Err(err) = slint::invoke_from_event_loop(move || {
+        let Some(ui) = ui.upgrade() else {
+            return;
+        };
+        let follow_ups = {
+            let mut state = lock_state(&state);
+            state.handle_event(event)
+        };
+        for command in follow_ups {
+            let _ = sender.send(command);
+        }
+        let snapshot = {
+            let state = lock_state(&state);
+            render::snapshot(&state)
+        };
+        snapshot.apply(&ui);
+    }) {
+        eprintln!("[bili-music] 无法投递界面事件: {err}");
+    }
+}
+
+pub(super) fn dispatch_search_event(
+    event: SearchEvent,
+    state: Arc<Mutex<AppState>>,
+    ui: Weak<MainWindow>,
+    library_sender: Sender<WorkerCommand>,
+) {
+    if let Err(err) = slint::invoke_from_event_loop(move || {
+        let Some(ui) = ui.upgrade() else {
+            return;
+        };
+        let follow_ups = {
+            let mut state = lock_state(&state);
+            state.handle_search_event(event)
+        };
+        for command in follow_ups {
+            let _ = library_sender.send(command);
+        }
+        let snapshot = {
+            let state = lock_state(&state);
+            render::snapshot(&state)
+        };
+        snapshot.apply(&ui);
+    }) {
+        eprintln!("[bili-music] 无法投递搜索事件: {err}");
+    }
+}
+
+pub(super) fn dispatch_playback_event(
+    event: PlaybackEvent,
+    state: Arc<Mutex<AppState>>,
+    ui: Weak<MainWindow>,
+    platform: PlatformSlot,
+) {
+    let progress_only = matches!(event, PlaybackEvent::Progress { .. });
+    if let Err(err) = slint::invoke_from_event_loop(move || {
+        let Some(ui) = ui.upgrade() else {
+            return;
+        };
+        let progress = match &event {
+            PlaybackEvent::Progress {
+                position_secs,
+                duration_secs,
+            } => Some((*position_secs, *duration_secs)),
+            _ => None,
+        };
+        {
+            let mut state = lock_state(&state);
+            state.handle_playback_event(event);
+        }
+        sync_platform(&platform, &state, progress);
+        if progress_only {
+            let (playing, progress_ratio, current_time) = {
+                let state = lock_state(&state);
+                (
+                    state.playing,
+                    state.progress,
+                    render_text::player_fields(&state).3,
+                )
+            };
+            ui.set_playing(playing);
+            ui.set_progress_ratio(progress_ratio);
+            ui.set_current_time(current_time.into());
+            return;
+        }
+        let snapshot = {
+            let state = lock_state(&state);
+            render::snapshot(&state)
+        };
+        snapshot.apply(&ui);
+    }) {
+        eprintln!("[bili-music] 无法投递播放事件: {err}");
+    }
+}
+
+pub(super) fn lock_state(state: &Mutex<AppState>) -> MutexGuard<'_, AppState> {
+    state
+        .lock()
+        .unwrap_or_else(|poisoned| poisoned.into_inner())
+}

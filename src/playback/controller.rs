@@ -48,6 +48,11 @@ impl PlaybackController {
             let _ = sender.send(command);
         }
     }
+
+    /// 返回命令发送器副本，供平台事件跨线程发送播放命令。
+    pub fn command_sender(&self) -> Option<Sender<PlaybackCommand>> {
+        self.cmd_tx.clone()
+    }
 }
 
 impl Drop for PlaybackController {

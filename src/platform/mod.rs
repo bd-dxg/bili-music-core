@@ -1,0 +1,37 @@
+#[cfg(windows)]
+mod smtc;
+mod types;
+#[cfg(windows)]
+mod win;
+#[cfg(windows)]
+mod window;
+
+pub use types::{MediaButton, PlatformEvent, PlatformPlaybackState};
+
+#[cfg(windows)]
+pub use win::PlatformIntegration;
+
+#[cfg(not(windows))]
+mod stub {
+    use super::{PlatformEvent, PlatformPlaybackState};
+
+    pub struct PlatformIntegration;
+
+    impl PlatformIntegration {
+        pub fn start(
+            _on_event: impl Fn(PlatformEvent) + Send + Sync + 'static,
+        ) -> Result<Self, String> {
+            Ok(Self)
+        }
+
+        pub fn update_now_playing(
+            &self,
+            _title: &str,
+            _artist: &str,
+            _state: PlatformPlaybackState,
+        ) {
+        }
+
+        pub fn update_progress(&self, _position_secs: f64, _duration_secs: f64) {}
+    }
+}

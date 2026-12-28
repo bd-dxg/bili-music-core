@@ -5,6 +5,7 @@ use super::test_support::*;
 use super::types::*;
 use crate::audio_core::{PlaybackError, PlaybackState};
 use std::sync::{Arc, Mutex};
+use std::time::Duration;
 
 #[test]
 fn seek_restarts_from_target_frame_and_keeps_pause_state() {
@@ -190,4 +191,50 @@ fn engine_creation_failure_reports_device_error() {
         log.iter()
             .any(|event| matches!(event, PlaybackEvent::State(PlaybackStatus::Error)))
     );
+}
+
+#[test]
+fn play_and_pause_are_idempotent() {
+    let events = EventLog::default();
+    let (controller, fake) = spawn_controller(Arc::clone(&events));
+    controller.send(PlaybackCommand::PlayQueue {
+        items: vec![item(1)],
+        start_index: 0,
+    });
+    wait_for(&events, |events| {
+        last_queue(events).is_some_and(|q| q.status == PlaybackStatus::Playing)
+    });
+
+    // 播放中 Play 忽略，不重建引擎。
+    controller.send(PlaybackCommand::Play);
+    std::thread::sleep(Duration::from_millis(180));
+    assert_eq!(fake.lock().starts, vec![0]);
+    assert_eq!(fake.lock().resumes, 0);
+
+    let base = events.lock().unwrap().len();
+    controller.send(PlaybackCommand::Pause);
+    wait_for(&events, |events| {
+        events[base..]
+            .iter()
+            .any(|event| matches!(event, PlaybackEvent::State(PlaybackStatus::Paused)))
+    });
+    assert_eq!(fake.lock().state, Some(PlaybackState::Paused));
+    let pauses = fake.lock().pauses;
+
+    // 已暂停时 Pause 忽略。
+    controller.send(PlaybackCommand::Pause);
+    std::thread::sleep(Duration::from_millis(180));
+    assert_eq!(fake.lock().pauses, pauses);
+    assert_eq!(fake.lock().state, Some(PlaybackState::Paused));
+
+    // 暂停后 Play 恢复并保持原起始帧，不重建引擎。
+    let base = events.lock().unwrap().len();
+    controller.send(PlaybackCommand::Play);
+    wait_for(&events, |events| {
+        events[base..]
+            .iter()
+            .any(|event| matches!(event, PlaybackEvent::State(PlaybackStatus::Playing)))
+    });
+    assert_eq!(fake.lock().resumes, 1);
+    assert_eq!(fake.lock().starts, vec![0]);
 }

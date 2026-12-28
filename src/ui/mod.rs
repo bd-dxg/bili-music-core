@@ -3,9 +3,11 @@ mod bindings;
 mod controller;
 mod dialog_bindings;
 mod dialogs;
+mod dispatch;
 mod error;
 mod events;
 mod model;
+mod platform;
 mod playback_state;
 mod playlist_events;
 mod render;
@@ -28,6 +30,8 @@ mod favorite_tests;
 mod library_tests;
 #[cfg(test)]
 mod persistence_tests;
+#[cfg(test)]
+mod platform_tests;
 #[cfg(test)]
 mod playback_tests;
 #[cfg(test)]

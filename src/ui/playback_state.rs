@@ -8,7 +8,7 @@ use bili_music_core::playback::{
 };
 
 impl AppState {
-    fn playback_current_item(&self) -> Option<&PlaybackItem> {
+    pub(crate) fn playback_current_item(&self) -> Option<&PlaybackItem> {
         self.playback_current_index
             .and_then(|index| self.playback_queue.get(index))
     }
@@ -38,7 +38,8 @@ impl AppState {
             .collect()
     }
 
-    pub(crate) fn toggle_play_command(&self) -> Option<PlaybackCommand> {
+    pub(crate) fn toggle_play_command(&mut self) -> Option<PlaybackCommand> {
+        self.suspend_resume_position = None;
         if self.playback_status.is_active() {
             return Some(PlaybackCommand::TogglePlay);
         }
@@ -66,7 +67,8 @@ impl AppState {
     }
 
     /// 双击列表歌曲：以当前视图歌曲重建队列并从该歌曲开始播放。
-    pub(crate) fn play_song_command(&self, song_id: i64) -> Option<PlaybackCommand> {
+    pub(crate) fn play_song_command(&mut self, song_id: i64) -> Option<PlaybackCommand> {
+        self.suspend_resume_position = None;
         let index = self.songs.iter().position(|song| song.id == song_id)?;
         Some(PlaybackCommand::PlayQueue {
             items: self.build_play_items(),
@@ -97,7 +99,8 @@ impl AppState {
         }
     }
 
-    pub(crate) fn play_next_command(&self) -> Option<PlaybackCommand> {
+    pub(crate) fn play_next_command(&mut self) -> Option<PlaybackCommand> {
+        self.suspend_resume_position = None;
         if self.playback_queue.is_empty() {
             let items = self.build_play_items();
             if items.is_empty() {
@@ -109,7 +112,8 @@ impl AppState {
         Some(PlaybackCommand::Next)
     }
 
-    pub(crate) fn play_prev_command(&self) -> Option<PlaybackCommand> {
+    pub(crate) fn play_prev_command(&mut self) -> Option<PlaybackCommand> {
+        self.suspend_resume_position = None;
         if self.playback_queue.is_empty() {
             let items = self.build_play_items();
             if items.is_empty() {
@@ -153,7 +157,8 @@ impl AppState {
         Some(PlaybackCommand::SetMode(self.mode.to_audio()))
     }
 
-    pub(crate) fn select_queue_song_command(&self, song_id: i64) -> Option<PlaybackCommand> {
+    pub(crate) fn select_queue_song_command(&mut self, song_id: i64) -> Option<PlaybackCommand> {
+        self.suspend_resume_position = None;
         let index = self
             .playback_queue
             .iter()

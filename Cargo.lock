@@ -502,6 +502,7 @@ dependencies = [
  "symphonia",
  "tokio",
  "tray-icon",
+ "windows",
 ]
 
 [[package]]

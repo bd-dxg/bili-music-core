@@ -1,18 +1,22 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::mpsc::{self, Sender};
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::{Arc, Mutex};
 
 use slint::{Timer, Weak};
 
 use crate::MainWindow;
-use crate::ui::model::{SearchCommand, SearchEvent, UiError, WorkerCommand, WorkerEvent};
+use crate::platform::PlatformIntegration;
+use crate::ui::dispatch::{
+    dispatch_from_worker, dispatch_playback_event, dispatch_search_event, lock_state,
+};
+use crate::ui::model::{SearchCommand, UiError, WorkerCommand};
+use crate::ui::platform::{PlatformSlot, PlaybackSenderSlot, dispatch_platform_event};
 use crate::ui::render;
-use crate::ui::render_text;
 use crate::ui::search_worker::SearchWorker;
 use crate::ui::state::AppState;
 use crate::ui::worker::LibraryWorker;
-use bili_music_core::playback::{PlaybackCommand, PlaybackController, PlaybackEvent};
+use bili_music_core::playback::{PlaybackCommand, PlaybackController};
 
 struct WorkerConnection {
     sender: Sender<WorkerCommand>,
@@ -31,6 +35,7 @@ pub struct UiController {
     connection: RefCell<Option<WorkerConnection>>,
     search_connection: RefCell<Option<SearchConnection>>,
     playback: RefCell<Option<PlaybackController>>,
+    platform_slot: PlatformSlot,
 }
 
 impl UiController {
@@ -42,6 +47,7 @@ impl UiController {
             connection: RefCell::new(None),
             search_connection: RefCell::new(None),
             playback: RefCell::new(None),
+            platform_slot: Arc::new(Mutex::new(None)),
         })
     }
 
@@ -106,10 +112,38 @@ impl UiController {
         }
         let playback_state = Arc::clone(&self.state);
         let playback_ui = self.ui.clone();
+        let playback_platform = Arc::clone(&self.platform_slot);
         let playback = PlaybackController::spawn(move |event| {
-            dispatch_playback_event(event, Arc::clone(&playback_state), playback_ui.clone());
+            dispatch_playback_event(
+                event,
+                Arc::clone(&playback_state),
+                playback_ui.clone(),
+                Arc::clone(&playback_platform),
+            );
         });
+        let playback_sender: PlaybackSenderSlot = Arc::new(Mutex::new(playback.command_sender()));
         *self.playback.borrow_mut() = Some(playback);
+        let platform_state = Arc::clone(&self.state);
+        let platform_ui = self.ui.clone();
+        match PlatformIntegration::start(move |event| {
+            dispatch_platform_event(
+                event,
+                Arc::clone(&platform_state),
+                platform_ui.clone(),
+                Arc::clone(&playback_sender),
+            );
+        }) {
+            Ok(platform) => {
+                let mut slot = self
+                    .platform_slot
+                    .lock()
+                    .unwrap_or_else(|poisoned| poisoned.into_inner());
+                *slot = Some(Arc::new(platform));
+            }
+            Err(err) => {
+                eprintln!("[bili-music] 初始化平台集成失败，继续以无系统媒体控制运行: {err}")
+            }
+        }
     }
 
     pub fn sync(&self, ui: &MainWindow) {
@@ -158,100 +192,14 @@ impl UiController {
     }
 }
 
-fn dispatch_from_worker(
-    event: WorkerEvent,
-    state: Arc<Mutex<AppState>>,
-    ui: Weak<MainWindow>,
-    sender: Sender<WorkerCommand>,
-) {
-    if let Err(err) = slint::invoke_from_event_loop(move || {
-        let Some(ui) = ui.upgrade() else {
-            return;
-        };
-        let follow_ups = {
-            let mut state = lock_state(&state);
-            state.handle_event(event)
-        };
-        for command in follow_ups {
-            let _ = sender.send(command);
-        }
-        let snapshot = {
-            let state = lock_state(&state);
-            render::snapshot(&state)
-        };
-        snapshot.apply(&ui);
-    }) {
-        eprintln!("[bili-music] 无法投递界面事件: {err}");
+impl Drop for UiController {
+    fn drop(&mut self) {
+        // 先释放平台集成以唤醒并 join 平台线程，再由字段顺序收尾播放控制器。
+        let platform = self
+            .platform_slot
+            .lock()
+            .unwrap_or_else(|poisoned| poisoned.into_inner())
+            .take();
+        drop(platform);
     }
-}
-
-fn dispatch_search_event(
-    event: SearchEvent,
-    state: Arc<Mutex<AppState>>,
-    ui: Weak<MainWindow>,
-    library_sender: Sender<WorkerCommand>,
-) {
-    if let Err(err) = slint::invoke_from_event_loop(move || {
-        let Some(ui) = ui.upgrade() else {
-            return;
-        };
-        let follow_ups = {
-            let mut state = lock_state(&state);
-            state.handle_search_event(event)
-        };
-        for command in follow_ups {
-            let _ = library_sender.send(command);
-        }
-        let snapshot = {
-            let state = lock_state(&state);
-            render::snapshot(&state)
-        };
-        snapshot.apply(&ui);
-    }) {
-        eprintln!("[bili-music] 无法投递搜索事件: {err}");
-    }
-}
-
-fn dispatch_playback_event(
-    event: PlaybackEvent,
-    state: Arc<Mutex<AppState>>,
-    ui: Weak<MainWindow>,
-) {
-    let progress_only = matches!(event, PlaybackEvent::Progress { .. });
-    if let Err(err) = slint::invoke_from_event_loop(move || {
-        let Some(ui) = ui.upgrade() else {
-            return;
-        };
-        {
-            let mut state = lock_state(&state);
-            state.handle_playback_event(event);
-        }
-        if progress_only {
-            let (playing, progress_ratio, current_time) = {
-                let state = lock_state(&state);
-                (
-                    state.playing,
-                    state.progress,
-                    render_text::player_fields(&state).3,
-                )
-            };
-            ui.set_playing(playing);
-            ui.set_progress_ratio(progress_ratio);
-            ui.set_current_time(current_time.into());
-            return;
-        }
-        let snapshot = {
-            let state = lock_state(&state);
-            render::snapshot(&state)
-        };
-        snapshot.apply(&ui);
-    }) {
-        eprintln!("[bili-music] 无法投递播放事件: {err}");
-    }
-}
-
-fn lock_state(state: &Mutex<AppState>) -> MutexGuard<'_, AppState> {
-    state
-        .lock()
-        .unwrap_or_else(|poisoned| poisoned.into_inner())
 }

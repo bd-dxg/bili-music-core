@@ -56,11 +56,17 @@ pub enum PlaybackCommand {
         start_index: usize,
     },
     PlayIndex(usize),
+    Play,
+    Pause,
     TogglePlay,
     Next,
     Previous,
     Seek {
         secs: f64,
+    },
+    /// 系统休眠恢复：丢弃旧音频引擎，重建后从指定位置继续播放当前队列项。
+    RecoverAfterSuspend {
+        position_secs: f64,
     },
     SetVolume(f32),
     SetMode(PlayMode),

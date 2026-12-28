@@ -204,7 +204,7 @@ Slint 回调 → UiController/AppState → WorkerCommand → LibraryWorker 线�
 | --- | --- |
 | `src/playback/types.rs` | `PlaybackItem`、`PlaybackStatus`、`QueueSnapshot`、`PlaybackCommand`、`PlaybackEvent` |
 | `src/playback/controller.rs` | `PlaybackController` 对外句柄：命令发送、后台线程创建与 Shutdown |
-| `src/playback/worker.rs`、`worker_poll.rs` | 播放状态机：队列/模式/音量/Seek/自动下一首/错误处理/进度事件 |
+| `src/playback/worker.rs`、`worker_poll.rs`、`worker_recovery.rs` | 播放状态机与休眠恢复：挂起后设备/网络瞬时错误按 500ms 重试（最长 20s）、监测播放是否真正开始、保留位置、超时后点击播放按保存位置续播 |
 | `src/playback/backend.rs` | `AudioSink`/`SourceProvider` 抽象、真实 `AudioEngine` 适配、B 站音源提供器 |
 | `src/ui/playback_state.rs` | `AppState` 播放命令构造与播放事件处理 |
 | `src/audio_core/stats.rs`、`decoder_tests.rs` | 从 engine/decoder 拆出的统计结构与测试 |
@@ -250,3 +250,32 @@ Slint 回调 → UiController/AppState → PlaybackCommand → PlaybackControlle
 ### 11.3 验证与已知限制
 
 详见 `docs/PHASE3D_VERIFICATION.md`。要点：`cargo test` 132 passed / 9 ignored、clippy 通过、release 构建 20,997,120 字节；真实关键词/BV/视频链接搜索、重复标记、无效 BV 提示、单首/批量添加、添加后双击真实播放与进度前进手工验证通过；短链真实跳转未手工验证，封面为色块占位不加载网络图片，只添加第一 P、无分页。
+
+## 12. Phase 4 Windows 集成更新
+
+### 12.1 新增模块与接入
+
+| 文件 | 职责 |
+| --- | --- |
+| `src/platform/{mod,types,smtc,win,window}.rs` | 平台线程与隐藏窗口、SMTC 初始化/按钮事件/元数据/时间线、电源广播（Suspend/Resume）、命令去重节流、退出 join；非 Windows 为空实现 stub |
+| `src/ui/platform.rs` | `AppState` 平台事件映射（媒体键/挂起暂停/恢复续播）与 SMTC 同步、平台事件回 UI 线程分发 |
+| `src/ui/dispatch.rs` | 后台线程事件（Worker/搜索/播放）经 UI 线程分发与界面刷新 |
+| `src/ui/platform_tests.rs` | 平台事件状态测试（媒体键映射、空状态边界、挂起/恢复、重复恢复、显式播放清空、SMTC 状态映射） |
+| `src/playback/tests_recovery.rs` | 5 项休眠恢复测试（重建引擎续播、无队列空操作、瞬时设备错误重试、网络错误重试保留位置、超时后按保存位置续播及再次失败保留位置） |
+| `src/tray.rs` | 托盘菜单新增“上一首 / 下一首”，tooltip 改为 `BiliMusic Native`；“显示主窗口”与左键点击先解除最小化再显示 |
+
+### 12.2 数据流
+
+```text
+平台线程（SMTC 按钮 / WM_POWERBROADCAST）
+  → slint::invoke_from_event_loop → AppState::handle_platform_event
+  → PlaybackCommand（Play/Pause/Next/Previous/RecoverAfterSuspend）→ 播放控制器
+  → PlaybackEvent → AppState 更新 → SMTC 元数据/状态/时间线同步 + UI 刷新
+```
+
+- 沿用应用内音量，不实现开机启动，SMTC 暂不显示封面。
+- 挂起时仅播放中才暂停并记录位置；唤醒时重建音频引擎并按原位置继续播放；恢复启动阶段遇到的设备/网络/HTTP 瞬时错误每 500ms 重试最长 20 秒，超时后点击播放从保存位置续播（再次失败仍保留位置）。
+
+### 12.3 验证与已知限制
+
+详见 `docs/PHASE4_VERIFICATION.md`。自动化验证：`cargo test` 146 passed / 9 ignored、clippy 通过、release 构建 21,104,128 字节。实机验证：媒体键/媒体卡片、托盘菜单（含最小化后恢复窗口）、睡眠唤醒原位置续播与退出均通过。挂起位置存在约 200ms 级误差；平台 Win32 集成不做自动化桌面测试。

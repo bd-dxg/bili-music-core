@@ -1,6 +1,7 @@
 // Phase 0 本地 WAV 引擎保留编译以维持依赖与既有文件不变，Phase 3B 不实例化也不调用它。
 #[allow(dead_code)]
 mod audio;
+mod platform;
 mod tray;
 mod ui;
 
