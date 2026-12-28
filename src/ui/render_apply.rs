@@ -1,0 +1,71 @@
+use std::rc::Rc;
+
+use slint::{ModelRc, VecModel};
+
+use crate::MainWindow;
+use crate::ui::render::UiSnapshot;
+
+impl UiSnapshot {
+    pub(crate) fn apply(self, ui: &MainWindow) {
+        let queue_count = self.queue_items.len() as i32;
+        ui.set_songs(model(self.songs));
+        ui.set_playlists(model(self.playlists));
+        ui.set_queue_items(model(self.queue_items));
+        ui.set_queue_count(queue_count);
+        ui.set_add_dialog_candidates(model(self.add_candidates));
+        ui.set_page_title(self.page_title.into());
+        ui.set_page_subtitle(self.page_subtitle.into());
+        ui.set_active_nav(self.active_nav.into());
+        ui.set_active_playlist_id(self.active_playlist_id);
+        if ui.get_search_text().as_str() != self.search_text {
+            ui.set_search_text(self.search_text.into());
+        }
+        ui.set_empty_title(self.empty_title.into());
+        ui.set_empty_hint(self.empty_hint.into());
+        ui.set_loading(self.loading);
+        ui.set_loading_more(self.loading_more);
+        ui.set_has_more(self.has_more);
+        ui.set_notice_text(self.notice_text.into());
+        ui.set_notice_error(self.notice_error);
+        ui.set_current_title(self.current_title.into());
+        ui.set_current_artist(self.current_artist.into());
+        ui.set_current_duration(self.current_duration.into());
+        ui.set_current_time(self.current_time.into());
+        ui.set_current_accent(self.current_accent);
+        ui.set_current_favorite(self.current_favorite);
+        ui.set_playing(self.playing);
+        ui.set_progress_ratio(self.progress_ratio);
+        ui.set_volume_ratio(self.volume_ratio);
+        ui.set_volume_text(self.volume_text.into());
+        ui.set_mode_label(self.mode_label.into());
+        ui.set_playlist_dialog_open(self.playlist_dialog_open);
+        ui.set_playlist_dialog_title(self.playlist_dialog_title.into());
+        ui.set_playlist_dialog_hint(self.playlist_dialog_hint.into());
+        ui.set_playlist_dialog_confirm_label(self.playlist_dialog_confirm_label.into());
+        ui.set_playlist_dialog_error(self.playlist_dialog_error.into());
+        ui.set_playlist_dialog_allow_delete(self.playlist_dialog_allow_delete);
+        ui.set_confirm_open(self.confirm_open);
+        ui.set_confirm_title(self.confirm_title.into());
+        ui.set_confirm_message(self.confirm_message.into());
+        ui.set_confirm_label(self.confirm_label.into());
+        ui.set_song_actions_open(self.song_actions_open);
+        ui.set_song_actions_title(self.song_actions_title.into());
+        ui.set_song_actions_can_remove(self.song_actions_can_remove);
+        ui.set_add_dialog_open(self.add_dialog_open);
+        ui.set_add_dialog_playlist(self.add_dialog_playlist.into());
+        ui.set_add_dialog_error(self.add_dialog_error.into());
+        ui.set_add_dialog_loading(self.add_dialog_loading);
+        ui.set_add_dialog_selected_count(self.add_dialog_selected_count);
+        ui.set_search_dialog_open(self.search_dialog_open);
+        ui.set_search_dialog_searching(self.search_dialog_searching);
+        ui.set_search_dialog_has_searched(self.search_dialog_has_searched);
+        ui.set_search_dialog_error(self.search_dialog_error.into());
+        ui.set_search_dialog_selected_count(self.search_dialog_selected_count);
+        ui.set_search_dialog_submitting(self.search_dialog_submitting);
+        ui.set_search_dialog_results(model(self.search_results));
+    }
+}
+
+fn model<T: Clone + 'static>(items: Vec<T>) -> ModelRc<T> {
+    ModelRc::from(Rc::new(VecModel::from(items)))
+}

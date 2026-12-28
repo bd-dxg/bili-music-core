@@ -1,0 +1,128 @@
+import { Theme } from "../theme.slint";
+
+export component HeartButton inherits Rectangle {
+    in property <bool> active: false;
+    in property <length> button-size: 30px;
+    in property <length> glyph-size: 17px;
+    callback clicked();
+
+    width: root.button-size;
+    height: root.button-size;
+    border-radius: 7px;
+    background: touch.has-hover && !root.active ? Theme.bg-row-hover : #00000000;
+
+    Text {
+        width: parent.width;
+        height: parent.height;
+        text: root.active ? "♥" : "♡";
+        color: root.active ? Theme.heart : Theme.text-muted;
+        font-size: root.glyph-size;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    touch := TouchArea {
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+export component IconButton inherits Rectangle {
+    in property <string> glyph;
+    in property <bool> active: false;
+    in property <bool> accent: false;
+    in property <length> button-size: 32px;
+    in property <length> glyph-size: 15px;
+    callback clicked();
+
+    width: root.button-size;
+    height: root.button-size;
+    border-radius: 8px;
+    background: root.accent ? (touch.has-hover ? Theme.accent-hover : Theme.accent) : (root.active ? Theme.accent-soft : (touch.has-hover ? Theme.bg-row-hover : #00000000));
+
+    Text {
+        width: parent.width;
+        height: parent.height;
+        text: root.glyph;
+        color: root.accent ? #ffffff : (root.active ? Theme.accent-text : Theme.text-primary);
+        font-size: root.glyph-size;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    touch := TouchArea {
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+export component FlatButton inherits Rectangle {
+    in property <string> label;
+    in property <bool> primary: false;
+    in property <bool> active: false;
+    in property <bool> compact: false;
+    callback clicked();
+
+    height: root.compact ? 28px : 34px;
+    min-width: 64px;
+    border-radius: Theme.radius-sm;
+    background: root.primary ? (touch.has-hover ? Theme.accent-hover : Theme.accent) : (root.active ? Theme.accent-soft : (touch.has-hover ? Theme.bg-row-hover : Theme.bg-panel));
+    border-width: 1px;
+    border-color: root.primary ? Theme.accent : (root.active ? Theme.accent : Theme.border-strong);
+
+    Text {
+        width: parent.width;
+        height: parent.height;
+        text: root.label;
+        color: root.primary ? #ffffff : (root.active ? Theme.accent-text : Theme.text-primary);
+        font-size: root.compact ? 11px : 12px;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+
+    touch := TouchArea {
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+export component SeekBar inherits Rectangle {
+    in property <float> value: 0.0;
+    callback seek(float);
+    property <float> ratio: root.value < 0.0 ? 0.0 : (root.value > 1.0 ? 1.0 : root.value);
+
+    height: 16px;
+    background: #00000000;
+
+    Rectangle {
+        x: 0;
+        y: 6px;
+        width: parent.width;
+        height: 4px;
+        border-radius: 2px;
+        background: Theme.border-strong;
+    }
+
+    Rectangle {
+        x: 0;
+        y: 6px;
+        width: parent.width * root.ratio;
+        height: 4px;
+        border-radius: 2px;
+        background: Theme.accent;
+    }
+
+    touch := TouchArea {
+        clicked => {
+            root.seek(touch.mouse-x / touch.width);
+        }
+        moved => {
+            if (touch.pressed) {
+                root.seek(touch.mouse-x / touch.width);
+            }
+        }
+    }
+}

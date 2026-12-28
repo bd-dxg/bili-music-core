@@ -1,0 +1,219 @@
+use rusqlite::Connection;
+
+use crate::storage::{StorageError, now_unix_seconds};
+
+#[derive(Debug, Clone, Copy)]
+pub struct Migration {
+    pub version: i32,
+    pub name: &'static str,
+    pub sql: &'static str,
+}
+
+const INITIAL_SCHEMA_SQL: &str = r#"
+CREATE TABLE songs (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    bvid TEXT NOT NULL CHECK (length(trim(bvid)) > 0),
+    cid INTEGER NOT NULL CHECK (cid > 0),
+    title TEXT NOT NULL CHECK (length(trim(title)) > 0),
+    artist TEXT NOT NULL DEFAULT '',
+    cover TEXT NOT NULL DEFAULT '',
+    duration INTEGER NOT NULL DEFAULT 0 CHECK (duration >= 0),
+    extra_json TEXT NOT NULL DEFAULT '{}',
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL,
+    UNIQUE (bvid, cid)
+);
+
+CREATE INDEX idx_songs_created_at ON songs(created_at);
+CREATE INDEX idx_songs_title_nocase ON songs(title COLLATE NOCASE);
+
+CREATE TABLE favorites (
+    song_id INTEGER PRIMARY KEY REFERENCES songs(id) ON DELETE CASCADE,
+    created_at INTEGER NOT NULL
+);
+
+CREATE INDEX idx_favorites_created_at ON favorites(created_at DESC);
+
+CREATE TABLE playlists (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL CHECK (length(trim(name)) > 0),
+    description TEXT NOT NULL DEFAULT '',
+    created_at INTEGER NOT NULL,
+    updated_at INTEGER NOT NULL
+);
+
+CREATE INDEX idx_playlists_updated_at ON playlists(updated_at DESC);
+
+CREATE TABLE playlist_songs (
+    playlist_id INTEGER NOT NULL REFERENCES playlists(id) ON DELETE CASCADE,
+    song_id INTEGER NOT NULL REFERENCES songs(id) ON DELETE CASCADE,
+    position INTEGER NOT NULL CHECK (position >= 0),
+    added_at INTEGER NOT NULL,
+    PRIMARY KEY (playlist_id, song_id)
+);
+
+CREATE INDEX idx_playlist_songs_position ON playlist_songs(playlist_id, position);
+
+CREATE VIRTUAL TABLE songs_fts USING fts5(
+    title,
+    artist,
+    bvid,
+    content='songs',
+    content_rowid='id',
+    tokenize='trigram'
+);
+
+CREATE TRIGGER songs_fts_insert AFTER INSERT ON songs BEGIN
+    INSERT INTO songs_fts(rowid, title, artist, bvid)
+    VALUES (new.id, new.title, new.artist, new.bvid);
+END;
+
+CREATE TRIGGER songs_fts_delete AFTER DELETE ON songs BEGIN
+    INSERT INTO songs_fts(songs_fts, rowid, title, artist, bvid)
+    VALUES ('delete', old.id, old.title, old.artist, old.bvid);
+END;
+
+CREATE TRIGGER songs_fts_update AFTER UPDATE OF title, artist, bvid ON songs BEGIN
+    INSERT INTO songs_fts(songs_fts, rowid, title, artist, bvid)
+    VALUES ('delete', old.id, old.title, old.artist, old.bvid);
+    INSERT INTO songs_fts(rowid, title, artist, bvid)
+    VALUES (new.id, new.title, new.artist, new.bvid);
+END;
+"#;
+
+pub const MIGRATIONS: &[Migration] = &[Migration {
+    version: 1,
+    name: "initial_schema",
+    sql: INITIAL_SCHEMA_SQL,
+}];
+
+pub fn latest_version() -> i32 {
+    MIGRATIONS.iter().map(|m| m.version).max().unwrap_or(0)
+}
+
+/// 按版本顺序应用尚未执行的迁移；每个迁移在独立事务中执行，失败时回滚该迁移。
+pub fn apply_migrations(conn: &mut Connection) -> Result<i32, StorageError> {
+    apply_migrations_with(conn, MIGRATIONS)
+}
+
+pub fn apply_migrations_with(
+    conn: &mut Connection,
+    migrations: &[Migration],
+) -> Result<i32, StorageError> {
+    conn.execute_batch(
+        "CREATE TABLE IF NOT EXISTS schema_migrations (
+            version INTEGER PRIMARY KEY,
+            applied_at INTEGER NOT NULL
+        );",
+    )?;
+
+    let mut current: i32 = conn.query_row(
+        "SELECT COALESCE(MAX(version), 0) FROM schema_migrations",
+        [],
+        |row| row.get(0),
+    )?;
+
+    let mut ordered: Vec<&Migration> = migrations.iter().collect();
+    ordered.sort_by_key(|m| m.version);
+    for migration in ordered {
+        if migration.version <= current {
+            continue;
+        }
+        if migration.version != current + 1 {
+            return Err(StorageError::Migration {
+                version: migration.version,
+                message: format!(
+                    "迁移版本不连续：当前 v{current}，下一迁移为 v{}",
+                    migration.version
+                ),
+            });
+        }
+
+        let tx = conn.transaction()?;
+        tx.execute_batch(migration.sql)
+            .map_err(|e| StorageError::Migration {
+                version: migration.version,
+                message: e.to_string(),
+            })?;
+        tx.execute(
+            "INSERT INTO schema_migrations(version, applied_at) VALUES (?1, ?2)",
+            rusqlite::params![migration.version, now_unix_seconds()],
+        )
+        .map_err(|e| StorageError::Migration {
+            version: migration.version,
+            message: e.to_string(),
+        })?;
+        tx.commit().map_err(|e| StorageError::Migration {
+            version: migration.version,
+            message: e.to_string(),
+        })?;
+        current = migration.version;
+    }
+
+    Ok(current)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn apply_is_idempotent_and_records_versions() {
+        let mut conn = Connection::open_in_memory().unwrap();
+        assert_eq!(apply_migrations(&mut conn).unwrap(), latest_version());
+        assert_eq!(apply_migrations(&mut conn).unwrap(), latest_version());
+
+        let count: i64 = conn
+            .query_row("SELECT COUNT(*) FROM schema_migrations", [], |r| r.get(0))
+            .unwrap();
+        assert_eq!(count, i64::from(latest_version()));
+    }
+
+    #[test]
+    fn failed_migration_rolls_back_and_reports_version() {
+        let mut conn = Connection::open_in_memory().unwrap();
+        apply_migrations(&mut conn).unwrap();
+
+        let broken = Migration {
+            version: 2,
+            name: "broken",
+            sql: "CREATE TABLE should_rollback(id INTEGER); INSERT INTO no_such_table VALUES (1);",
+        };
+        let err = apply_migrations_with(&mut conn, &[broken]).unwrap_err();
+        match err {
+            StorageError::Migration { version, .. } => assert_eq!(version, 2),
+            other => panic!("unexpected error: {other}"),
+        }
+
+        let table_exists: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='should_rollback'",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(table_exists, 0);
+        let max_version: i32 = conn
+            .query_row(
+                "SELECT COALESCE(MAX(version), 0) FROM schema_migrations",
+                [],
+                |r| r.get(0),
+            )
+            .unwrap();
+        assert_eq!(max_version, latest_version());
+    }
+
+    #[test]
+    fn non_contiguous_migration_is_rejected() {
+        let mut conn = Connection::open_in_memory().unwrap();
+        apply_migrations(&mut conn).unwrap();
+
+        let skipped = Migration {
+            version: 3,
+            name: "gap",
+            sql: "SELECT 1;",
+        };
+        let err = apply_migrations_with(&mut conn, &[skipped]).unwrap_err();
+        assert!(matches!(err, StorageError::Migration { version: 3, .. }));
+    }
+}

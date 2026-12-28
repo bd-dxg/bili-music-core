@@ -1,0 +1,237 @@
+import { ScrollView } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+import { PlaylistItem } from "../types.slint";
+import { FlatButton } from "controls.slint";
+
+component NavButton inherits Rectangle {
+    in property <string> label;
+    in property <string> glyph;
+    in property <bool> active: false;
+    callback clicked();
+
+    height: 38px;
+    border-radius: 8px;
+    background: root.active ? Theme.accent-soft : (touch.has-hover ? Theme.bg-row-hover : #00000000);
+
+    HorizontalLayout {
+        padding-left: 12px;
+        padding-right: 12px;
+        spacing: 10px;
+        alignment: start;
+        cross-axis-alignment: center;
+
+        Text {
+            text: root.glyph;
+            width: 18px;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            color: root.active ? Theme.accent-text : Theme.text-secondary;
+            font-size: 14px;
+        }
+        Text {
+            text: root.label;
+            vertical-alignment: center;
+            color: root.active ? Theme.accent-text : Theme.text-primary;
+            font-size: 13px;
+            font-weight: root.active ? 600 : 400;
+        }
+    }
+
+    touch := TouchArea {
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+component PlaylistRow inherits Rectangle {
+    in property <PlaylistItem> item;
+    callback clicked();
+    callback more-clicked();
+
+    height: 36px;
+    border-radius: 7px;
+    background: root.item.selected ? Theme.accent-soft : (touch.has-hover ? Theme.bg-row-hover : #00000000);
+
+    touch := TouchArea {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        height: parent.height;
+        clicked => {
+            root.clicked();
+        }
+    }
+
+    HorizontalLayout {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        height: parent.height;
+        padding-left: 10px;
+        padding-right: 6px;
+        spacing: 8px;
+        cross-axis-alignment: center;
+
+        Text {
+            text: "♪";
+            color: root.item.selected ? Theme.accent-text : Theme.text-muted;
+            font-size: 12px;
+        }
+        Text {
+            text: root.item.name;
+            horizontal-stretch: 1;
+            overflow: elide;
+            color: root.item.selected ? Theme.accent-text : Theme.text-primary;
+            font-size: 12px;
+            vertical-alignment: center;
+        }
+        Text {
+            text: root.item.count_text;
+            color: Theme.text-muted;
+            font-size: 10px;
+            vertical-alignment: center;
+        }
+        Rectangle {
+            width: 24px;
+            height: 28px;
+            border-radius: 5px;
+            background: more-touch.has-hover ? Theme.bg-row-hover : #00000000;
+            Text {
+                width: parent.width;
+                height: parent.height;
+                text: "···";
+                color: Theme.text-muted;
+                font-size: 13px;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+            more-touch := TouchArea {
+                clicked => {
+                    root.more-clicked();
+                }
+            }
+        }
+    }
+}
+
+export component Sidebar inherits Rectangle {
+    in property <[PlaylistItem]> playlists;
+    in property <string> active-page: "library";
+    in property <int> active-playlist-id: -1;
+    callback navigate-library();
+    callback navigate-favorites();
+    callback select-playlist(int);
+    callback playlist-more(int);
+    callback create-playlist-requested();
+
+    width: Theme.sidebar-width;
+    background: Theme.bg-sidebar;
+
+    Rectangle {
+        x: parent.width - 1px;
+        y: 0;
+        width: 1px;
+        height: parent.height;
+        background: Theme.border;
+    }
+
+    VerticalLayout {
+        width: parent.width;
+        height: parent.height;
+        padding-top: 18px;
+        padding-bottom: 14px;
+        padding-left: 12px;
+        padding-right: 12px;
+        spacing: 8px;
+
+        Text {
+            text: "BiliMusic";
+            color: Theme.text-primary;
+            font-size: 20px;
+            font-weight: 700;
+        }
+        Text {
+            text: "本地音乐库 · 桌面播放器";
+            color: Theme.text-muted;
+            font-size: 10px;
+        }
+        Rectangle {
+            height: 1px;
+            background: Theme.border;
+        }
+        Text {
+            text: "导航";
+            color: Theme.text-muted;
+            font-size: 10px;
+            font-weight: 600;
+        }
+        NavButton {
+            label: "音乐库";
+            glyph: "♫";
+            active: root.active-page == "library";
+            clicked => {
+                root.navigate-library();
+            }
+        }
+        NavButton {
+            label: "我喜欢的";
+            glyph: "♥";
+            active: root.active-page == "favorites";
+            clicked => {
+                root.navigate-favorites();
+            }
+        }
+        Rectangle {
+            height: 1px;
+            background: Theme.border;
+        }
+        HorizontalLayout {
+            cross-axis-alignment: center;
+            spacing: 6px;
+            Text {
+                text: "我的歌单";
+                horizontal-stretch: 1;
+                color: Theme.text-muted;
+                font-size: 10px;
+                font-weight: 600;
+                vertical-alignment: center;
+            }
+            FlatButton {
+                label: "＋ 新建";
+                compact: true;
+                min-width: 66px;
+                clicked => {
+                    root.create-playlist-requested();
+                }
+            }
+        }
+        ScrollView {
+            vertical-stretch: 1;
+            content-width: self.width;
+            VerticalLayout {
+                width: parent.width;
+                spacing: 4px;
+                for playlist in root.playlists : PlaylistRow {
+                    item: playlist;
+                    clicked => {
+                        root.select-playlist(playlist.id);
+                    }
+                    more-clicked => {
+                        root.playlist-more(playlist.id);
+                    }
+                }
+            }
+        }
+        Rectangle {
+            height: 1px;
+            background: Theme.border;
+        }
+        Text {
+            text: "关闭窗口后继续在系统托盘运行";
+            color: Theme.text-muted;
+            font-size: 10px;
+            wrap: word-wrap;
+        }
+    }
+}

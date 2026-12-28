@@ -1,0 +1,193 @@
+import { Theme } from "../theme.slint";
+import { CoverArt } from "cover_art.slint";
+import { HeartButton, IconButton, FlatButton, SeekBar } from "controls.slint";
+
+export component BottomPlayer inherits Rectangle {
+    in property <string> current-title;
+    in property <string> current-artist;
+    in property <string> current-duration;
+    in property <string> current-time;
+    in property <int> current-accent: 0;
+    in property <bool> current-favorite: false;
+    in property <bool> playing: false;
+    in property <float> progress-ratio: 0.0;
+    in property <float> volume-ratio: 0.7;
+    in property <string> volume-text: "70%";
+    in property <string> mode-label: "列表循环";
+    in property <bool> queue-open: false;
+    callback toggle-current-favorite();
+    callback toggle-play();
+    callback play-prev();
+    callback play-next();
+    callback seek(float);
+    callback set-volume(float);
+    callback cycle-mode();
+    callback toggle-queue();
+
+    height: Theme.player-height;
+    background: Theme.bg-player;
+
+    Rectangle {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        height: 1px;
+        background: Theme.border;
+    }
+
+    VerticalLayout {
+        width: parent.width;
+        height: parent.height;
+        padding-top: 10px;
+        padding-bottom: 8px;
+        padding-left: 18px;
+        padding-right: 18px;
+        spacing: 8px;
+
+        HorizontalLayout {
+            height: 50px;
+            horizontal-stretch: 1;
+            spacing: 14px;
+            cross-axis-alignment: center;
+
+            HorizontalLayout {
+                width: 230px;
+                spacing: 10px;
+                cross-axis-alignment: center;
+                CoverArt {
+                    art-size: 44px;
+                    glyph-size: 19px;
+                    accent: root.current-accent;
+                }
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    alignment: center;
+                    spacing: 2px;
+                    Text {
+                        text: root.current-title;
+                        color: Theme.text-primary;
+                        font-size: 13px;
+                        font-weight: 600;
+                        overflow: elide;
+                    }
+                    Text {
+                        text: root.current-artist;
+                        color: Theme.text-secondary;
+                        font-size: 11px;
+                        overflow: elide;
+                    }
+                }
+            }
+
+            HorizontalLayout {
+                horizontal-stretch: 1;
+                spacing: 10px;
+                alignment: center;
+                cross-axis-alignment: center;
+                IconButton {
+                    glyph: "«";
+                    glyph-size: 18px;
+                    clicked => {
+                        root.play-prev();
+                    }
+                }
+                IconButton {
+                    glyph: root.playing ? "暂停" : "播放";
+                    accent: true;
+                    button-size: 40px;
+                    glyph-size: 11px;
+                    clicked => {
+                        root.toggle-play();
+                    }
+                }
+                IconButton {
+                    glyph: "»";
+                    glyph-size: 18px;
+                    clicked => {
+                        root.play-next();
+                    }
+                }
+            }
+
+            HorizontalLayout {
+                width: 230px;
+                spacing: 8px;
+                alignment: end;
+                cross-axis-alignment: center;
+                HeartButton {
+                    active: root.current-favorite;
+                    clicked => {
+                        root.toggle-current-favorite();
+                    }
+                }
+                Text {
+                    text: "音量";
+                    color: Theme.text-muted;
+                    font-size: 11px;
+                    vertical-alignment: center;
+                }
+                SeekBar {
+                    width: 72px;
+                    value: root.volume-ratio;
+                    seek(value) => {
+                        root.set-volume(value);
+                    }
+                }
+                Text {
+                    text: root.volume-text;
+                    width: 34px;
+                    color: Theme.text-secondary;
+                    font-size: 10px;
+                    horizontal-alignment: right;
+                    vertical-alignment: center;
+                }
+            }
+        }
+
+        HorizontalLayout {
+            height: 24px;
+            horizontal-stretch: 1;
+            spacing: 10px;
+            cross-axis-alignment: center;
+            Text {
+                text: root.current-time;
+                width: 40px;
+                color: Theme.text-secondary;
+                font-size: 10px;
+                horizontal-alignment: right;
+                vertical-alignment: center;
+            }
+            SeekBar {
+                horizontal-stretch: 1;
+                value: root.progress-ratio;
+                seek(value) => {
+                    root.seek(value);
+                }
+            }
+            Text {
+                text: root.current-duration;
+                width: 40px;
+                color: Theme.text-secondary;
+                font-size: 10px;
+                vertical-alignment: center;
+            }
+            FlatButton {
+                label: root.mode-label;
+                compact: true;
+                min-width: 82px;
+                clicked => {
+                    root.cycle-mode();
+                }
+            }
+            FlatButton {
+                label: "队列";
+                compact: true;
+                active: root.queue-open;
+                min-width: 58px;
+                clicked => {
+                    root.toggle-queue();
+                }
+            }
+        }
+    }
+}

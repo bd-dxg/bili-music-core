@@ -1,0 +1,46 @@
+mod actions;
+mod bindings;
+mod controller;
+mod dialog_bindings;
+mod dialogs;
+mod error;
+mod events;
+mod model;
+mod playback_state;
+mod playlist_events;
+mod render;
+mod render_apply;
+mod render_text;
+mod search_dialog;
+mod search_worker;
+mod service;
+mod service_query;
+mod state;
+mod worker;
+
+pub use controller::UiController;
+
+#[cfg(test)]
+mod error_tests;
+#[cfg(test)]
+mod favorite_tests;
+#[cfg(test)]
+mod library_tests;
+#[cfg(test)]
+mod persistence_tests;
+#[cfg(test)]
+mod playback_tests;
+#[cfg(test)]
+mod playlist_song_tests;
+#[cfg(test)]
+mod playlist_tests;
+#[cfg(test)]
+mod search_add_tests;
+#[cfg(test)]
+mod search_request_tests;
+#[cfg(test)]
+mod search_worker_tests;
+#[cfg(test)]
+mod state_tests;
+#[cfg(test)]
+mod test_support;

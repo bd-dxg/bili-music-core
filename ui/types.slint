@@ -1,0 +1,47 @@
+export struct SongItem {
+    id: int,
+    index_text: string,
+    title: string,
+    artist: string,
+    duration: string,
+    favorite: bool,
+    accent: int,
+    selected: bool,
+    current: bool,
+}
+
+export struct PlaylistItem {
+    id: int,
+    name: string,
+    description: string,
+    count_text: string,
+    selected: bool,
+}
+
+export struct QueueItem {
+    id: int,
+    index_text: string,
+    title: string,
+    artist: string,
+    current: bool,
+}
+
+export struct SelectableSong {
+    id: int,
+    title: string,
+    artist: string,
+    duration: string,
+    in_playlist: bool,
+    selected: bool,
+}
+
+export struct SearchResultItem {
+    key: string,
+    title: string,
+    artist: string,
+    bvid: string,
+    duration: string,
+    accent: int,
+    in_library: bool,
+    selected: bool,
+}

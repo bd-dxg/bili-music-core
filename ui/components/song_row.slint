@@ -1,0 +1,110 @@
+import { Theme } from "../theme.slint";
+import { SongItem } from "../types.slint";
+import { CoverArt } from "cover_art.slint";
+import { HeartButton } from "controls.slint";
+
+export component SongRow inherits Rectangle {
+    in property <SongItem> item;
+    callback select-song(int);
+    callback toggle-favorite(int);
+    callback more-clicked();
+
+    height: 54px;
+    border-radius: 8px;
+    background: root.item.selected ? Theme.bg-row-selected : (row-touch.has-hover ? Theme.bg-row-hover : #00000000);
+
+    Rectangle {
+        x: 0;
+        y: 12px;
+        width: 3px;
+        height: parent.height - 24px;
+        border-radius: 2px;
+        background: root.item.current ? Theme.accent : #00000000;
+    }
+
+    row-touch := TouchArea {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        height: parent.height;
+        clicked => {
+            root.select-song(root.item.id);
+        }
+    }
+
+    HorizontalLayout {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        height: parent.height;
+        padding-left: 16px;
+        padding-right: 10px;
+        spacing: 12px;
+        cross-axis-alignment: center;
+
+        Text {
+            text: root.item.index_text;
+            width: 26px;
+            horizontal-alignment: right;
+            color: Theme.text-muted;
+            font-size: 11px;
+        }
+        CoverArt {
+            art-size: 38px;
+            glyph-size: 16px;
+            accent: root.item.accent;
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: 2px;
+            Text {
+                text: root.item.title;
+                color: root.item.selected ? Theme.accent-text : Theme.text-primary;
+                font-size: 13px;
+                font-weight: root.item.selected ? 600 : 400;
+                overflow: elide;
+            }
+            Text {
+                text: root.item.artist;
+                color: Theme.text-secondary;
+                font-size: 11px;
+                overflow: elide;
+            }
+        }
+        Text {
+            text: root.item.duration;
+            width: 48px;
+            horizontal-alignment: right;
+            color: Theme.text-secondary;
+            font-size: 12px;
+            vertical-alignment: center;
+        }
+        HeartButton {
+            active: root.item.favorite;
+            clicked => {
+                root.toggle-favorite(root.item.id);
+            }
+        }
+        Rectangle {
+            width: 28px;
+            height: 28px;
+            border-radius: 6px;
+            background: more-touch.has-hover ? Theme.bg-row-hover : #00000000;
+            Text {
+                width: parent.width;
+                height: parent.height;
+                text: "···";
+                color: Theme.text-muted;
+                font-size: 14px;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+            }
+            more-touch := TouchArea {
+                clicked => {
+                    root.more-clicked();
+                }
+            }
+        }
+    }
+}

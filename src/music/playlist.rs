@@ -1,0 +1,174 @@
+use std::collections::HashSet;
+use std::sync::Arc;
+
+use crate::music::models::{Playlist, PlaylistDetail, PlaylistSong};
+use crate::music::service::{MusicError, normalize_required};
+use crate::storage::repositories::{PlaylistRepository, SongRepository};
+use crate::storage::{Database, StorageError, now_unix_seconds};
+
+#[derive(Clone)]
+pub struct PlaylistService {
+    db: Arc<Database>,
+}
+
+impl PlaylistService {
+    pub fn new(db: Arc<Database>) -> Self {
+        Self { db }
+    }
+
+    pub fn create_playlist(
+        &self,
+        name: &str,
+        description: &str,
+    ) -> Result<Playlist, MusicError> {
+        let name = normalize_required("歌单名称", name)?;
+        let description = description.trim().to_string();
+        let now = now_unix_seconds();
+        let playlist = self
+            .db
+            .with_conn(|conn| PlaylistRepository::create(conn, &name, &description, now))?;
+        Ok(playlist)
+    }
+
+    pub fn list_playlists(&self) -> Result<Vec<Playlist>, MusicError> {
+        Ok(self.db.with_conn(PlaylistRepository::list)?)
+    }
+
+    pub fn get_playlist(&self, id: i64) -> Result<PlaylistDetail, MusicError> {
+        let detail = self.db.with_conn(|conn| -> Result<PlaylistDetail, MusicError> {
+            let playlist = PlaylistRepository::get(conn, id)?
+                .ok_or(MusicError::PlaylistNotFound(id))?;
+            let songs = PlaylistRepository::list_songs(conn, id)?;
+            Ok(PlaylistDetail { playlist, songs })
+        })?;
+        Ok(detail)
+    }
+
+    pub fn update_playlist(
+        &self,
+        id: i64,
+        name: Option<&str>,
+        description: Option<&str>,
+    ) -> Result<Playlist, MusicError> {
+        let name = match name {
+            Some(value) => Some(normalize_required("歌单名称", value)?),
+            None => None,
+        };
+        let description = description.map(|value| value.trim().to_string());
+        let now = now_unix_seconds();
+        let playlist = self.db.with_conn(|conn| {
+            let updated = PlaylistRepository::update(
+                conn,
+                id,
+                name.as_deref(),
+                description.as_deref(),
+                now,
+            )?;
+            updated.ok_or(MusicError::PlaylistNotFound(id))
+        })?;
+        Ok(playlist)
+    }
+
+    pub fn delete_playlist(&self, id: i64) -> Result<(), MusicError> {
+        self.db.with_conn(|conn| {
+            if PlaylistRepository::get(conn, id)?.is_none() {
+                return Err(MusicError::PlaylistNotFound(id));
+            }
+            PlaylistRepository::delete(conn, id)?;
+            Ok(())
+        })
+    }
+
+    pub fn add_song_to_playlist(
+        &self,
+        playlist_id: i64,
+        song_id: i64,
+    ) -> Result<(), MusicError> {
+        let now = now_unix_seconds();
+        self.db.transaction(|tx| {
+            ensure_playlist_exists(tx, playlist_id)?;
+            ensure_song_exists(tx, song_id)?;
+            PlaylistRepository::add_song(tx, playlist_id, song_id, now)?;
+            Ok(())
+        })
+    }
+
+    /// 批量添加；任一歌曲不存在、批次内重复或已在歌单中时整批拒绝并回滚。
+    pub fn add_songs_to_playlist(
+        &self,
+        playlist_id: i64,
+        song_ids: &[i64],
+    ) -> Result<usize, MusicError> {
+        let now = now_unix_seconds();
+        self.db.transaction(|tx| {
+            ensure_playlist_exists(tx, playlist_id)?;
+            let mut seen = HashSet::new();
+            for &song_id in song_ids {
+                ensure_song_exists(tx, song_id)?;
+                if !seen.insert(song_id) {
+                    return Err(MusicError::DuplicatePlaylistSong {
+                        playlist_id,
+                        song_id,
+                    });
+                }
+            }
+            let added = PlaylistRepository::add_songs(tx, playlist_id, song_ids, now)?;
+            Ok(added)
+        })
+    }
+
+    pub fn remove_song_from_playlist(
+        &self,
+        playlist_id: i64,
+        song_id: i64,
+    ) -> Result<bool, MusicError> {
+        let now = now_unix_seconds();
+        self.db.transaction(|tx| {
+            ensure_playlist_exists(tx, playlist_id)?;
+            ensure_song_exists(tx, song_id)?;
+            let removed = PlaylistRepository::remove_song(tx, playlist_id, song_id, now)?;
+            Ok(removed)
+        })
+    }
+
+    pub fn reorder_playlist_songs(
+        &self,
+        playlist_id: i64,
+        ordered_song_ids: &[i64],
+    ) -> Result<(), MusicError> {
+        let now = now_unix_seconds();
+        self.db.transaction(|tx| {
+            ensure_playlist_exists(tx, playlist_id)?;
+            match PlaylistRepository::reorder_songs(tx, playlist_id, ordered_song_ids, now) {
+                Ok(()) => Ok(()),
+                Err(StorageError::InvalidInput(msg)) => Err(MusicError::InvalidPlaylistOrder(msg)),
+                Err(other) => Err(MusicError::from(other)),
+            }
+        })
+    }
+
+    pub fn playlist_songs(&self, playlist_id: i64) -> Result<Vec<PlaylistSong>, MusicError> {
+        let songs = self.db.with_conn(|conn| -> Result<Vec<PlaylistSong>, MusicError> {
+            ensure_playlist_exists(conn, playlist_id)?;
+            Ok(PlaylistRepository::list_songs(conn, playlist_id)?)
+        })?;
+        Ok(songs)
+    }
+}
+
+fn ensure_playlist_exists(
+    conn: &rusqlite::Connection,
+    playlist_id: i64,
+) -> Result<(), MusicError> {
+    if PlaylistRepository::get(conn, playlist_id)?.is_none() {
+        return Err(MusicError::PlaylistNotFound(playlist_id));
+    }
+    Ok(())
+}
+
+fn ensure_song_exists(conn: &rusqlite::Connection, song_id: i64) -> Result<(), MusicError> {
+    if SongRepository::get(conn, song_id)?.is_none() {
+        return Err(MusicError::SongNotFound(song_id));
+    }
+    Ok(())
+}

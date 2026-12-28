@@ -1,0 +1,69 @@
+use crate::queue::PlayMode;
+
+/// 播放队列中的一首歌曲：只保存 SQLite 元数据，不保存任何播放 URL。
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct PlaybackItem {
+    pub song_id: i64,
+    pub bvid: String,
+    pub cid: i64,
+    pub title: String,
+    pub artist: String,
+    pub duration: i64,
+    pub favorite: bool,
+    pub accent: i32,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum PlaybackStatus {
+    Stopped,
+    Playing,
+    Paused,
+    Error,
+}
+
+impl PlaybackStatus {
+    pub fn is_active(self) -> bool {
+        matches!(self, Self::Playing | Self::Paused)
+    }
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub struct QueueSnapshot {
+    pub items: Vec<PlaybackItem>,
+    pub current_index: Option<usize>,
+    pub status: PlaybackStatus,
+    pub mode: PlayMode,
+    pub volume: f32,
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum PlaybackEvent {
+    Queue(QueueSnapshot),
+    State(PlaybackStatus),
+    Progress {
+        position_secs: f64,
+        duration_secs: f64,
+    },
+    Error {
+        message: String,
+    },
+}
+
+#[derive(Clone, Debug, PartialEq)]
+pub enum PlaybackCommand {
+    PlayQueue {
+        items: Vec<PlaybackItem>,
+        start_index: usize,
+    },
+    PlayIndex(usize),
+    TogglePlay,
+    Next,
+    Previous,
+    Seek {
+        secs: f64,
+    },
+    SetVolume(f32),
+    SetMode(PlayMode),
+    Stop,
+    Shutdown,
+}

@@ -1,0 +1,103 @@
+# BiliMusic Native 路线图
+
+## Phase 0：技术验证（已完成）
+
+- 验证 Rust 1.101 + Slint 1.19.1（winit + software renderer）+ CPAL 0.18.2 + tray-icon 0.29.0。
+- 完成最小窗口、系统托盘、隐藏/恢复窗口、本地 WAV 播放与隐藏后继续播放验证。
+- 完成内存/CPU 测量，详见 `docs/PHASE0_VERIFICATION.md`。
+- 结论：技术方案可行，私有内存约 7MB、隐藏后台播放约 0.3% CPU，无 WebView2/Chromium/Node 依赖。
+
+## Phase 1：音频核心（已完成，待用户确认后提交）
+
+### Phase 1A：B 站音源研究
+- 研究 BiliMusic-Desktop 搜索 / view / playurl / WBI / URL TTL 逻辑。
+- 匿名实测公开视频：DASH 音轨 30280/30232 为 fMP4 AAC-LC，30216 为 HE-AAC；Symphonia 0.6.1 可完整解码 AAC-LC（212.3s，0 错误），不支持 HE-AAC。
+- 详见 `docs/BILIBILI_AUDIO_RESEARCH.md`。
+
+### Phase 1B：音频引擎
+- 新增 `src/audio_core/`：Tokio 网络任务 + 有界字节 channel + 独立解码线程（Symphonia ISO/MP4 + AAC + 流式重采样）+ 有界 PCM 环形缓冲 + CPAL 实时回调。
+- 新增 `src/bilibili/`：view / playurl 客户端、AAC-LC 音轨选择、`BilibiliTrack` 解析器。
+- 支持播放/暂停/恢复/停止/切歌/取消旧请求、URL 过期刷新、断线 Range 续传、解码/网络/设备错误处理。
+- 详见 `docs/AUDIO_ENGINE.md`。
+
+### Phase 1C：播放队列
+- 新增 `src/queue.rs`：增删清空、上一首/下一首、顺序播放、单曲循环、列表循环、随机播放，独立于 UI。
+
+### Phase 1 验证
+- 单元测试 32 项通过；集成/真实设备测试覆盖正常播放、暂停恢复、连续/快速切歌、立即停止、网络中断恢复、URL 过期、解码失败、持续 HTTP 失败、真实 B 站音源播放。
+- 真实完整 212s 音轨播放与内存/CPU 数据见 `docs/PHASE1_VERIFICATION.md`。
+
+## Phase 2：音乐库与数据库（已完成，待用户确认后提交）
+
+- 接入 SQLite 3.55.0 + `rusqlite` 0.44.0（`bundled`，Windows MSVC 编译验证通过），同步数据库操作、Repository + Service 分层、不引入 ORM。
+- 新增 `src/storage/`（Database、版本化迁移、songs/favorites/playlists/playlist_songs Repository）与 `src/music/`（Library / Favorite / Playlist Service 与模型）。
+- 实现歌曲库（`UNIQUE(bvid, cid)`、过滤/排序/分页/更新/删除）、红心收藏（外键级联、按收藏时间排序）、自定义歌单（CRUD、批量添加、顺序持久化与事务内重排、删除歌单不删歌曲、删除歌曲清理关联并重排）。
+- 迁移 v1 建表与索引，外键 `ON DELETE CASCADE`、WAL、`busy_timeout`；FTS5 trigram（≥3 字符）与参数化 LIKE（1～2 字符）搜索方案，`EXPLAIN QUERY PLAN` 已验证索引使用。
+- 数据库默认位于 `%LOCALAPPDATA%\BiliMusicNative\library.db`；测试使用独立临时/内存数据库。
+- 验证：单元测试 38 passed；Phase 2 集成测试 16 passed；`cargo clippy --all-targets -- -D warnings` 通过；5000 首歌曲批量插入/搜索/排序性能与 DB 大小已记录。
+- 产物：`docs/DATABASE.md`、`docs/PHASE2_VERIFICATION.md`；详细计划记录于 `.planning/2026-12-28-phase-2-music-library/`。
+- 未修改 Phase 0/1 音频与 UI 实现，未接入 Slint，未提交代码。
+
+## 跨阶段延后事项（不阻塞 Phase 2）
+
+1. 音频设备热拔插：Phase 4 实现设备自动重建/恢复（记录于 findings.md）。
+2. HE-AAC（30216）不支持：后续评估解码器支持，不强行降低播放稳定性（记录于 findings.md）。
+3. Seek、音量、进度回调、自动下一首：Phase 3 播放器集成时一起处理（记录于 findings.md）。
+4. 数据库后续项：`playback_history` / `settings` 表通过后续迁移加入；在线备份入口后续按需补充。
+
+## Phase 3A：Slint 主界面骨架（已完成，待用户确认后提交）
+
+- 沿用 Slint 1.19.1 + backend-winit + software renderer，无新增依赖；新增深色主题（`ui/theme.slint`）、展示数据结构（`ui/types.slint`）与 9 个组件（Sidebar、SearchBox、CoverArt、SongRow、SongList、BottomPlayer、PlaylistDialog、QueuePanel、通用控件）。
+- 重写 `ui/main.slint`：1040×700 主窗口（最小 760×520），三区域布局：左侧导航/歌单、中间歌曲列表/搜索/新建歌单、底部固定播放器；队列侧栏与新建歌单模态框。
+- 新增 `src/ui/`：集中模拟数据（10 首歌曲、3 个歌单）、`AppState` 状态与过滤/播放模式逻辑、`render` 模型转换、`UiController` 回调编排、状态单元测试；`src/main.rs` 接入新 UI，移除 Phase 0 `AudioEngine` 实例化（保留 `toggle-play`/`quit-app` 以兼容原托盘，不接入真实播放）。
+- 实现全部 12 项原型交互：导航/歌单切换、新建歌单弹窗、歌曲选中、收藏切换、搜索过滤、播放/暂停、上一首/下一首、进度点击、音量点击、4 种播放模式切换、播放队列面板；危险操作仅保留 `···` 视觉入口。
+- 验证：`cargo test` 59 passed（原库 38 + 新 UI 5 + Phase 2 集成 16，9 项 Phase 1 设备/网络测试保持 ignored）；`cargo clippy --all-targets -- -D warnings` 通过；`cargo build --release` 通过（约 14.33 MiB，运行 Working Set 约 31.69 MB / Private 约 8.22 MB）；release 构建启动与交互截图见 `docs/screenshots/phase3a-main.png`。
+- 产物：`docs/UI_DESIGN.md`、`docs/PHASE3A_VERIFICATION.md`；计划记录于 `.planning/2026-12-28-phase-3a-ui-skeleton/`。
+- 未修改 `src/audio_core/`、`src/storage/`、`src/music/`、`src/tray.rs`、`src/audio.rs`；未提交代码。
+- 注意：`cargo fmt --all -- --check` 仍因 Phase 0/1/2 既有基线文件未格式化而失败（本阶段 7 个 Rust 文件已 rustfmt 干净）；最小窗口真实拖拽限制待人工确认。
+
+## Phase 3B：真实音乐库集成（已完成，待用户确认后提交）
+
+- 删除 `src/ui/mock.rs`，正式运行接入真实 SQLite/MusicService；音乐库、收藏、歌单全部以数据库为准，支持重启持久化。
+- 新增单线程后台 worker（`std::thread` + `mpsc` + `slint::invoke_from_event_loop`），数据库打开/迁移/查询/写入不阻塞 UI 线程；启动失败展示清晰中文错误，不退回模拟数据。
+- 实现真实歌曲展示、红心收藏、歌单 CRUD（新建/重命名/删除确认）、歌单多选添加/移除、歌曲删除确认与级联刷新、200ms 防抖搜索、每页 100 首“加载更多”。
+- 新增统一错误条、弹窗错误反馈、加载/空状态；新建歌单空名称保持弹窗并提示“歌单名称不能为空”。
+- 新增 27 项 UI/Service 集成与状态测试（独立临时/内存数据库）；全量 `cargo test` 81 passed / 9 ignored，`cargo clippy --all-targets -- -D warnings` 通过，`cargo build --release` 通过（17,695,232 字节，约 16.88 MiB）。
+- 产物：`docs/PHASE3B_VERIFICATION.md`、更新 `docs/UI_DESIGN.md`；计划记录于 `.planning/2026-12-28-phase-3b-library-integration/`。
+- 未接入 AudioEngine/B 站搜索，未修改 `src/storage/`、`src/music/`、`src/audio_core/`、`src/bilibili/`、`src/queue.rs`、`src/tray.rs`；未新增依赖；未提交代码。
+- 已知限制：添加歌曲弹窗暂限最近 500 首且无弹窗内搜索/分页；收藏页/歌单页搜索为 UI 适配层本地过滤（音乐库搜索使用 Service FTS5/LIKE）；`main.slint` 超出 300 行建议值。
+
+## Phase 3C：真实播放器集成（已完成，待用户确认后提交）
+
+- 扩展 `src/audio_core/`：音量原子控制（CPAL 回调逐帧相乘）、`play_from` Seek 起始帧（解码线程跳过前导帧）、播放进度 `position_frames`；保持原有 API 与测试语义。
+- 新增 `src/playback/`：`PlaybackController` 后台线程独占 `AudioEngine` 与 `PlaybackQueue`，通过 `PlaybackCommand` 与 `PlaybackEvent` 驱动；`BilibiliProvider` 只在播放/URL 刷新时解析有效音频 URL，不将 URL 写入数据库。
+- UI 接入真实播放：播放/暂停/恢复、上一首/下一首、Seek、音量、4 种播放模式、真实播放队列面板与队列点击切歌、自动下一首、进度事件（约 200ms）更新；播放中选中不切歌，双击列表歌曲范围（450ms 内再次单击）直接从该歌曲播放。
+- 播放失败与 URL 过期：复用引擎备用 URL/过期重解析逻辑，错误映射为简短中文提示且不泄露签名 URL；失败不自动循环切歌，再次播放重试当前队列曲目。
+- 验证：`cargo test` 107 passed / 9 ignored，`cargo clippy --all-targets -- -D warnings` 通过，`cargo build --release` 通过（约 19.35 MiB）；release 手工验证真实 B 站播放、暂停/恢复、Seek、音量、模式、队列点击、自动下一首、无效歌曲失败提示、双击播放与列表选中行为；内存测量见 `docs/PHASE3C_VERIFICATION.md`（空闲约 31 MB WS / 7 MB Private，播放约 42–44 MB WS / 11–13 MB Private，无持续增长，未达到 30 MB 左右目标）。
+- 产物：`docs/PHASE3C_VERIFICATION.md`，更新 `docs/AUDIO_ENGINE.md`、`docs/UI_DESIGN.md`；计划记录于 `.planning/2026-12-28-phase-3c-playback-integration/`。
+- 未实现 B 站搜索/歌曲添加入口，未修改 `src/storage/`、`src/music/`、`src/bilibili/`、`src/queue.rs`、`src/tray.rs`；未新增依赖；未提交代码。
+- 已知问题：Seek 重拉流跳过解码帧对超长合集远距离定位耗时/流量较高；托盘菜单「播放 / 暂停」未手工点通；删除正在播放歌曲不移出已有播放队列；无独立 UI 停止按钮；Working Set 高于 30 MB 目标；未做 10 分钟以上长时浸泡测试。
+- 后续优化：添加歌曲弹窗搜索/分页、收藏/歌单页服务级搜索、歌单歌曲顺序调整、`SongList` 虚拟化/ListView 评估、`main.slint` 拆分、统一 fmt 与基线格式整理、最小窗口拖拽人工确认。
+
+## 当前仓库状态与下一步（给新会话）
+
+- 当前分支 `feat/phase3d-bilibili-search`，已提交首个基线 commit（包含 Phase 0–3D 全部改动）；仓库未配置远端，尚未 push/PR。
+- Phase 3D 已完成“B 站搜索与添加歌曲”：界面“＋ 搜索添加”支持关键词、BV 号、B 站视频链接/短链解析，展示标题/UP 主/封面色块/时长，识别已在音乐库歌曲，支持单首/批量添加，添加后音乐库刷新并可双击播放；详见 `docs/PHASE3D_VERIFICATION.md`。
+- 验证：`cargo test` 132 passed / 9 ignored，`cargo clippy --all-targets -- -D warnings` 通过，`cargo build --release` 通过（20,997,120 字节）；真实网络与界面手工验证通过（临时 LOCALAPPDATA 数据库，已清理）。
+- 下一步：按用户指示进入 PRD Phase 4（Windows 集成）或 Phase 5（体验优化），先与用户确认范围；后续阶段按验收通过后及时提交的节奏推进。
+
+## Phase 3D：B 站搜索与添加歌曲（已完成，已包含在基线提交）
+
+依据 PRD 3.1「音乐搜索与添加」及验收标准第一组前置项；补齐普通用户“能直接搜歌并听上”的功能缺口。
+
+- B 站客户端（`src/bilibili/{input,search,models,client,track}.rs`）：关键词搜索（`search/type`，首页最多 20 条）、BV 号解析、B 站视频链接/短链解析（域名白名单 + HTTPS + 默认端口 + 最多 4 跳重定向）、`view` 详情补齐 CID/标题/UP 主/封面/时长；访客 Cookie 仅内存保存不记录日志；不绕过会员/付费/地区限制。
+- 搜索线程与去重：独立搜索 worker（Tokio + BilibiliClient）不阻塞 UI/数据库线程，搜索与存在性检查按 token 丢弃过期响应；`LibraryService::find_by_bvid_cid` + 搜索结果“已在音乐库”标记且不可选；添加复用 `LibraryService::add_song` 并按 `(bvid, cid)` 去重，重复跳过并提示。
+- 添加歌曲 UI：顶部新增“＋ 搜索添加”入口与独立 `SearchAddDialog`（与歌单内本地选歌弹窗区分）：关键词/BV/链接输入、加载/错误/空状态、结果列表（标题/UP 主/封面色块/BV 号/时长）、多选与单首/批量添加；添加成功后关闭弹窗、给出中文提示并刷新视图。
+- 播放衔接：添加后音乐库可直接双击播放；播放 URL 仍在真正播放时由 `BilibiliClient`/`BilibiliTrack` 解析，不写入数据库（`extra_json` 保持 `{}`）。
+- 验证：`cargo test` 132 passed / 9 ignored（新增 25 项测试）；`cargo clippy --all-targets -- -D warnings` 通过；`cargo build --release` 通过（20,997,120 字节）；release + 临时 `LOCALAPPDATA` 空库手工验证关键词/BV 号/无效 BV/视频链接/单首与批量添加/重复标记/添加后真实播放与进度前进/暂停；临时探针与临时数据库已清理。
+- 已知限制：只添加视频第一 P、关键词搜索逐条 `view` 补充 CID（1.7–3.7s，无分页）；封面色块占位不加载网络图片（封面 URL 已入库，图片缓存留待 Phase 5）；`b23.tv` 真实短链跳转未手工验证（白名单/分类有单元测试）；`main.slint` 增至约 456 行（既有拆分建议留待后续）。
+- 未实现 Phase 4/5 内容，未修改 `src/storage/`、`src/audio_core/`、`src/playback/`、`src/queue.rs`、`src/tray.rs`；未新增依赖；未提交代码。
+
+## Phase 4～5
+
+- Windows 集成（SMTC/开机启动/媒体键/休眠恢复/托盘扩展）、体验与内存优化（歌词、封面缓存、播放历史、8 小时稳定性与内存优化）；见 PRD.md。

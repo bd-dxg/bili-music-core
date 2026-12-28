@@ -1,0 +1,217 @@
+import { ScrollView } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+import { SelectableSong } from "../types.slint";
+import { FlatButton } from "controls.slint";
+
+component CandidateRow inherits Rectangle {
+    in property <SelectableSong> item;
+    callback clicked();
+
+    height: 44px;
+    border-radius: 6px;
+    background: root.item.selected ? Theme.accent-soft : (row-touch.has-hover && !root.item.in_playlist ? Theme.bg-row-hover : #00000000);
+
+    row-touch := TouchArea {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        height: parent.height;
+        clicked => {
+            if (!root.item.in_playlist) {
+                root.clicked();
+            }
+        }
+    }
+
+    HorizontalLayout {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        height: parent.height;
+        padding-left: 10px;
+        padding-right: 10px;
+        spacing: 10px;
+        cross-axis-alignment: center;
+
+        Rectangle {
+            width: 18px;
+            height: 18px;
+            border-radius: 4px;
+            background: root.item.selected ? Theme.accent : Theme.bg-input;
+            border-width: 1px;
+            border-color: root.item.selected ? Theme.accent : Theme.border-strong;
+            if (root.item.selected) : Rectangle {
+                x: 4px;
+                y: 4px;
+                width: parent.width - 8px;
+                height: parent.height - 8px;
+                border-radius: 2px;
+                background: #ffffff;
+            }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: 1px;
+            alignment: center;
+            Text {
+                text: root.item.title;
+                color: root.item.in_playlist ? Theme.text-muted : Theme.text-primary;
+                font-size: 12px;
+                overflow: elide;
+            }
+            Text {
+                text: root.item.artist;
+                color: Theme.text-secondary;
+                font-size: 10px;
+                overflow: elide;
+            }
+        }
+        Text {
+            text: root.item.duration;
+            width: 44px;
+            horizontal-alignment: right;
+            color: Theme.text-secondary;
+            font-size: 11px;
+            vertical-alignment: center;
+        }
+        if (root.item.in_playlist) : Text {
+            text: "已在歌单";
+            color: Theme.text-muted;
+            font-size: 10px;
+            vertical-alignment: center;
+        }
+    }
+}
+
+export component AddSongsDialog inherits Rectangle {
+    in property <string> playlist-name;
+    in property <[SelectableSong]> candidates: [];
+    in property <bool> loading: false;
+    in property <string> error-text: "";
+    in property <int> selected-count: 0;
+    callback cancel();
+    callback toggle(int);
+    callback confirm();
+
+    background: #99000000;
+
+    TouchArea {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        height: parent.height;
+    }
+
+    VerticalLayout {
+        width: parent.width;
+        height: parent.height;
+        alignment: center;
+
+        HorizontalLayout {
+            alignment: center;
+
+            Rectangle {
+                width: 540px;
+                height: 470px;
+                border-radius: Theme.radius-md;
+                background: Theme.bg-panel;
+                border-width: 1px;
+                border-color: Theme.border-strong;
+
+                VerticalLayout {
+                    width: parent.width;
+                    height: parent.height;
+                    padding: 20px;
+                    spacing: 10px;
+
+                    Text {
+                        text: "添加歌曲到「" + root.playlist-name + "」";
+                        color: Theme.text-primary;
+                        font-size: 17px;
+                        font-weight: 700;
+                        overflow: elide;
+                    }
+                    Text {
+                        text: "可多选歌曲，添加后顺序按歌曲列表顺序追加；已加入歌单的歌曲不可重复选择。";
+                        color: Theme.text-muted;
+                        font-size: 11px;
+                        wrap: word-wrap;
+                    }
+                    if (root.error-text != "") : Text {
+                        text: root.error-text;
+                        color: Theme.danger;
+                        font-size: 11px;
+                        wrap: word-wrap;
+                    }
+                    Rectangle {
+                        vertical-stretch: 1;
+                        background: Theme.bg-content;
+                        border-radius: Theme.radius-sm;
+                        border-width: 1px;
+                        border-color: Theme.border;
+                        if (root.loading) : Text {
+                            width: parent.width;
+                            height: parent.height;
+                            text: "正在加载可选歌曲…";
+                            color: Theme.text-secondary;
+                            font-size: 12px;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+                        if (!root.loading && root.candidates.length == 0) : Text {
+                            width: parent.width;
+                            height: parent.height;
+                            text: "音乐库中没有可添加的歌曲";
+                            color: Theme.text-secondary;
+                            font-size: 12px;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+                        if (!root.loading && root.candidates.length > 0) : ScrollView {
+                            width: parent.width;
+                            height: parent.height;
+                            content-width: self.width;
+                            VerticalLayout {
+                                width: parent.width;
+                                spacing: 4px;
+                                padding: 6px;
+                                for candidate in root.candidates : CandidateRow {
+                                    item: candidate;
+                                    clicked => {
+                                        root.toggle(candidate.id);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    HorizontalLayout {
+                        spacing: 10px;
+                        cross-axis-alignment: center;
+                        Text {
+                            text: "已选择 " + root.selected-count + " 首";
+                            horizontal-stretch: 1;
+                            color: Theme.text-secondary;
+                            font-size: 11px;
+                            vertical-alignment: center;
+                        }
+                        FlatButton {
+                            label: "取消";
+                            min-width: 76px;
+                            clicked => {
+                                root.cancel();
+                            }
+                        }
+                        FlatButton {
+                            label: "添加选中";
+                            primary: true;
+                            min-width: 96px;
+                            clicked => {
+                                root.confirm();
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

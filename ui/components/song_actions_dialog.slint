@@ -1,0 +1,87 @@
+import { Theme } from "../theme.slint";
+import { FlatButton } from "controls.slint";
+
+export component SongActionsDialog inherits Rectangle {
+    in property <string> song-title;
+    in property <bool> can-remove-from-playlist: false;
+    callback cancel();
+    callback remove-from-playlist();
+    callback delete-song();
+
+    background: #99000000;
+
+    TouchArea {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        height: parent.height;
+    }
+
+    VerticalLayout {
+        width: parent.width;
+        height: parent.height;
+        alignment: center;
+
+        HorizontalLayout {
+            alignment: center;
+
+            Rectangle {
+                width: 370px;
+                height: 236px;
+                border-radius: Theme.radius-md;
+                background: Theme.bg-panel;
+                border-width: 1px;
+                border-color: Theme.border-strong;
+
+                VerticalLayout {
+                    width: parent.width;
+                    height: parent.height;
+                    padding: 20px;
+                    spacing: 10px;
+
+                    Text {
+                        text: "歌曲操作";
+                        color: Theme.text-primary;
+                        font-size: 17px;
+                        font-weight: 700;
+                    }
+                    Text {
+                        text: root.song-title;
+                        color: Theme.text-secondary;
+                        font-size: 12px;
+                        overflow: elide;
+                    }
+                    Rectangle {
+                        height: 1px;
+                        background: Theme.border;
+                    }
+                    if (root.can-remove-from-playlist) : FlatButton {
+                        label: "从当前歌单移除";
+                        clicked => {
+                            root.remove-from-playlist();
+                        }
+                    }
+                    FlatButton {
+                        label: "删除歌曲";
+                        clicked => {
+                            root.delete-song();
+                        }
+                    }
+                    Rectangle {
+                        vertical-stretch: 1;
+                    }
+                    HorizontalLayout {
+                        alignment: end;
+                        FlatButton {
+                            label: "取消";
+                            min-width: 76px;
+                            clicked => {
+                                root.cancel();
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

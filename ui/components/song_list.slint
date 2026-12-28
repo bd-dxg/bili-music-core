@@ -1,0 +1,129 @@
+import { ScrollView } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+import { SongItem } from "../types.slint";
+import { SongRow } from "song_row.slint";
+import { FlatButton } from "controls.slint";
+
+export component SongList inherits Rectangle {
+    in property <[SongItem]> songs;
+    in property <string> empty-title: "没有找到匹配的歌曲";
+    in property <string> empty-hint: "试试其他关键词，或切换到「音乐库」";
+    in property <bool> has-more: false;
+    in property <bool> loading-more: false;
+    callback select-song(int);
+    callback toggle-favorite(int);
+    callback song-more(int);
+    callback load-more();
+
+    background: #00000000;
+
+    VerticalLayout {
+        width: parent.width;
+        height: parent.height;
+        spacing: 8px;
+
+        Rectangle {
+            height: 30px;
+            background: Theme.bg-panel;
+            border-radius: 6px;
+            HorizontalLayout {
+                padding-left: 16px;
+                padding-right: 10px;
+                spacing: 12px;
+                cross-axis-alignment: center;
+                Text {
+                    text: "#";
+                    width: 26px;
+                    horizontal-alignment: right;
+                    color: Theme.text-muted;
+                    font-size: 10px;
+                }
+                Text {
+                    text: "歌曲";
+                    horizontal-stretch: 1;
+                    color: Theme.text-muted;
+                    font-size: 10px;
+                    font-weight: 600;
+                }
+                Text {
+                    text: "时长";
+                    width: 48px;
+                    horizontal-alignment: right;
+                    color: Theme.text-muted;
+                    font-size: 10px;
+                }
+                Text {
+                    text: "收藏";
+                    width: 30px;
+                    horizontal-alignment: center;
+                    color: Theme.text-muted;
+                    font-size: 10px;
+                }
+                Text {
+                    text: "更多";
+                    width: 28px;
+                    horizontal-alignment: center;
+                    color: Theme.text-muted;
+                    font-size: 10px;
+                }
+            }
+        }
+
+        if (root.songs.length == 0) : Rectangle {
+            vertical-stretch: 1;
+            background: #00000000;
+            VerticalLayout {
+                alignment: center;
+                spacing: 8px;
+                Text {
+                    text: "♪";
+                    color: Theme.text-muted;
+                    font-size: 30px;
+                    horizontal-alignment: center;
+                }
+                Text {
+                    text: root.empty-title;
+                    color: Theme.text-secondary;
+                    font-size: 13px;
+                    horizontal-alignment: center;
+                }
+                Text {
+                    text: root.empty-hint;
+                    color: Theme.text-muted;
+                    font-size: 11px;
+                    horizontal-alignment: center;
+                }
+            }
+        }
+
+        ScrollView {
+            vertical-stretch: 1;
+            content-width: self.width;
+            VerticalLayout {
+                width: parent.width;
+                spacing: 4px;
+                for song in root.songs : SongRow {
+                    item: song;
+                    select-song(id) => {
+                        root.select-song(id);
+                    }
+                    toggle-favorite(id) => {
+                        root.toggle-favorite(id);
+                    }
+                    more-clicked => {
+                        root.song-more(song.id);
+                    }
+                }
+            }
+        }
+        if (root.has-more) : FlatButton {
+            label: root.loading-more ? "加载中…" : "加载更多";
+            min-width: 108px;
+            clicked => {
+                if (!root.loading-more) {
+                    root.load-more();
+                }
+            }
+        }
+    }
+}

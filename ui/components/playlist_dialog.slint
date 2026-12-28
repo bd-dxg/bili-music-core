@@ -1,0 +1,165 @@
+import { Theme } from "../theme.slint";
+import { FlatButton } from "controls.slint";
+
+export component PlaylistDialog inherits Rectangle {
+    in property <string> title: "新建歌单";
+    in property <string> hint: "创建一个歌单来整理喜欢的音乐";
+    in property <string> confirm-label: "创建歌单";
+    in property <string> error-text: "";
+    in property <bool> allow-delete: false;
+    in-out property <string> name-text: "";
+    in-out property <string> description-text: "";
+    callback cancel();
+    callback confirm(string, string);
+    callback delete-requested();
+
+    background: #99000000;
+
+    TouchArea {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        height: parent.height;
+    }
+
+    VerticalLayout {
+        width: parent.width;
+        height: parent.height;
+        alignment: center;
+
+        HorizontalLayout {
+            alignment: center;
+
+            Rectangle {
+                width: 420px;
+                height: 326px;
+                border-radius: Theme.radius-md;
+                background: Theme.bg-panel;
+                border-width: 1px;
+                border-color: Theme.border-strong;
+
+                VerticalLayout {
+                    width: parent.width;
+                    height: parent.height;
+                    padding: 20px;
+                    spacing: 10px;
+
+                    Text {
+                        text: root.title;
+                        color: Theme.text-primary;
+                        font-size: 17px;
+                        font-weight: 700;
+                    }
+                    Text {
+                        text: root.hint;
+                        color: Theme.text-muted;
+                        font-size: 11px;
+                        wrap: word-wrap;
+                    }
+                    Text {
+                        text: "歌单名称";
+                        color: Theme.text-secondary;
+                        font-size: 11px;
+                    }
+                    Rectangle {
+                        height: 34px;
+                        background: Theme.bg-input;
+                        border-radius: Theme.radius-sm;
+                        border-width: 1px;
+                        border-color: name-input.has-focus ? Theme.accent : Theme.border-strong;
+                        Text {
+                            x: 10px;
+                            y: 0;
+                            width: parent.width - 20px;
+                            height: parent.height;
+                            vertical-alignment: center;
+                            text: root.name-text == "" ? "例如：夜间循环" : "";
+                            color: Theme.text-muted;
+                            font-size: 13px;
+                        }
+                        name-input := TextInput {
+                            x: 10px;
+                            y: 0;
+                            width: parent.width - 20px;
+                            height: parent.height;
+                            vertical-alignment: center;
+                            text <=> root.name-text;
+                            color: Theme.text-primary;
+                            font-size: 13px;
+                        }
+                    }
+                    Text {
+                        text: "描述（可选）";
+                        color: Theme.text-secondary;
+                        font-size: 11px;
+                    }
+                    Rectangle {
+                        height: 34px;
+                        background: Theme.bg-input;
+                        border-radius: Theme.radius-sm;
+                        border-width: 1px;
+                        border-color: desc-input.has-focus ? Theme.accent : Theme.border-strong;
+                        Text {
+                            x: 10px;
+                            y: 0;
+                            width: parent.width - 20px;
+                            height: parent.height;
+                            vertical-alignment: center;
+                            text: root.description-text == "" ? "一句话描述这个歌单" : "";
+                            color: Theme.text-muted;
+                            font-size: 13px;
+                        }
+                        desc-input := TextInput {
+                            x: 10px;
+                            y: 0;
+                            width: parent.width - 20px;
+                            height: parent.height;
+                            vertical-alignment: center;
+                            text <=> root.description-text;
+                            color: Theme.text-primary;
+                            font-size: 13px;
+                        }
+                    }
+                    if (root.error-text != "") : Text {
+                        text: root.error-text;
+                        color: Theme.danger;
+                        font-size: 11px;
+                        wrap: word-wrap;
+                    }
+                    Rectangle {
+                        vertical-stretch: 1;
+                    }
+                    HorizontalLayout {
+                        spacing: 10px;
+                        cross-axis-alignment: center;
+                        if (root.allow-delete) : FlatButton {
+                            label: "删除歌单";
+                            min-width: 84px;
+                            clicked => {
+                                root.delete-requested();
+                            }
+                        }
+                        Rectangle {
+                            horizontal-stretch: 1;
+                        }
+                        FlatButton {
+                            label: "取消";
+                            min-width: 76px;
+                            clicked => {
+                                root.cancel();
+                            }
+                        }
+                        FlatButton {
+                            label: root.confirm-label;
+                            primary: true;
+                            min-width: 96px;
+                            clicked => {
+                                root.confirm(root.name-text, root.description-text);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
