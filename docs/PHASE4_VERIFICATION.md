@@ -57,6 +57,10 @@
 
 建议实机验证方式（不碰真实数据库）：新开 PowerShell 临时把 `LOCALAPPDATA` 指向空临时目录后启动 `target\release\bili-music-core.exe`，验证结束后删除该临时目录。
 
+## 后续发现（不阻塞 Phase 4）
+
+- Windows 11 快捷设置/系统媒体卡片顶部显示“未知应用”：未打包 Win32 应用未设置 AppUserModelID 导致 Windows 查不到应用显示名；不影响播放、媒体键与 SMTC 按钮。修复思路与待办见 `docs/ROADMAP.md` “后续待办”（设置 `SetCurrentProcessExplicitAppUserModelID` 及窗口 AppUserModelID 属性，必要时配合带 AUMID 的快捷方式/安装包）；待后续单独处理。
+
 ## 已知限制
 
 - 挂起位置来自 UI 最近一次 Progress 事件（约 200ms 间隔），恢复位置存在约 200ms 级别误差。

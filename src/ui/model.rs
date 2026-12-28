@@ -1,6 +1,7 @@
 use std::collections::HashSet;
 
 use bili_music_core::bilibili::VideoCard;
+use bili_music_core::cache::CacheEntryStatus;
 
 pub(crate) const PAGE_SIZE: u32 = 100;
 pub(crate) const ADD_CANDIDATE_LIMIT: u32 = 500;
@@ -27,6 +28,7 @@ pub(crate) struct UiSong {
     pub duration: i64,
     pub favorite: bool,
     pub accent: i32,
+    pub cache_status: Option<CacheEntryStatus>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -91,6 +93,7 @@ pub(crate) struct AddSongsSummary {
     pub added: usize,
     pub duplicates: usize,
     pub error: Option<String>,
+    pub added_song_ids: Vec<i64>,
 }
 
 #[derive(Clone, Debug)]
@@ -195,6 +198,7 @@ pub(crate) enum WorkerEvent {
     },
     SongsAdded {
         playlist_id: i64,
+        song_ids: Vec<i64>,
         result: Result<usize, UiError>,
     },
     SongRemoved {
@@ -232,6 +236,7 @@ pub(crate) struct PlaylistDialogState {
 pub(crate) enum ConfirmAction {
     DeleteSong { id: i64 },
     DeletePlaylist { id: i64 },
+    ClearCache,
 }
 
 #[derive(Clone, Debug)]

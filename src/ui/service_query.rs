@@ -1,9 +1,11 @@
 use std::collections::HashSet;
 
 use bili_music_core::bilibili::VideoCard;
+use bili_music_core::cache::CacheEntryStatus;
 use bili_music_core::music::models::{NewSong, PageRequest, Song, SongSort};
 use bili_music_core::music::{MusicError, MusicService, Playlist};
 
+use crate::ui::cache::cache_statuses;
 use crate::ui::error::music_error;
 use crate::ui::model::{
     ADD_CANDIDATE_LIMIT, ActiveView, AddCandidate, AddSongsSummary, PAGE_SIZE, PlaylistMeta,
@@ -30,10 +32,17 @@ pub(crate) fn load_view(
                 PageRequest::new(PAGE_SIZE, offset),
             )?;
             let favorites = favorite_ids(service)?;
+            let statuses = cache_statuses(service, &page.items);
             let items = page
                 .items
                 .iter()
-                .map(|song| ui_song(song, favorites.contains(&song.id)))
+                .map(|song| {
+                    ui_song(
+                        song,
+                        favorites.contains(&song.id),
+                        statuses.get(&(song.bvid.clone(), song.cid)).copied(),
+                    )
+                })
                 .collect();
             Ok(ViewData {
                 items,
@@ -46,16 +55,34 @@ pub(crate) fn load_view(
                 let page = service
                     .favorites()
                     .list(PageRequest::new(PAGE_SIZE, offset))?;
+                let statuses = cache_statuses(service, &page.items);
                 Ok(ViewData {
-                    items: page.items.iter().map(|song| ui_song(song, true)).collect(),
+                    items: page
+                        .items
+                        .iter()
+                        .map(|song| {
+                            ui_song(
+                                song,
+                                true,
+                                statuses.get(&(song.bvid.clone(), song.cid)).copied(),
+                            )
+                        })
+                        .collect(),
                     total: page.total,
                     playlist: None,
                 })
             } else {
                 let all = all_favorites(service)?;
                 let matched = filter_songs(all, keyword);
+                let statuses = cache_statuses(service, &matched);
                 let total = matched.len() as u64;
-                let items = page_songs(matched, offset, |song| ui_song(song, true));
+                let items = page_songs(matched, offset, |song| {
+                    ui_song(
+                        song,
+                        true,
+                        statuses.get(&(song.bvid.clone(), song.cid)).copied(),
+                    )
+                });
                 Ok(ViewData {
                     items,
                     total,
@@ -74,8 +101,13 @@ pub(crate) fn load_view(
                 filter_songs(all, keyword)
             };
             let total = matched.len() as u64;
+            let statuses = cache_statuses(service, &matched);
             let items = page_songs(matched, offset, |song| {
-                ui_song(song, favorites.contains(&song.id))
+                ui_song(
+                    song,
+                    favorites.contains(&song.id),
+                    statuses.get(&(song.bvid.clone(), song.cid)).copied(),
+                )
             });
             Ok(ViewData {
                 items,
@@ -177,7 +209,11 @@ pub(crate) fn page_songs(
         .collect()
 }
 
-pub(crate) fn ui_song(song: &Song, favorite: bool) -> UiSong {
+pub(crate) fn ui_song(
+    song: &Song,
+    favorite: bool,
+    cache_status: Option<CacheEntryStatus>,
+) -> UiSong {
     UiSong {
         id: song.id,
         bvid: song.bvid.clone(),
@@ -187,6 +223,7 @@ pub(crate) fn ui_song(song: &Song, favorite: bool) -> UiSong {
         duration: song.duration,
         favorite,
         accent: (song.id - 1).rem_euclid(6) as i32,
+        cache_status,
     }
 }
 
@@ -217,6 +254,7 @@ pub(crate) fn add_library_songs(service: &MusicService, songs: Vec<VideoCard>) -
         added: 0,
         duplicates: 0,
         error: None,
+        added_song_ids: Vec::new(),
     };
     for card in songs {
         let new = NewSong {
@@ -229,7 +267,10 @@ pub(crate) fn add_library_songs(service: &MusicService, songs: Vec<VideoCard>) -
             extra_json: None,
         };
         match service.library().add_song(new) {
-            Ok(_) => summary.added += 1,
+            Ok(song) => {
+                summary.added += 1;
+                summary.added_song_ids.push(song.id);
+            }
             Err(MusicError::DuplicateSong { .. }) => summary.duplicates += 1,
             Err(err) => {
                 summary.error = Some(music_error(err, "添加歌曲").message);

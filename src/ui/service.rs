@@ -113,6 +113,7 @@ pub(crate) fn execute(service: &MusicService, command: WorkerCommand) -> WorkerE
                 .map_err(|err| music_error(err, "添加歌单歌曲"));
             WorkerEvent::SongsAdded {
                 playlist_id,
+                song_ids,
                 result,
             }
         }

@@ -95,6 +95,11 @@ impl MusicService {
         &self.db
     }
 
+    /// 共享数据库句柄，供缓存等独立后台模块使用同一连接（不额外打开数据库文件）。
+    pub fn db_arc(&self) -> Arc<Database> {
+        Arc::clone(&self.db)
+    }
+
     pub fn library(&self) -> LibraryService {
         LibraryService::new(Arc::clone(&self.db))
     }

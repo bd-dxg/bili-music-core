@@ -9,6 +9,7 @@ import { ConfirmDialog } from "components/confirm_dialog.slint";
 import { SongActionsDialog } from "components/song_actions_dialog.slint";
 import { AddSongsDialog } from "components/add_songs_dialog.slint";
 import { SearchAddDialog } from "components/search_add_dialog.slint";
+import { CacheConsentDialog, CacheManageDialog } from "components/cache_dialog.slint";
 import { QueuePanel } from "components/queue_panel.slint";
 import { FlatButton } from "components/controls.slint";
 
@@ -77,6 +78,13 @@ export component MainWindow inherits Window {
     in-out property <int> search-dialog-selected-count: 0;
     in-out property <bool> search-dialog-submitting: false;
     in-out property <bool> queue-open: false;
+    in-out property <bool> cache-consent-open: false;
+    in-out property <bool> cache-dialog-open: false;
+    in-out property <bool> cache-enabled: false;
+    in-out property <string> cache-toggle-label: "启用缓存";
+    in-out property <string> cache-usage-text: "0 B / 5.00 GB";
+    in-out property <string> cache-count-text: "已缓存 0 首 · 失败 0 首";
+    in-out property <bool> cache-has-failed: false;
 
     callback navigate-library();
     callback navigate-favorites();
@@ -114,6 +122,13 @@ export component MainWindow inherits Window {
     callback search-add-submit(string);
     callback search-add-toggle(string);
     callback search-add-confirm();
+    callback open-cache-manager();
+    callback cache-dialog-close();
+    callback cache-toggle();
+    callback cache-retry-failed();
+    callback cache-clear-request();
+    callback cache-consent-accept();
+    callback cache-consent-decline();
     callback quit-app();
 
     Rectangle {
@@ -137,6 +152,7 @@ export component MainWindow inherits Window {
                     playlists: root.playlists;
                     active-page: root.active-nav;
                     active-playlist-id: root.active-playlist-id;
+                    cache-enabled: root.cache-enabled;
                     navigate-library => {
                         root.navigate-library();
                     }
@@ -151,6 +167,9 @@ export component MainWindow inherits Window {
                     }
                     create-playlist-requested => {
                         root.open-create-playlist();
+                    }
+                    open-cache-manager => {
+                        root.open-cache-manager();
                     }
                 }
 
@@ -450,6 +469,43 @@ export component MainWindow inherits Window {
             }
             confirm => {
                 root.search-add-confirm();
+            }
+        }
+
+        if root.cache-consent-open : CacheConsentDialog {
+            x: 0;
+            y: 0;
+            width: root.width;
+            height: root.height;
+            accept => {
+                root.cache-consent-accept();
+            }
+            decline => {
+                root.cache-consent-decline();
+            }
+        }
+
+        if root.cache-dialog-open : CacheManageDialog {
+            x: 0;
+            y: 0;
+            width: root.width;
+            height: root.height;
+            enabled: root.cache-enabled;
+            usage-text: root.cache-usage-text;
+            count-text: root.cache-count-text;
+            toggle-label: root.cache-toggle-label;
+            has-failed: root.cache-has-failed;
+            close => {
+                root.cache-dialog-close();
+            }
+            toggle => {
+                root.cache-toggle();
+            }
+            retry-failed => {
+                root.cache-retry-failed();
+            }
+            clear-request => {
+                root.cache-clear-request();
             }
         }
     }

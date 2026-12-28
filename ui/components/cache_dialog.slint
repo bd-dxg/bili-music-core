@@ -1,0 +1,222 @@
+import { Theme } from "../theme.slint";
+import { FlatButton } from "controls.slint";
+
+export component CacheConsentDialog inherits Rectangle {
+    callback accept();
+    callback decline();
+
+    background: #99000000;
+
+    TouchArea {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        height: parent.height;
+    }
+
+    VerticalLayout {
+        width: parent.width;
+        height: parent.height;
+        alignment: center;
+
+        HorizontalLayout {
+            alignment: center;
+
+            Rectangle {
+                width: 430px;
+                height: 300px;
+                border-radius: Theme.radius-md;
+                background: Theme.bg-panel;
+                border-width: 1px;
+                border-color: Theme.border-strong;
+
+                VerticalLayout {
+                    width: parent.width;
+                    height: parent.height;
+                    padding: 20px;
+                    spacing: 12px;
+
+                    Text {
+                        text: "启用本地音频缓存";
+                        color: Theme.text-primary;
+                        font-size: 17px;
+                        font-weight: 700;
+                    }
+                    Text {
+                        text: "开启后，添加到音乐库的歌曲会自动缓存完整音频到本机，已缓存歌曲可离线播放；未缓存完成时仍会边下边播并写入缓存。";
+                        color: Theme.text-secondary;
+                        font-size: 12px;
+                        wrap: word-wrap;
+                    }
+                    Text {
+                        text: "缓存仅存于本机用户目录，仅供个人本地使用；不提供导出或分享，不绕过会员、付费或地区限制。默认上限 5GB，超出按最久未播放自动清理，可随时在缓存管理中关闭并清空。";
+                        color: Theme.text-secondary;
+                        font-size: 12px;
+                        wrap: word-wrap;
+                        vertical-stretch: 1;
+                    }
+                    Text {
+                        text: "如果暂不启用，将继续使用在线流式播放。";
+                        color: Theme.text-muted;
+                        font-size: 11px;
+                        wrap: word-wrap;
+                    }
+                    HorizontalLayout {
+                        alignment: end;
+                        spacing: 10px;
+                        FlatButton {
+                            label: "暂不启用";
+                            min-width: 86px;
+                            clicked => {
+                                root.decline();
+                            }
+                        }
+                        FlatButton {
+                            label: "同意并启用";
+                            primary: true;
+                            min-width: 100px;
+                            clicked => {
+                                root.accept();
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component CacheManageDialog inherits Rectangle {
+    in property <bool> enabled;
+    in property <string> usage-text;
+    in property <string> count-text;
+    in property <string> toggle-label;
+    in property <bool> has-failed;
+    callback close();
+    callback toggle();
+    callback retry-failed();
+    callback clear-request();
+
+    background: #99000000;
+
+    TouchArea {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        height: parent.height;
+    }
+
+    VerticalLayout {
+        width: parent.width;
+        height: parent.height;
+        alignment: center;
+
+        HorizontalLayout {
+            alignment: center;
+
+            Rectangle {
+                width: 410px;
+                height: 264px;
+                border-radius: Theme.radius-md;
+                background: Theme.bg-panel;
+                border-width: 1px;
+                border-color: Theme.border-strong;
+
+                VerticalLayout {
+                    width: parent.width;
+                    height: parent.height;
+                    padding: 20px;
+                    spacing: 10px;
+
+                    Text {
+                        text: "缓存管理";
+                        color: Theme.text-primary;
+                        font-size: 17px;
+                        font-weight: 700;
+                    }
+                    Rectangle {
+                        height: 1px;
+                        background: Theme.border;
+                    }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        cross-axis-alignment: center;
+                        Text {
+                            text: "本地缓存状态";
+                            horizontal-stretch: 1;
+                            color: Theme.text-secondary;
+                            font-size: 12px;
+                            vertical-alignment: center;
+                        }
+                        Text {
+                            text: root.enabled ? "已启用" : "未启用";
+                            color: root.enabled ? Theme.accent-text : Theme.text-muted;
+                            font-size: 12px;
+                        }
+                    }
+                    HorizontalLayout {
+                        spacing: 8px;
+                        cross-axis-alignment: center;
+                        Text {
+                            text: "占用 / 上限";
+                            horizontal-stretch: 1;
+                            color: Theme.text-secondary;
+                            font-size: 12px;
+                            vertical-alignment: center;
+                        }
+                        Text {
+                            text: root.usage-text;
+                            color: Theme.text-primary;
+                            font-size: 12px;
+                        }
+                    }
+                    Text {
+                        text: root.count-text;
+                        color: Theme.text-secondary;
+                        font-size: 12px;
+                    }
+                    Text {
+                        text: "仅保存在本机，仅供个人使用；不提供导出或分享，不绕过会员、付费或地区限制。";
+                        color: Theme.text-muted;
+                        font-size: 10px;
+                        wrap: word-wrap;
+                        vertical-stretch: 1;
+                    }
+                    HorizontalLayout {
+                        alignment: end;
+                        spacing: 8px;
+                        FlatButton {
+                            label: root.toggle-label;
+                            min-width: 84px;
+                            clicked => {
+                                root.toggle();
+                            }
+                        }
+                        if (root.has-failed) : FlatButton {
+                            label: "重试失败";
+                            min-width: 84px;
+                            clicked => {
+                                root.retry-failed();
+                            }
+                        }
+                        FlatButton {
+                            label: "清空缓存";
+                            min-width: 84px;
+                            clicked => {
+                                root.clear-request();
+                            }
+                        }
+                        FlatButton {
+                            label: "关闭";
+                            primary: true;
+                            min-width: 68px;
+                            clicked => {
+                                root.close();
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

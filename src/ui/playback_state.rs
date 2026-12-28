@@ -230,6 +230,7 @@ impl AppState {
                 duration: item.duration,
                 favorite,
                 accent: item.accent,
+                cache_status: None,
             });
             self.progress = 0.0;
         }

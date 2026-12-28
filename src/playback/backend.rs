@@ -1,7 +1,10 @@
 use crate::audio_core::source::ResolveFuture;
-use crate::audio_core::{AudioEngine, PlaybackError, PlaybackState, TrackSource};
+use crate::audio_core::{
+    AudioEngine, PlaybackError, PlaybackState, ResolvedAudio, StaticSource, StreamSink, TrackSource,
+};
 use crate::bilibili::{BilibiliClient, BilibiliTrack};
-use std::sync::Arc;
+use crate::cache::{CacheKey, CacheRuntime, CacheSink};
+use std::sync::{Arc, Mutex};
 
 use super::types::PlaybackItem;
 
@@ -102,21 +105,33 @@ impl TrackSource for FailingSource {
 }
 
 /// 默认 B 站音源提供器：共享一个 HTTP 客户端，每次播放/刷新由 BilibiliTrack 请求有效 URL。
+/// 配置缓存运行时后：已缓存优先本地文件离线播放，未缓存时边下边播并写入本地缓存。
 pub struct BilibiliProvider {
     client: Option<Arc<BilibiliClient>>,
     init_error: Option<String>,
+    cache: Option<Arc<CacheRuntime>>,
 }
 
 impl BilibiliProvider {
     pub fn new() -> Self {
+        Self::build(None)
+    }
+
+    pub fn with_cache(cache: Arc<CacheRuntime>) -> Self {
+        Self::build(Some(cache))
+    }
+
+    fn build(cache: Option<Arc<CacheRuntime>>) -> Self {
         match BilibiliClient::new(None) {
             Ok(client) => Self {
                 client: Some(Arc::new(client)),
                 init_error: None,
+                cache,
             },
             Err(err) => Self {
                 client: None,
                 init_error: Some(format!("初始化 B 站客户端失败: {err}")),
+                cache,
             },
         }
     }
@@ -128,8 +143,70 @@ impl Default for BilibiliProvider {
     }
 }
 
+/// 包装 B 站音源：解析时优先选本地缓存；未缓存时附带流式写缓存 sink。
+struct CachingTrack {
+    inner: Arc<dyn TrackSource>,
+    runtime: Arc<CacheRuntime>,
+    key: CacheKey,
+    sink: Arc<Mutex<Option<Arc<CacheSink>>>>,
+}
+
+impl TrackSource for CachingTrack {
+    fn resolve(&self) -> ResolveFuture<'_> {
+        let inner = Arc::clone(&self.inner);
+        let runtime = Arc::clone(&self.runtime);
+        let key = self.key.clone();
+        let sink_slot = Arc::clone(&self.sink);
+        Box::pin(async move {
+            if !runtime.is_enabled() {
+                return inner.resolve().await;
+            }
+            if let Some(path) = runtime.ready_path(&key) {
+                return Ok(ResolvedAudio::local(path));
+            }
+            let audio = inner.resolve().await?;
+            if let Some(path) = runtime.ready_path(&key) {
+                return Ok(ResolvedAudio::local(path));
+            }
+            let sink = {
+                let mut slot = sink_slot
+                    .lock()
+                    .unwrap_or_else(|poisoned| poisoned.into_inner());
+                if slot.is_none() {
+                    *slot = runtime.playback_sink(&key);
+                }
+                slot.clone()
+            };
+            let sink = sink.map(|sink| sink as Arc<dyn StreamSink>);
+            Ok(audio.with_sink(sink))
+        })
+    }
+}
+
 impl SourceProvider for BilibiliProvider {
     fn source_for(&self, item: &PlaybackItem) -> Arc<dyn TrackSource> {
+        let key = CacheKey::new(item.bvid.clone(), item.cid);
+        if let Some(runtime) = &self.cache {
+            runtime.touch_played(&key);
+            if runtime.is_enabled() {
+                if let Some(path) = runtime.ready_path(&key) {
+                    return Arc::new(StaticSource::new(ResolvedAudio::local(path)));
+                }
+                if let Some(client) = &self.client {
+                    let inner: Arc<dyn TrackSource> = Arc::new(BilibiliTrack::new(
+                        Arc::clone(client),
+                        item.bvid.clone(),
+                        Some(item.cid),
+                    ));
+                    return Arc::new(CachingTrack {
+                        inner,
+                        runtime: Arc::clone(runtime),
+                        key,
+                        sink: Arc::new(Mutex::new(None)),
+                    });
+                }
+            }
+        }
         match &self.client {
             Some(client) => Arc::new(BilibiliTrack::new(
                 Arc::clone(client),
@@ -144,3 +221,7 @@ impl SourceProvider for BilibiliProvider {
         }
     }
 }
+
+#[cfg(test)]
+#[path = "backend_tests.rs"]
+mod tests;

@@ -41,6 +41,11 @@ component QueueRow inherits Rectangle {
                 overflow: elide;
             }
         }
+        if (root.item.cache_text != "") : Text {
+            text: root.item.cache_text;
+            color: Theme.text-muted;
+            font-size: 9px;
+        }
         if (root.item.current) : Text {
             text: "播放中";
             color: Theme.accent-text;

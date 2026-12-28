@@ -1,5 +1,5 @@
 use crate::ui::model::{ActiveView, UiError, UiSong};
-use crate::ui::render::format_time;
+use crate::ui::render_text::format_time;
 use crate::ui::state::AppState;
 use bili_music_core::playback::{
     PlaybackCommand, PlaybackEvent, PlaybackItem, PlaybackStatus, QueueSnapshot,
@@ -15,6 +15,7 @@ fn song(id: i64, title: &str) -> UiSong {
         duration: 180,
         favorite: false,
         accent: ((id - 1).rem_euclid(6)) as i32,
+        cache_status: None,
     }
 }
 

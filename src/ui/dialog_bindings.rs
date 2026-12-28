@@ -188,5 +188,68 @@ impl UiController {
                 }
             });
         }
+        {
+            let ctrl = Rc::clone(self);
+            ui.on_open_cache_manager(move || {
+                if let Some(ui) = ctrl.ui.upgrade() {
+                    ctrl.with_state(|state| state.open_cache_dialog());
+                    ctrl.sync(&ui);
+                }
+            });
+        }
+        {
+            let ctrl = Rc::clone(self);
+            ui.on_cache_dialog_close(move || {
+                if let Some(ui) = ctrl.ui.upgrade() {
+                    ctrl.with_state(|state| state.close_cache_dialog());
+                    ctrl.sync(&ui);
+                }
+            });
+        }
+        {
+            let ctrl = Rc::clone(self);
+            ui.on_cache_toggle(move || {
+                if let Some(ui) = ctrl.ui.upgrade() {
+                    let command = ctrl.with_state(|state| state.toggle_cache_command());
+                    ctrl.apply_cache_command(&ui, command);
+                }
+            });
+        }
+        {
+            let ctrl = Rc::clone(self);
+            ui.on_cache_retry_failed(move || {
+                if let Some(ui) = ctrl.ui.upgrade() {
+                    let command = ctrl.with_state(|state| state.retry_failed_cache_command());
+                    ctrl.apply_cache_command(&ui, command);
+                }
+            });
+        }
+        {
+            let ctrl = Rc::clone(self);
+            ui.on_cache_clear_request(move || {
+                if let Some(ui) = ctrl.ui.upgrade() {
+                    ctrl.with_state(|state| state.request_clear_cache());
+                    ctrl.sync(&ui);
+                }
+            });
+        }
+        {
+            let ctrl = Rc::clone(self);
+            ui.on_cache_consent_accept(move || {
+                if let Some(ui) = ctrl.ui.upgrade() {
+                    let command = ctrl.with_state(|state| state.accept_cache_consent());
+                    ctrl.apply_cache_command(&ui, command);
+                }
+            });
+        }
+        {
+            let ctrl = Rc::clone(self);
+            ui.on_cache_consent_decline(move || {
+                if let Some(ui) = ctrl.ui.upgrade() {
+                    let command = ctrl.with_state(|state| state.decline_cache_consent());
+                    ctrl.apply_cache_command(&ui, command);
+                }
+            });
+        }
     }
 }

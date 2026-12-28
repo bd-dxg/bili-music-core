@@ -30,8 +30,8 @@ Phase 0 的 `src/main.rs`、`src/audio.rs`、`src/tray.rs`、`ui/main.slint` 均
 | --- | --- |
 | `src/bilibili/client.rs` | B 站 HTTP 客户端：view / playurl 请求，音轨筛选（仅 AAC-LC），构造 `BilibiliTrack` 解析器；可选 Cookie 只附加到 API 请求，不写日志 |
 | `src/bilibili/models.rs` | B 站响应反序列化模型（QName 同时兼容 camelCase/snake_case，过滤 null 音轨） |
-| `src/audio_core/source.rs` | `TrackSource` 抽象、`ResolvedAudio`、`StaticSource`、`FnSource` |
-| `src/audio_core/net.rs` | 网络下载任务：顺序流式读取、有界字节 channel、备用 URL、URL 过期重解析、断线 Range 续传、错误脱敏 |
+| `src/audio_core/source.rs` | `TrackSource` 抽象、`ResolvedAudio`（可携带本地文件与流式写盘旁路 `StreamSink`）、`StaticSource`、`FnSource` |
+| `src/audio_core/net.rs` | 网络下载任务：顺序流式读取、有界字节 channel、备用 URL、URL 过期重解析、断线 Range 续传、错误脱敏；支持本地缓存文件直接流式输出与旁路写缓存 sink |
 | `src/audio_core/decoder.rs` | 非 seekable 字节流 `StreamSource`；Symphonia 探测/解复用/解码；流式重采样与声道映射；写入 PCM 环形缓冲 |
 | `src/audio_core/resampler.rs` | 立体声映射 + 线性插值重采样（解码线程内复用缓冲） |
 | `src/audio_core/buffer.rs` | 有界 SPSC `PcmRing`（立体声 f32），原子索引，固定内存 |
@@ -40,6 +40,7 @@ Phase 0 的 `src/main.rs`、`src/audio.rs`、`src/tray.rs`、`ui/main.slint` 均
 | `src/audio_core/shared.rs` | 跨线程共享状态：原子播放状态/取消/代次/统计 + 错误槽 |
 | `src/queue.rs` | 独立播放队列：增删清空、上/下一首、顺序/单曲循环/列表循环/随机播放（不依赖 Slint） |
 | `src/bilibili/{input,search}.rs` | Phase 3D 搜索与链接/BV 解析（关键词搜索、`view` 详情补齐、短链白名单、访客 Cookie 内存握手与输入分类），详见 `docs/PHASE3D_VERIFICATION.md` |
+| `src/cache/` | Phase 5A 本地音频缓存：不透明哈希文件名与 `.part` 原子提交、SQLite 元数据（`audio_cache`/`settings`）、并发写入锁、5GB LRU 清理、后台缓存 worker（Range 续传/重试/失败原因）、边下边播 `CacheSink`；详见 `docs/PHASE5A_VERIFICATION.md` |
 
 ## 3. 线程模型与隔离
 
@@ -151,3 +152,10 @@ Phase 0 的 `src/main.rs`、`src/audio.rs`、`src/tray.rs`、`ui/main.slint` 均
 - `AudioEngine::stats()` 新增 `position_frames`（`start_frame + ring.frames_read()`），UI 侧 `PlaybackController` 按输出采样率换算秒数并约 200ms 通过事件推送进度。
 - `PlaybackController`（`src/playback/`）持有 `PlaybackQueue` 与引擎，实现：PlayQueue/PlayIndex/TogglePlay/Next/Previous/Seek/SetVolume/SetMode/Stop/Shutdown 命令；自然结束自动下一首；错误事件映射与设备错误后丢弃引擎重创建；B 站 URL 每次播放/刷新由 `BilibiliTrack` 解析。
 - 线程隔离、事件模型与验证数据见 `docs/PHASE3C_VERIFICATION.md`。
+
+## 10. Phase 5A 本地缓存扩展
+
+- `ResolvedAudio` 新增 `local_file` 与 `sink`：`local_file` 存在时 `stream_audio` 直接从本地 `.m4s` 文件按 32KB 块喂入原有字节 channel（不访问网络），解码/Seek/取消/完成语义不变；`sink` 存在时网络收到的字节在送解码前旁路写入 `CacheSink`，仅整首流完整结束时原子提交，取消/失败保留 `.part` 供后续 Range 续传。
+- `BilibiliProvider` 持有可选 `CacheRuntime`：缓存启用且歌曲已缓存时直接返回本地文件源；未缓存时解析 URL 后附带写缓存 sink（若后台缓存 worker 正在写同一首则不重复写）；`source_for` 同时更新 `last_played_at` 供 LRU 排序。
+- 后台缓存 worker 独立线程 + 每任务独立 Tokio 运行时，最多 2 个并发下载，按 `(bvid, cid)` 去重、Range 续传、URL 过期重解析与单调重试，失败写入脱敏原因；播放中切歌中断的 `.part` 会被重新排入后台续传；任务完成后执行 5GB LRU 清理。
+- 音频设备恢复（休眠唤醒）重建引擎时由 `PlaybackController` 重新解析源，已缓存歌曲仍优先本地文件。

@@ -119,11 +119,13 @@ export component Sidebar inherits Rectangle {
     in property <[PlaylistItem]> playlists;
     in property <string> active-page: "library";
     in property <int> active-playlist-id: -1;
+    in property <bool> cache-enabled: false;
     callback navigate-library();
     callback navigate-favorites();
     callback select-playlist(int);
     callback playlist-more(int);
     callback create-playlist-requested();
+    callback open-cache-manager();
 
     width: Theme.sidebar-width;
     background: Theme.bg-sidebar;
@@ -221,6 +223,34 @@ export component Sidebar inherits Rectangle {
                         root.playlist-more(playlist.id);
                     }
                 }
+            }
+        }
+        Rectangle {
+            height: 1px;
+            background: Theme.border;
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            cross-axis-alignment: center;
+            Text {
+                text: "本地缓存";
+                horizontal-stretch: 1;
+                color: Theme.text-muted;
+                font-size: 10px;
+                vertical-alignment: center;
+            }
+            Text {
+                text: root.cache-enabled ? "已启用" : "未启用";
+                color: root.cache-enabled ? Theme.accent-text : Theme.text-muted;
+                font-size: 10px;
+                vertical-alignment: center;
+            }
+        }
+        FlatButton {
+            label: "缓存管理";
+            compact: true;
+            clicked => {
+                root.open-cache-manager();
             }
         }
         Rectangle {

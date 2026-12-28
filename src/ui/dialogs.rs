@@ -89,12 +89,18 @@ impl AppState {
         let Some(dialog) = self.confirm_dialog.take() else {
             return Vec::new();
         };
+        if matches!(dialog.action, ConfirmAction::ClearCache) {
+            self.pending_cache
+                .push(bili_music_core::cache::CacheCommand::Clear);
+            return Vec::new();
+        }
         if self.blocked_by_fatal() {
             return Vec::new();
         }
         match dialog.action {
             ConfirmAction::DeleteSong { id } => vec![WorkerCommand::DeleteSong { id }],
             ConfirmAction::DeletePlaylist { id } => vec![WorkerCommand::DeletePlaylist { id }],
+            ConfirmAction::ClearCache => Vec::new(),
         }
     }
 

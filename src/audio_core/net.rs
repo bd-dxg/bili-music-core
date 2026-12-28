@@ -1,11 +1,12 @@
+use crate::audio_core::local::stream_local_file;
 use crate::audio_core::shared::{EngineShared, PlaybackError};
-use crate::audio_core::source::{ResolvedAudio, TrackSource};
+use crate::audio_core::source::{ResolvedAudio, StreamSink, TrackSource};
 use std::sync::Arc;
 use std::sync::atomic::Ordering;
 use std::time::Duration;
 use tokio::sync::mpsc;
 
-const NET_CHUNK_LIMIT: usize = 32 * 1024;
+pub(super) const NET_CHUNK_LIMIT: usize = 32 * 1024;
 const MAX_ATTEMPTS: u32 = 10;
 const MAX_REFRESH: u32 = 1;
 
@@ -37,6 +38,7 @@ fn valid_url(url: &str) -> bool {
     })
 }
 
+#[allow(clippy::too_many_arguments)]
 async fn fetch_once(
     client: &reqwest::Client,
     audio: &ResolvedAudio,
@@ -45,6 +47,7 @@ async fn fetch_once(
     tx: &mpsc::Sender<Vec<u8>>,
     shared: &Arc<EngineShared>,
     generation: u64,
+    sink: Option<&Arc<dyn StreamSink>>,
 ) -> FetchOutcome {
     let mut request = client.get(url);
     for (name, value) in &audio.headers {
@@ -99,6 +102,9 @@ async fn fetch_once(
                     .bytes_received
                     .fetch_add(chunk.len() as u64, Ordering::Relaxed);
                 shared.chunks_received.fetch_add(1, Ordering::Relaxed);
+                if let Some(sink) = sink {
+                    sink.write(&chunk);
+                }
                 for piece in chunk.chunks(NET_CHUNK_LIMIT) {
                     let piece = piece.to_vec();
                     if tx.send(piece).await.is_err() {
@@ -132,7 +138,7 @@ async fn resolve(
         Err(msg) => return Err(PlaybackError::Source(msg)),
     };
     audio.urls.retain(|url| valid_url(url));
-    if audio.urls.is_empty() {
+    if audio.urls.is_empty() && audio.local_file.is_none() {
         return Err(PlaybackError::Source("没有可用的音频地址".to_string()));
     }
     if shared.generation() != generation {
@@ -157,24 +163,56 @@ pub async fn stream_audio(
             return;
         }
     };
+    if let Some(path) = audio.local_file.clone() {
+        match stream_local_file(&path, tx.clone(), &shared, generation).await {
+            Ok(()) => return,
+            Err(err) => {
+                if audio.urls.is_empty() {
+                    shared.fail(generation, err);
+                    return;
+                }
+                // 本地文件不可用时回退到在线播放（若提供器仍附带地址）。
+            }
+        }
+    }
     let mut offset: u64 = 0;
     let mut url_index: usize = 0;
     let mut same_url_retries: u32 = 0;
     let mut refresh_left: u32 = MAX_REFRESH;
     let mut attempts: u32 = 0;
     let mut last_error = PlaybackError::Source("未知网络错误".to_string());
+    let sink = audio.sink.clone();
 
     while attempts < MAX_ATTEMPTS {
         if shared.is_cancelled() || shared.generation() != generation {
+            abort_sink(sink.as_ref());
             return;
         }
         attempts += 1;
         let url_count = audio.urls.len().max(1);
         let url = audio.urls[url_index % url_count].clone();
-        let outcome =
-            fetch_once(&client, &audio, &url, &mut offset, &tx, &shared, generation).await;
+        let outcome = fetch_once(
+            &client,
+            &audio,
+            &url,
+            &mut offset,
+            &tx,
+            &shared,
+            generation,
+            sink.as_ref(),
+        )
+        .await;
         match outcome {
-            FetchOutcome::Complete | FetchOutcome::Cancelled => return,
+            FetchOutcome::Complete => {
+                if let Some(sink) = &sink {
+                    sink.complete();
+                }
+                return;
+            }
+            FetchOutcome::Cancelled => {
+                abort_sink(sink.as_ref());
+                return;
+            }
             FetchOutcome::Failed { error, kind } => {
                 last_error = error;
                 let expired = matches!(kind, FailureKind::Expired);
@@ -195,11 +233,29 @@ pub async fn stream_audio(
                                 shared.url_refreshes.fetch_add(1, Ordering::Relaxed);
                                 match resolve(&source, &shared, generation).await {
                                     Ok(fresh) => {
+                                        if let Some(path) = fresh.local_file.clone() {
+                                            abort_sink(sink.as_ref());
+                                            match stream_local_file(
+                                                &path,
+                                                tx.clone(),
+                                                &shared,
+                                                generation,
+                                            )
+                                            .await
+                                            {
+                                                Ok(()) => return,
+                                                Err(err) => {
+                                                    shared.fail(generation, err);
+                                                    return;
+                                                }
+                                            }
+                                        }
                                         audio = fresh;
                                         shared.network_retries.fetch_add(1, Ordering::Relaxed);
                                         continue;
                                     }
                                     Err(err) => {
+                                        abort_sink(sink.as_ref());
                                         shared.fail(generation, err);
                                         return;
                                     }
@@ -215,7 +271,14 @@ pub async fn stream_audio(
             }
         }
     }
+    abort_sink(sink.as_ref());
     shared.fail(generation, last_error);
+}
+
+fn abort_sink(sink: Option<&Arc<dyn StreamSink>>) {
+    if let Some(sink) = sink {
+        sink.abort();
+    }
 }
 
 #[cfg(test)]

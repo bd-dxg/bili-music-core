@@ -95,6 +95,7 @@ pub fn select_aac_lc(audio: &[DashAudio]) -> Result<ResolvedAudio, BilibiliError
             ("Referer".into(), WEB_ORIGIN.into()),
             ("Origin".into(), "https://www.bilibili.com".into()),
         ],
+        ..ResolvedAudio::default()
     })
 }
 

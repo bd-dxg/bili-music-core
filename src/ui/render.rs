@@ -1,5 +1,7 @@
+use crate::ui::cache::{cache_display, format_bytes};
 use crate::ui::model::ActiveView;
 use crate::ui::render_text::{empty_state, page_header, player_fields, playlist_dialog_fields};
+use crate::ui::render_text::{format_time, to_slint_id};
 use crate::ui::state::AppState;
 use crate::{PlaylistItem, QueueItem, SearchResultItem, SelectableSong, SongItem};
 
@@ -55,12 +57,14 @@ pub(crate) struct UiSnapshot {
     pub(crate) search_dialog_error: String,
     pub(crate) search_dialog_selected_count: i32,
     pub(crate) search_dialog_submitting: bool,
+    pub(crate) cache_consent_open: bool,
+    pub(crate) cache_dialog_open: bool,
+    pub(crate) cache_enabled: bool,
+    pub(crate) cache_toggle_label: String,
+    pub(crate) cache_usage_text: String,
+    pub(crate) cache_count_text: String,
+    pub(crate) cache_has_failed: bool,
     pub(crate) search_results: Vec<SearchResultItem>,
-}
-
-pub(crate) fn format_time(seconds: i64) -> String {
-    let seconds = seconds.max(0);
-    format!("{}:{:02}", seconds / 60, seconds % 60)
 }
 
 pub(crate) fn snapshot(state: &AppState) -> UiSnapshot {
@@ -69,16 +73,24 @@ pub(crate) fn snapshot(state: &AppState) -> UiSnapshot {
         .songs
         .iter()
         .enumerate()
-        .map(|(index, song)| SongItem {
-            id: to_slint_id(song.id),
-            index_text: format!("{}", index + 1).into(),
-            title: song.title.clone().into(),
-            artist: song.artist.clone().into(),
-            duration: format_time(song.duration).into(),
-            favorite: song.favorite,
-            accent: song.accent,
-            selected: state.selected_id == Some(song.id),
-            current: current_id == Some(song.id),
+        .map(|(index, song)| {
+            let status = state
+                .cache_status_for(&song.bvid, song.cid)
+                .or(song.cache_status);
+            let (cache_text, cache_state) = cache_display(status);
+            SongItem {
+                id: to_slint_id(song.id),
+                index_text: format!("{}", index + 1).into(),
+                title: song.title.clone().into(),
+                artist: song.artist.clone().into(),
+                duration: format_time(song.duration).into(),
+                favorite: song.favorite,
+                accent: song.accent,
+                selected: state.selected_id == Some(song.id),
+                current: current_id == Some(song.id),
+                cache_text: cache_text.into(),
+                cache_state,
+            }
         })
         .collect();
 
@@ -102,12 +114,16 @@ pub(crate) fn snapshot(state: &AppState) -> UiSnapshot {
         .playback_queue
         .iter()
         .enumerate()
-        .map(|(index, item)| QueueItem {
-            id: to_slint_id(item.song_id),
-            index_text: format!("{}", index + 1).into(),
-            title: item.title.clone().into(),
-            artist: item.artist.clone().into(),
-            current: state.playback_current_index == Some(index),
+        .map(|(index, item)| {
+            let (cache_text, _) = cache_display(state.cache_status_for(&item.bvid, item.cid));
+            QueueItem {
+                id: to_slint_id(item.song_id),
+                index_text: format!("{}", index + 1).into(),
+                title: item.title.clone().into(),
+                artist: item.artist.clone().into(),
+                current: state.playback_current_index == Some(index),
+                cache_text: cache_text.into(),
+            }
         })
         .collect();
 
@@ -259,10 +275,24 @@ pub(crate) fn snapshot(state: &AppState) -> UiSnapshot {
             })
             .unwrap_or(0),
         search_dialog_submitting: search_dialog.is_some_and(|dialog| dialog.submitting),
+        cache_consent_open: state.cache_consent_prompt,
+        cache_dialog_open: state.cache_dialog_open,
+        cache_enabled: state.cache_enabled,
+        cache_toggle_label: if state.cache_enabled {
+            "关闭缓存".to_string()
+        } else {
+            "启用缓存".to_string()
+        },
+        cache_usage_text: format!(
+            "{} / {}",
+            format_bytes(state.cache_used_bytes),
+            format_bytes(state.cache_limit_bytes)
+        ),
+        cache_count_text: format!(
+            "已缓存 {} 首 · 失败 {} 首",
+            state.cache_ready_count, state.cache_failed_count
+        ),
+        cache_has_failed: state.cache_failed_count > 0,
         search_results,
     }
-}
-
-pub(crate) fn to_slint_id(id: i64) -> i32 {
-    id.clamp(0, i64::from(i32::MAX)) as i32
 }

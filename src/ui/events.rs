@@ -114,8 +114,9 @@ impl AppState {
             }
             WorkerEvent::SongsAdded {
                 playlist_id,
+                song_ids,
                 result,
-            } => self.handle_songs_added(playlist_id, result),
+            } => self.handle_songs_added(playlist_id, song_ids, result),
             WorkerEvent::SongRemoved {
                 playlist_id,
                 song_id,

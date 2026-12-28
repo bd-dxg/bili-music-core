@@ -9,6 +9,7 @@ use crate::ui::platform::{PlatformSlot, sync_platform};
 use crate::ui::render;
 use crate::ui::render_text;
 use crate::ui::state::AppState;
+use bili_music_core::cache::{CacheCommand, CacheEvent};
 use bili_music_core::playback::PlaybackEvent;
 
 /// 后台线程事件统一在 UI 线程处理：更新 AppState、回发后续命令并刷新界面。
@@ -17,6 +18,7 @@ pub(super) fn dispatch_from_worker(
     state: Arc<Mutex<AppState>>,
     ui: Weak<MainWindow>,
     sender: Sender<WorkerCommand>,
+    cache_sender: Option<Sender<CacheCommand>>,
 ) {
     if let Err(err) = slint::invoke_from_event_loop(move || {
         let Some(ui) = ui.upgrade() else {
@@ -29,6 +31,12 @@ pub(super) fn dispatch_from_worker(
         for command in follow_ups {
             let _ = sender.send(command);
         }
+        let cache_commands = lock_state(&state).take_pending_cache();
+        if let Some(cache_sender) = &cache_sender {
+            for command in cache_commands {
+                let _ = cache_sender.send(command);
+            }
+        }
         let snapshot = {
             let state = lock_state(&state);
             render::snapshot(&state)
@@ -36,6 +44,29 @@ pub(super) fn dispatch_from_worker(
         snapshot.apply(&ui);
     }) {
         eprintln!("[bili-music] 无法投递界面事件: {err}");
+    }
+}
+
+pub(super) fn dispatch_cache_event(
+    event: CacheEvent,
+    state: Arc<Mutex<AppState>>,
+    ui: Weak<MainWindow>,
+) {
+    if let Err(err) = slint::invoke_from_event_loop(move || {
+        let Some(ui) = ui.upgrade() else {
+            return;
+        };
+        {
+            let mut state = lock_state(&state);
+            state.handle_cache_event(event);
+        }
+        let snapshot = {
+            let state = lock_state(&state);
+            render::snapshot(&state)
+        };
+        snapshot.apply(&ui);
+    }) {
+        eprintln!("[bili-music] 无法投递缓存事件: {err}");
     }
 }
 

@@ -59,6 +59,8 @@ Phase 3A 实现播放器主界面骨架、组件拆分、集中管理的模拟�
 | `ui/components/playlist_dialog.slint` | `PlaylistDialog` | 新建歌单模态框（名称、可选描述、取消/创建） |
 | `ui/components/queue_panel.slint` | `QueuePanel`（内部 `QueueRow`） | 右侧播放队列覆盖面板（当前曲目高亮、关闭、点击切换当前曲目） |
 | `ui/components/search_add_dialog.slint` | `SearchAddDialog`（内部 `SearchResultRow`） | B 站搜索与添加歌曲弹窗：关键词/BV/链接输入、搜索状态、结果列表、多选、已存在标记 |
+| `ui/components/cache_dialog.slint` | `CacheConsentDialog` / `CacheManageDialog` | Phase 5A 本地缓存：首次启用说明与确认弹窗；缓存管理弹窗（开关、占用/上限、失败重试、清空缓存、关闭） |
+| `ui/components/sidebar.slint` | `Sidebar`（新增本地缓存状态与缓存管理入口） | 导航、我喜欢的、歌单列表、新建歌单、缓存状态/管理入口 |
 
 组件间通信只通过属性与回调，不共享全局可变状态；所有展示数据由 `MainWindow` 从 Rust 推送下来。
 
@@ -149,7 +151,7 @@ Slint 用户操作
 - `src/main.rs` 保留 `#[allow(dead_code)] mod audio;` 以保持 Phase 0 `src/audio.rs` 与 `hound` 依赖不变，不参与正式播放；正式播放路径为 Slint UI → UiController → PlaybackController → AudioEngine。
 - 播放控制已接入真实引擎与队列；播放中单击歌曲仅选中，双击（或队列点击）切歌；当前曲目与队列项保持同步。
 - Slint `min-width`/`min-height` 已配置（760×520）；程序化 `SetWindowFrame` 可绕过系统约束，真实鼠标拖拽的最小尺寸限制未做自动化验证，需手动确认。
-- `ui/main.slint` 增至约 456 行（Phase 3B 遗留的拆分建议仍待后续安排）。
+- `ui/main.slint` 增至约 456 行（Phase 3B 遗留的拆分建议仍待后续安排；Phase 5A 后约 484 行）。
 
 ## 9. Phase 3B 真实音乐库接入更新
 
@@ -278,4 +280,32 @@ Slint 回调 → UiController/AppState → PlaybackCommand → PlaybackControlle
 
 ### 12.3 验证与已知限制
 
+未知问题跟进：Windows 11 系统媒体卡片顶部显示“未知应用”（未打包 Win32 应用未设置 AppUserModelID），不影响控制功能，已列为后续待办（见 ROADMAP）。
+
 详见 `docs/PHASE4_VERIFICATION.md`。自动化验证：`cargo test` 146 passed / 9 ignored、clippy 通过、release 构建 21,104,128 字节。实机验证：媒体键/媒体卡片、托盘菜单（含最小化后恢复窗口）、睡眠唤醒原位置续播与退出均通过。挂起位置存在约 200ms 级误差；平台 Win32 集成不做自动化桌面测试。
+
+## 13. Phase 5A 本地音频缓存 UI 更新
+
+### 13.1 新增界面与状态
+
+| 文件 | 职责 |
+| --- | --- |
+| `ui/components/cache_dialog.slint` | `CacheConsentDialog`（首次启用说明：仅个人本地使用、不提供导出/分享、不绕过会员/付费/地区限制、5GB 上限与可关闭清空）与 `CacheManageDialog`（已启用状态、占用/上限、已缓存/失败数量、启用/关闭缓存、重试失败、清空缓存、关闭） |
+| `ui/components/song_row.slint` | 歌曲时长前新增缓存状态文字（缓存中/已缓存/缓存失败，失败红色） |
+| `ui/components/queue_panel.slint` | 队列项显示缓存状态文字 |
+| `ui/components/sidebar.slint` | 底部显示本地缓存“已启用/未启用”与“缓存管理”入口 |
+| `src/ui/cache.rs`、`cache_tests.rs` | 缓存事件/命令/弹窗状态与文案格式化（字节单位、状态文本）；UI 状态测试 |
+| `src/ui/controller.rs`、`dispatch.rs`、`dialog_bindings.rs` | `CacheWorker` 连接与事件分发、缓存回调绑定、添加/入歌单/删除歌曲触发缓存命令 |
+| `src/ui/model.rs`、`state.rs`、`render.rs`、`render_apply.rs` | `UiSong`/模型新增缓存状态字段、摘要属性与确认弹窗 `ClearCache` 动作 |
+
+### 13.2 数据流与交互
+
+- 启动时 `CacheWorker` 发出 `CacheEvent::Summary`；若从未确认过首次说明（`cache_consent_seen` 为假）则弹出 `CacheConsentDialog`。默认缓存关闭；选择“同意并启用”后写入启用/已确认设置并触发音乐库未缓存旧歌补缓存；选择“暂不启用”仅记录已确认、保持在线流式播放。
+- 搜索添加到音乐库、歌单内添加歌曲、删除歌曲分别通过 UI 状态生成 `EnqueueSongIds` / `RemoveKeys` 缓存命令，经 `dispatch_from_worker` / `apply_commands` 发送给缓存 worker。
+- 缓存 worker 状态变化通过 `CacheEvent`（Summary / EntryChanged / EntryRemoved / Cleared）回 UI 线程，更新 `AppState` 歌曲与状态映射并刷新模型；列表加载时同时从 `audio_cache` 表读取初始状态。
+- 缓存管理弹窗展示启用状态、占用/上限（默认 5.00 GB）、已缓存/失败首数；“清空缓存”复用 `ConfirmDialog` 二次确认后发送 `CacheCommand::Clear`；失败数量大于 0 时显示“重试失败”。
+- 关闭缓存仅停止新增后台下载与播放写缓存，已缓存文件保留；清空缓存删除本机音频文件与元数据；更换/离线环境不影响在线流式播放。
+
+### 13.3 验证与已知限制
+
+详见 `docs/PHASE5A_VERIFICATION.md`。自动化：lib 89 + bin 60 + 集成 17 = 166 passed / 9 ignored，clippy 通过，release 通过（21,744,128 字节）。临时 `LOCALAPPDATA` 手工验证：首次启用说明弹窗、搜索添加后行内显示“已缓存”、本地文件播放进度推进、重启持久化、缓存管理占用显示、清空缓存与关闭缓存均通过。已知限制：缓存上限目前仅通过数据库设置（`cache_limit_bytes`）调整，界面固定展示默认 5GB，暂无修改上限入口；清空缓存后正在播放的未缓存歌曲在流完整结束前仍可能重新写入缓存（视频流不中断）。

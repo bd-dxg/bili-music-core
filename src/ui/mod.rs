@@ -1,5 +1,6 @@
 mod actions;
 mod bindings;
+mod cache;
 mod controller;
 mod dialog_bindings;
 mod dialogs;
@@ -17,11 +18,14 @@ mod search_dialog;
 mod search_worker;
 mod service;
 mod service_query;
+mod song_events;
 mod state;
 mod worker;
 
 pub use controller::UiController;
 
+#[cfg(test)]
+mod cache_tests;
 #[cfg(test)]
 mod error_tests;
 #[cfg(test)]

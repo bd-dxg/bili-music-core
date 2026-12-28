@@ -1,6 +1,6 @@
 use std::time::{Duration, Instant};
 
-use crate::ui::render::format_time;
+use crate::ui::render_text::format_time;
 use crate::ui::test_support::{Harness, add_song};
 use bili_music_core::music::MusicService;
 use bili_music_core::playback::{

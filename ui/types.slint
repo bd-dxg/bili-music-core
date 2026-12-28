@@ -8,6 +8,8 @@ export struct SongItem {
     accent: int,
     selected: bool,
     current: bool,
+    cache_text: string,
+    cache_state: int,
 }
 
 export struct PlaylistItem {
@@ -24,6 +26,7 @@ export struct QueueItem {
     title: string,
     artist: string,
     current: bool,
+    cache_text: string,
 }
 
 export struct SelectableSong {

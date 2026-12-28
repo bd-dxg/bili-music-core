@@ -1,6 +1,14 @@
 use crate::ui::model::{ActiveView, PlaylistDialogMode};
-use crate::ui::render::format_time;
 use crate::ui::state::AppState;
+
+pub(crate) fn format_time(seconds: i64) -> String {
+    let seconds = seconds.max(0);
+    format!("{}:{:02}", seconds / 60, seconds % 60)
+}
+
+pub(crate) fn to_slint_id(id: i64) -> i32 {
+    id.clamp(0, i64::from(i32::MAX)) as i32
+}
 
 pub(crate) fn page_header(state: &AppState) -> (String, String, String) {
     let loading = state.view_loading && state.songs.is_empty();

@@ -47,10 +47,7 @@ fn open_creates_parent_migrates_and_is_idempotent() {
 
     // 重复初始化：已有数据库不被覆盖，数据仍在。
     let reopened = MusicService::open(&db_path).unwrap();
-    assert_eq!(
-        reopened.db().schema_version(),
-        expected_schema_version()
-    );
+    assert_eq!(reopened.db().schema_version(), expected_schema_version());
     assert_eq!(reopened.library().song_count().unwrap(), 1);
     let loaded = reopened.library().get_song(song.id).unwrap();
     assert_eq!(loaded.title, "持久化歌曲");
@@ -76,35 +73,40 @@ fn migration_upgrade_from_old_version_preserves_data() {
     }
 
     let mut conn = Connection::open(&db_path).unwrap();
-    let v2 = Migration {
-        version: 2,
+    let next_version = expected_schema_version() + 1;
+    let next = Migration {
+        version: next_version,
         name: "add_song_rating",
         sql: "ALTER TABLE songs ADD COLUMN rating INTEGER NOT NULL DEFAULT 0;
               CREATE INDEX idx_songs_rating ON songs(rating);",
     };
-    let version = apply_migrations_with(&mut conn, &[v2]).unwrap();
-    assert_eq!(version, 2);
+    let version = apply_migrations_with(&mut conn, &[next]).unwrap();
+    assert_eq!(version, next_version);
 
     let title: String = conn
-        .query_row("SELECT title FROM songs WHERE bvid = 'BV1upgrade001'", [], |r| {
-            r.get(0)
-        })
-        .unwrap();
-    assert_eq!(title, "旧版本歌曲");
-    let rating: i64 = conn
-        .query_row("SELECT rating FROM songs WHERE bvid = 'BV1upgrade001'", [], |r| {
-            r.get(0)
-        })
-        .unwrap();
-    assert_eq!(rating, 0);
-    let applied: i64 = conn
         .query_row(
-            "SELECT COUNT(*) FROM schema_migrations WHERE version IN (1, 2)",
+            "SELECT title FROM songs WHERE bvid = 'BV1upgrade001'",
             [],
             |r| r.get(0),
         )
         .unwrap();
-    assert_eq!(applied, 2);
+    assert_eq!(title, "旧版本歌曲");
+    let rating: i64 = conn
+        .query_row(
+            "SELECT rating FROM songs WHERE bvid = 'BV1upgrade001'",
+            [],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(rating, 0);
+    let applied: i64 = conn
+        .query_row(
+            "SELECT COUNT(*) FROM schema_migrations WHERE version <= ?1",
+            [next_version],
+            |r| r.get(0),
+        )
+        .unwrap();
+    assert_eq!(applied, i64::from(next_version));
 }
 
 #[test]
@@ -116,14 +118,15 @@ fn failed_migration_in_file_database_rolls_back() {
     }
 
     let mut conn = Connection::open(&db_path).unwrap();
+    let next_version = expected_schema_version() + 1;
     let broken = Migration {
-        version: 2,
+        version: next_version,
         name: "broken",
         sql: "CREATE TABLE half_done(id INTEGER PRIMARY KEY);
               INSERT INTO table_that_does_not_exist VALUES (1);",
     };
     let err = apply_migrations_with(&mut conn, &[broken]).unwrap_err();
-    assert!(matches!(err, StorageError::Migration { version: 2, .. }));
+    assert!(matches!(err, StorageError::Migration { version, .. } if version == next_version));
 
     let half_done: i64 = conn
         .query_row(
@@ -134,7 +137,9 @@ fn failed_migration_in_file_database_rolls_back() {
         .unwrap();
     assert_eq!(half_done, 0);
     let max_version: i64 = conn
-        .query_row("SELECT MAX(version) FROM schema_migrations", [], |r| r.get(0))
+        .query_row("SELECT MAX(version) FROM schema_migrations", [], |r| {
+            r.get(0)
+        })
         .unwrap();
     assert_eq!(max_version, i64::from(expected_schema_version()));
 }
@@ -161,7 +166,7 @@ fn rejects_database_from_newer_app_version() {
     }
     let mut conn = Connection::open(&db_path).unwrap();
     let future = Migration {
-        version: 2,
+        version: expected_schema_version() + 1,
         name: "future_schema",
         sql: "CREATE TABLE future_table(id INTEGER);",
     };

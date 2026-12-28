@@ -213,6 +213,12 @@ impl AppState {
             self.search_dialog = None;
         }
         let text = format_add_summary(&summary);
+        if !summary.added_song_ids.is_empty() {
+            self.pending_cache
+                .push(bili_music_core::cache::CacheCommand::EnqueueSongIds(
+                    summary.added_song_ids.clone(),
+                ));
+        }
         let is_error = summary.error.is_some();
         self.notice = Some(Notice { text, is_error });
         self.view_loading_command().into_iter().collect()

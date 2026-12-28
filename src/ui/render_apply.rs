@@ -63,6 +63,13 @@ impl UiSnapshot {
         ui.set_search_dialog_selected_count(self.search_dialog_selected_count);
         ui.set_search_dialog_submitting(self.search_dialog_submitting);
         ui.set_search_dialog_results(model(self.search_results));
+        ui.set_cache_consent_open(self.cache_consent_open);
+        ui.set_cache_dialog_open(self.cache_dialog_open);
+        ui.set_cache_enabled(self.cache_enabled);
+        ui.set_cache_toggle_label(self.cache_toggle_label.into());
+        ui.set_cache_usage_text(self.cache_usage_text.into());
+        ui.set_cache_count_text(self.cache_count_text.into());
+        ui.set_cache_has_failed(self.cache_has_failed);
     }
 }
 

@@ -6,6 +6,8 @@ use super::backend::{AudioFactory, BilibiliProvider, SourceProvider, default_aud
 use super::types::{PlaybackCommand, PlaybackEvent};
 use super::worker::PlaybackWorker;
 
+use crate::cache::CacheRuntime;
+
 /// 播放控制器对外句柄：UI 只通过命令通道操作，事件由后台控制线程回调回传。
 pub struct PlaybackController {
     cmd_tx: Option<Sender<PlaybackCommand>>,
@@ -16,6 +18,15 @@ impl PlaybackController {
     /// 使用默认 B 站音源与真实 AudioEngine 创建控制器（音频设备在首次播放时懒初始化）。
     pub fn spawn(on_event: impl Fn(PlaybackEvent) + Send + 'static) -> Self {
         let provider: Arc<dyn SourceProvider> = Arc::new(BilibiliProvider::new());
+        Self::spawn_with(provider, default_audio_factory(), Box::new(on_event))
+    }
+
+    /// 带本地缓存运行时：已缓存优先本地离线播放，未缓存边下边播并写缓存。
+    pub fn spawn_with_cache(
+        on_event: impl Fn(PlaybackEvent) + Send + 'static,
+        cache: Arc<CacheRuntime>,
+    ) -> Self {
+        let provider: Arc<dyn SourceProvider> = Arc::new(BilibiliProvider::with_cache(cache));
         Self::spawn_with(provider, default_audio_factory(), Box::new(on_event))
     }
 

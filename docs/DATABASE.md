@@ -103,13 +103,39 @@ PRAGMA journal_mode = WAL;     -- 仅文件数据库；内存库跳过
 - 分词器：`tokenize='trigram'`（SQLite 3.55 bundled 实测可用）。
 - 由 `songs_fts_insert` / `songs_fts_delete` / `songs_fts_update` 触发器与 `songs` 表保持同步，覆盖新增、更新、删除与级联删除场景。
 
-### 3.7 暂未创建的表
+### 3.7 本地音频缓存表 `audio_cache`（迁移 v2）
 
-`playback_history`、`settings` 属于后续阶段（播放历史 / 配置模块），将在后续版本通过新的增量迁移加入，不在 Phase 2 初始化。
+| 字段 | 类型 | 约束/说明 |
+| --- | --- | --- |
+| `bvid` | TEXT | NOT NULL，`length(trim(bvid)) > 0` |
+| `cid` | INTEGER | NOT NULL，`cid > 0` |
+| `status` | TEXT | NOT NULL，默认 `pending`，取值为 `pending` / `caching` / `ready` / `failed` |
+| `size` | INTEGER | NOT NULL，默认 0，`>= 0`（缓存/临时文件字节数） |
+| `error` | TEXT | NOT NULL，默认 `''`（失败原因，脱敏短文本） |
+| `updated_at` | INTEGER | NOT NULL（Unix 秒） |
+| `last_played_at` | INTEGER | 可空（最近播放时间，用于 LRU 清理） |
+
+- `PRIMARY KEY (bvid, cid)`：与歌曲唯一键一致；不存音频内容，只存状态与元数据。
+- `idx_audio_cache_last_played`、`idx_audio_cache_status`：按最近播放排序清理与按状态统计/重试。
+- 音频文件本体位于 `%LOCALAPPDATA%\BiliMusicNative\audio_cache`，文件名为 `(bvid, cid)` 的 128 位哈希，不把音频内容或签名 URL 写入数据库。
+
+### 3.8 配置表 `settings`（迁移 v2）
+
+| 字段 | 类型 | 约束/说明 |
+| --- | --- | --- |
+| `key` | TEXT | 主键，`length(trim(key)) > 0` |
+| `value` | TEXT | NOT NULL |
+| `updated_at` | INTEGER | NOT NULL |
+
+当前使用的键：`cache_enabled`（`1`/`0`，默认关闭）、`cache_consent_seen`（首次启用说明已确认）、`cache_limit_bytes`（缺省 5GB）。
+
+### 3.9 暂未创建的表
+
+`playback_history` 属于后续阶段（播放历史），将在后续版本通过新的增量迁移加入。
 
 ## 4. 迁移方案
 
-- 当前最新版本：`v1`（`initial_schema`）。
+- 当前最新版本：`v2`（`initial_schema` + `audio_cache_and_settings`）。
 - `migrations::MIGRATIONS` 维护有序迁移列表；`apply_migrations` 在 `Database::open` / `open_in_memory` 时自动执行。
 - 执行规则：
   - 先确保 `schema_migrations` 存在，读取当前最大版本。
@@ -117,7 +143,7 @@ PRAGMA journal_mode = WAL;     -- 仅文件数据库；内存库跳过
   - 版本必须连续（当前 + 1），否则拒绝并返回 `StorageError::Migration`。
   - 每个迁移在独立事务中执行 SQL 并写入 `schema_migrations`；失败时该迁移整体回滚，不留下半成品。
   - 打开数据库时若记录的版本高于当前程序支持版本，拒绝打开，避免旧程序误写新结构。
-- 升级策略：只做增量迁移（新增表/列/索引或数据转换），不删除/重建用户已有数据；已在测试中验证从 v1 升级到自定义 v2 时旧歌曲数据保留。
+- 升级策略：只做增量迁移（新增表/列/索引或数据转换），不删除/重建用户已有数据；已在测试中验证从旧版本升级时已有歌曲数据保留，且 v2 新增缓存/配置表与已有表互不影响。
 
 ## 5. 事务与数据完整性
 

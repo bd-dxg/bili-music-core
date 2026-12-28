@@ -138,6 +138,7 @@ fn stale_add_event_does_not_close_newer_dialog() {
             added: 1,
             duplicates: 0,
             error: None,
+            added_song_ids: Vec::new(),
         },
     );
     let snapshot = harness.snapshot();

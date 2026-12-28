@@ -4,6 +4,7 @@ use crate::ui::model::{
     ActiveView, AddDialogState, ConfirmDialogState, PlaylistDialogMode, PlaylistDialogState,
     SearchDialogState, SongActionsState, UiError, UiPlaylist, UiSong, WorkerCommand,
 };
+use bili_music_core::cache::{CacheCommand, CacheEntryStatus, CacheKey, DEFAULT_LIMIT_BYTES};
 use bili_music_core::playback::{PlaybackItem, PlaybackStatus};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -85,6 +86,15 @@ pub(crate) struct AppState {
     pub(crate) song_actions: Option<SongActionsState>,
     pub(crate) add_dialog: Option<AddDialogState>,
     pub(crate) search_dialog: Option<SearchDialogState>,
+    pub(crate) cache_enabled: bool,
+    pub(crate) cache_consent_prompt: bool,
+    pub(crate) cache_dialog_open: bool,
+    pub(crate) cache_used_bytes: i64,
+    pub(crate) cache_limit_bytes: i64,
+    pub(crate) cache_ready_count: i64,
+    pub(crate) cache_failed_count: i64,
+    pub(crate) cache_status_map: std::collections::HashMap<CacheKey, CacheEntryStatus>,
+    pub(crate) pending_cache: Vec<CacheCommand>,
     token_counter: u64,
     view_token: u64,
     playlists_token: u64,
@@ -119,6 +129,15 @@ impl AppState {
             song_actions: None,
             add_dialog: None,
             search_dialog: None,
+            cache_enabled: false,
+            cache_consent_prompt: false,
+            cache_dialog_open: false,
+            cache_used_bytes: 0,
+            cache_limit_bytes: DEFAULT_LIMIT_BYTES,
+            cache_ready_count: 0,
+            cache_failed_count: 0,
+            cache_status_map: std::collections::HashMap::new(),
+            pending_cache: Vec::new(),
             token_counter: 0,
             view_token: 0,
             playlists_token: 0,
@@ -249,6 +268,10 @@ impl AppState {
 
     pub(crate) fn playlist_dialog_mode(&self) -> Option<PlaylistDialogMode> {
         self.playlist_dialog.as_ref().map(|d| d.mode.clone())
+    }
+
+    pub(crate) fn take_pending_cache(&mut self) -> Vec<CacheCommand> {
+        std::mem::take(&mut self.pending_cache)
     }
 
     #[cfg(test)]

@@ -81,11 +81,40 @@ CREATE TRIGGER songs_fts_update AFTER UPDATE OF title, artist, bvid ON songs BEG
 END;
 "#;
 
-pub const MIGRATIONS: &[Migration] = &[Migration {
-    version: 1,
-    name: "initial_schema",
-    sql: INITIAL_SCHEMA_SQL,
-}];
+const AUDIO_CACHE_SQL: &str = r#"
+CREATE TABLE audio_cache (
+    bvid TEXT NOT NULL CHECK (length(trim(bvid)) > 0),
+    cid INTEGER NOT NULL CHECK (cid > 0),
+    status TEXT NOT NULL DEFAULT 'pending' CHECK (status IN ('pending', 'caching', 'ready', 'failed')),
+    size INTEGER NOT NULL DEFAULT 0 CHECK (size >= 0),
+    error TEXT NOT NULL DEFAULT '',
+    updated_at INTEGER NOT NULL,
+    last_played_at INTEGER,
+    PRIMARY KEY (bvid, cid)
+);
+
+CREATE INDEX idx_audio_cache_last_played ON audio_cache(last_played_at);
+CREATE INDEX idx_audio_cache_status ON audio_cache(status);
+
+CREATE TABLE settings (
+    key TEXT PRIMARY KEY CHECK (length(trim(key)) > 0),
+    value TEXT NOT NULL,
+    updated_at INTEGER NOT NULL
+);
+"#;
+
+pub const MIGRATIONS: &[Migration] = &[
+    Migration {
+        version: 1,
+        name: "initial_schema",
+        sql: INITIAL_SCHEMA_SQL,
+    },
+    Migration {
+        version: 2,
+        name: "audio_cache_and_settings",
+        sql: AUDIO_CACHE_SQL,
+    },
+];
 
 pub fn latest_version() -> i32 {
     MIGRATIONS.iter().map(|m| m.version).max().unwrap_or(0)
@@ -174,14 +203,15 @@ mod tests {
         let mut conn = Connection::open_in_memory().unwrap();
         apply_migrations(&mut conn).unwrap();
 
+        let next = latest_version() + 1;
         let broken = Migration {
-            version: 2,
+            version: next,
             name: "broken",
             sql: "CREATE TABLE should_rollback(id INTEGER); INSERT INTO no_such_table VALUES (1);",
         };
         let err = apply_migrations_with(&mut conn, &[broken]).unwrap_err();
         match err {
-            StorageError::Migration { version, .. } => assert_eq!(version, 2),
+            StorageError::Migration { version, .. } => assert_eq!(version, next),
             other => panic!("unexpected error: {other}"),
         }
 
@@ -208,12 +238,13 @@ mod tests {
         let mut conn = Connection::open_in_memory().unwrap();
         apply_migrations(&mut conn).unwrap();
 
+        let gap = latest_version() + 2;
         let skipped = Migration {
-            version: 3,
+            version: gap,
             name: "gap",
             sql: "SELECT 1;",
         };
         let err = apply_migrations_with(&mut conn, &[skipped]).unwrap_err();
-        assert!(matches!(err, StorageError::Migration { version: 3, .. }));
+        assert!(matches!(err, StorageError::Migration { version, .. } if version == gap));
     }
 }

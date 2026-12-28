@@ -81,12 +81,12 @@
 
 ## 当前仓库状态与下一步（给新会话）
 
-- 当前分支 `feat/phase4-windows-integration`（基线 `e9009cf`，包含 Phase 0–3D 全部改动）；Phase 4 改动在工作区未提交，仓库未配置远端，尚未 push/PR。
+- 当前分支 `feat/audio-cache`（基于 Phase 4 提交 `0e022c4`）；Phase 4 已提交，Phase 5A 本地音频缓存已完成实现、验证、审查并提交，工作区干净；仓库未配置远端，尚未 push/PR。
 - Phase 3D 已完成“B 站搜索与添加歌曲”：界面“＋ 搜索添加”支持关键词、BV 号、B 站视频链接/短链解析，展示标题/UP 主/封面色块/时长，识别已在音乐库歌曲，支持单首/批量添加，添加后音乐库刷新并可双击播放；详见 `docs/PHASE3D_VERIFICATION.md`。
 - Phase 4 Windows 集成代码已完成并接入：SMTC（标题/艺术家/状态/进度 + 媒体键/按钮）、托盘上一首/下一首与 tooltip、休眠挂起暂停并恢复原位播放（含设备瞬时不可用重试）、退出释放平台线程；详见 `docs/PHASE4_VERIFICATION.md`。
 - 验证：Phase 3D 基线 `cargo test` 132 passed / 9 ignored；接入 Phase 4 后 `cargo test` 146 passed / 9 ignored，`cargo clippy --all-targets -- -D warnings` 通过，`cargo build --release` 通过（21,104,128 字节）；睡眠唤醒网络重试修复待用户复测。
-- 当前仓库状态：Phase 4 已完成并实机验证通过（媒体键/媒体卡片、托盘菜单与最小化修复、睡眠唤醒原位置续播、退出均通过），等待用户确认按 gencom 提交。
-- 下一步：用户确认提交 Phase 4；随后切换新分支 `feat/audio-cache`，按 `.planning/2026-12-29-audio-cache/` 与下方 Phase 5A 实现本地音频缓存。
+- 当前仓库状态：Phase 4 已完成实机验证并提交（commit `0e022c4`），新分支 `feat/audio-cache` 上 Phase 5A 本地音频缓存已实现、通过自动化/临时 `LOCALAPPDATA` 验证与用户实机确认，并已按 gencom 提交；另有一项后续小修复：Windows 11 媒体卡片显示“未知应用”（设置 AppUserModelID，见下方后续待办）。
+- 下一步：处理 Phase 4 后续 AppUserModelID 小修复，或进入 Phase 5～6 其他体验项（封面缓存、歌词、播放历史、内存优化等）；如需新分支请从 `feat/audio-cache` 当前提交切出。
 
 ## Phase 3D：B 站搜索与添加歌曲（已完成，已包含在基线提交）
 
@@ -100,7 +100,7 @@
 - 已知限制：只添加视频第一 P、关键词搜索逐条 `view` 补充 CID（1.7–3.7s，无分页）；封面色块占位不加载网络图片（封面 URL 已入库，图片缓存留待 Phase 5）；`b23.tv` 真实短链跳转未手工验证（白名单/分类有单元测试）；`main.slint` 增至约 456 行（既有拆分建议留待后续）。
 - 未实现 Phase 4/5 内容，未修改 `src/storage/`、`src/audio_core/`、`src/playback/`、`src/queue.rs`、`src/tray.rs`；未新增依赖；未提交代码。
 
-## Phase 4：Windows 集成（代码完成，待用户实机验证）
+## Phase 4：Windows 集成（已完成、实机验证通过，提交 `0e022c4`）
 
 - 基于已缓存的 `windows 0.62.2` 直接实现：新增 `src/platform/`（隐藏顶层窗口线程 + WinRT SMTC interop + 电源广播），无新增第三方依赖。
 - SMTC：同步当前歌曲标题/艺术家/播放状态/时间线（进度按整秒去重、状态与元数据去重），响应播放/暂停/上一首/下一首按钮与系统媒体键；初始化失败仅记录日志并降级运行。
@@ -109,14 +109,21 @@
 - 托盘：新增“上一首 / 下一首”菜单项，tooltip 修正为 `BiliMusic Native`，点击菜单“显示主窗口”或托盘左键时先解除最小化再显示窗口。
 - 退出：释放平台集成（唤醒并 join 平台线程、销毁隐藏窗口、关闭事件句柄、COM 反初始化），播放控制器按既有 Shutdown 收尾。
 - 验证：`cargo test` 146 passed / 9 ignored（新增 1 项 Play/Pause 幂等工作器测试、8 项 UI 平台状态测试与 5 项休眠恢复测试），`cargo clippy --all-targets -- -D warnings` 通过，`cargo build --release` 通过（21,104,128 字节）。第一轮实机验证：媒体键/媒体卡片与托盘菜单、退出、最小化后托盘恢复通过；睡眠唤醒先后发现设备瞬时不可用与唤醒后网络未就绪两项，已修复（设备/网络瞬时错误重试 20 秒 + 位置保留）并经用户实机复测通过（锁屏解锁后自动续播）；详见 `docs/PHASE4_VERIFICATION.md`。
-- 未实现：开机启动、系统全局音量改写、SMTC 封面（按用户确认留待 Phase 5）；未提交代码。
+- 未实现：开机启动、系统全局音量改写、SMTC 封面（按用户确认留待 Phase 5）。
+- 后续小问题（不阻塞）：Windows 11 快捷设置/媒体卡片顶部显示“未知应用”（未设置 AppUserModelID/应用身份；不影响播放与媒体键控制），已记录到后续待办。
 
-## Phase 5A：本地音频缓存（计划中，Phase 4 提交后实施）
+## Phase 5A：本地音频缓存（已完成、用户实机确认通过并提交）
 
 - 用户决策：不认可播放阶段实时网络请求；搜索添加到歌单/音乐库时立即后台缓存完整音频，已有音乐库未缓存旧歌启动后补缓存；未缓存完成时允许边下边播并把同一份流写入本地缓存；已缓存歌曲优先本地文件离线播放；默认 5GB 上限按最久未播放自动清理；可手动清空。
 - 使用定位：以后可能对外分发 → 首次主动同意后启用（默认关闭），明确仅个人本地使用、不提供导出/分享、不绕过会员/付费/地区限制；缓存放 `%LOCALAPPDATA%\BiliMusicNative\audio_cache`，不写入仓库/安装包/数据库；若继续在线播放则沿用现有流式行为。
-- 技术拆分：SQLite 迁移 v2 新增 `audio_cache` 与 `settings` 表；新增 `src/cache/`（存储/原子提交/Range 续传/5GB LRU/后台缓存 worker）；扩展 `audio_core` 支持本地文件源与流式写盘 sink；`BilibiliProvider` 按缓存状态选择本地文件或边下边播写缓存；UI 增加首次启用说明弹窗、缓存管理入口与状态显示。
-- 计划记录：`.planning/2026-12-29-audio-cache/{task_plan,findings,progress}.md`（PLAN_ID=2026-12-29-audio-cache），待 Phase 4 提交后新建分支 `feat/audio-cache` 实施，不混入 Phase 4 提交。
+- 实现：SQLite 迁移 v2 新增 `audio_cache` 与 `settings` 表；新增 `src/cache/`（不透明哈希文件名与路径校验、`.part` + 原子改名、元数据读写、并发写入锁、5GB LRU 清理、后台缓存 worker 与 Range 续传/重试、边下边播 sink）；`audio_core` 支持本地文件源与流式写盘旁路；`BilibiliProvider` 按缓存状态选择本地文件或边下边播写缓存；UI 增加首次启用说明弹窗、缓存管理入口与歌曲/队列缓存状态显示。
+- 验证：`cargo test` 166 passed / 9 ignored，`cargo clippy --all-targets -- -D warnings` 通过，`cargo build --release` 通过（21,744,128 字节）；临时 `LOCALAPPDATA` 手工验证首次启用、搜索添加即后台缓存、已缓存离线播放、重启持久化、缓存管理占用显示、清空缓存与关闭缓存通过；详见 `docs/PHASE5A_VERIFICATION.md`。
+- 计划记录：`.planning/2026-12-29-audio-cache/{task_plan,findings,progress}.md`（PLAN_ID=2026-12-29-audio-cache）；分支 `feat/audio-cache`，已按 gencom 单独提交（不混入 Phase 4 提交）。
+
+## 后续待办
+
+- [ ] **Phase 4 后续小修（不着急）**：Windows 11 系统媒体卡片顶部显示“未知应用”。原因：程序是未打包 Win32 应用，未设置 AppUserModelID，媒体卡片查不到应用显示名。修复思路：启动时调用 `SetCurrentProcessExplicitAppUserModelID`（如 `BiliMusic.Native`，需 `windows` crate 增加 `Win32_UI_Shell` feature）并给隐藏/主窗口设置 AppUserModelID 属性；若系统仍不解析友好名称，再考虑带 AUMID 的开始菜单快捷方式/安装包注册；实机确认媒体卡片显示名。不影响播放、媒体键与托盘。
+- [x] **Phase 5A 本地音频缓存**：已在分支 `feat/audio-cache` 完成实现、验证与用户实机确认并提交，详见上方 Phase 5A 与 `docs/PHASE5A_VERIFICATION.md`。
 
 ## Phase 5～6
 

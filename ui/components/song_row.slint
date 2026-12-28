@@ -72,6 +72,12 @@ export component SongRow inherits Rectangle {
                 overflow: elide;
             }
         }
+        if (root.item.cache_text != "") : Text {
+            text: root.item.cache_text;
+            color: root.item.cache_state == 4 ? Theme.danger : (root.item.cache_state == 3 ? Theme.accent-text : Theme.text-muted);
+            font-size: 10px;
+            vertical-alignment: center;
+        }
         Text {
             text: root.item.duration;
             width: 48px;
