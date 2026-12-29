@@ -11,6 +11,7 @@ pub enum PlatformEvent {
     MediaButton(MediaButton),
     Suspend,
     Resume,
+    ThemeChanged(bool),
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

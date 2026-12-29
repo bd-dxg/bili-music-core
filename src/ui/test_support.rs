@@ -5,6 +5,8 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use bili_music_core::bilibili::VideoCard;
 use bili_music_core::music::MusicService;
 use bili_music_core::music::models::NewSong;
+use bili_music_core::playback::{PlaybackEvent, PlaybackItem, PlaybackStatus, QueueSnapshot};
+use bili_music_core::queue::PlayMode as AudioPlayMode;
 
 use crate::ui::model::{SearchCommand, WorkerCommand};
 use crate::ui::render::{self, UiSnapshot};
@@ -111,6 +113,41 @@ impl Harness {
         let commands = self.state.select_playlist(playlist_id);
         self.drive(commands);
     }
+}
+
+pub(crate) fn platform_harness_with_songs() -> Harness {
+    let service = MusicService::in_memory().unwrap();
+    add_song(&service, "BVplat00001", "晴天", "周杰伦", 200);
+    add_song(&service, "BVplat00002", "Lemon", "米津玄師", 100);
+    add_song(&service, "BVplat00003", "夜航星", "不才", 150);
+    Harness::from_service(service)
+}
+
+pub(crate) fn set_platform_playing(harness: &mut Harness, current_index: usize) {
+    let items = harness
+        .state
+        .songs
+        .iter()
+        .map(|song| PlaybackItem {
+            song_id: song.id,
+            bvid: song.bvid.clone(),
+            cid: song.cid,
+            title: song.title.clone(),
+            artist: song.artist.clone(),
+            duration: song.duration,
+            favorite: song.favorite,
+            accent: song.accent,
+        })
+        .collect();
+    harness
+        .state
+        .handle_playback_event(PlaybackEvent::Queue(QueueSnapshot {
+            items,
+            current_index: Some(current_index),
+            status: PlaybackStatus::Playing,
+            mode: AudioPlayMode::RepeatAll,
+            volume: 0.7,
+        }));
 }
 
 pub(crate) fn search_card(bvid: &str, cid: i64, title: &str) -> VideoCard {

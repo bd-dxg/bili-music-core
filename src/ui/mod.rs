@@ -13,6 +13,7 @@ mod playback_state;
 mod playlist_events;
 mod render;
 mod render_apply;
+mod render_models;
 mod render_text;
 mod search_dialog;
 mod search_worker;
@@ -34,6 +35,8 @@ mod favorite_tests;
 mod library_tests;
 #[cfg(test)]
 mod persistence_tests;
+#[cfg(test)]
+mod platform_media_tests;
 #[cfg(test)]
 mod platform_tests;
 #[cfg(test)]

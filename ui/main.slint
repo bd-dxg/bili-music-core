@@ -1,4 +1,6 @@
 import { Theme } from "theme.slint";
+// 重新导出以便 Rust 侧通过 ui.global::<Theme>() 动态切换深浅色
+export { Theme } from "theme.slint";
 import { SongItem, PlaylistItem, QueueItem, SelectableSong, SearchResultItem } from "types.slint";
 import { Sidebar } from "components/sidebar.slint";
 import { SearchBox } from "components/search_box.slint";
@@ -255,7 +257,7 @@ export component MainWindow inherits Window {
                         if (root.notice-text != "") : Rectangle {
                             height: 36px;
                             border-radius: Theme.radius-sm;
-                            background: root.notice-error ? #382027 : Theme.bg-panel;
+                            background: root.notice-error ? Theme.bg-error : Theme.bg-panel;
                             border-width: 1px;
                             border-color: root.notice-error ? Theme.danger : Theme.accent;
 
@@ -269,7 +271,7 @@ export component MainWindow inherits Window {
                                 Text {
                                     text: root.notice-text;
                                     horizontal-stretch: 1;
-                                    color: root.notice-error ? #ffc4c4 : Theme.text-primary;
+                                    color: root.notice-error ? Theme.text-error : Theme.text-primary;
                                     font-size: 12px;
                                     overflow: elide;
                                     vertical-alignment: center;

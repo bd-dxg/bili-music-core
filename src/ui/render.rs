@@ -1,7 +1,6 @@
-use crate::ui::cache::{cache_display, format_bytes};
-use crate::ui::model::ActiveView;
+use crate::ui::cache::format_bytes;
+use crate::ui::render_models;
 use crate::ui::render_text::{empty_state, page_header, player_fields, playlist_dialog_fields};
-use crate::ui::render_text::{format_time, to_slint_id};
 use crate::ui::state::AppState;
 use crate::{PlaylistItem, QueueItem, SearchResultItem, SelectableSong, SongItem};
 
@@ -64,114 +63,17 @@ pub(crate) struct UiSnapshot {
     pub(crate) cache_usage_text: String,
     pub(crate) cache_count_text: String,
     pub(crate) cache_has_failed: bool,
+    pub(crate) light_theme: bool,
     pub(crate) search_results: Vec<SearchResultItem>,
 }
 
 pub(crate) fn snapshot(state: &AppState) -> UiSnapshot {
-    let current_id = state.current_song.as_ref().map(|song| song.id);
-    let songs: Vec<SongItem> = state
-        .songs
-        .iter()
-        .enumerate()
-        .map(|(index, song)| {
-            let status = state
-                .cache_status_for(&song.bvid, song.cid)
-                .or(song.cache_status);
-            let (cache_text, cache_state) = cache_display(status);
-            SongItem {
-                id: to_slint_id(song.id),
-                index_text: format!("{}", index + 1).into(),
-                title: song.title.clone().into(),
-                artist: song.artist.clone().into(),
-                duration: format_time(song.duration).into(),
-                favorite: song.favorite,
-                accent: song.accent,
-                selected: state.selected_id == Some(song.id),
-                current: current_id == Some(song.id),
-                cache_text: cache_text.into(),
-                cache_state,
-            }
-        })
-        .collect();
-
-    let active_playlist_id = match state.active_view {
-        ActiveView::Playlist(id) => to_slint_id(id),
-        _ => -1,
-    };
-    let playlists: Vec<PlaylistItem> = state
-        .playlists
-        .iter()
-        .map(|playlist| PlaylistItem {
-            id: to_slint_id(playlist.id),
-            name: playlist.name.clone().into(),
-            description: playlist.description.clone().into(),
-            count_text: format!("{} 首", playlist.song_count).into(),
-            selected: active_playlist_id == to_slint_id(playlist.id),
-        })
-        .collect();
-
-    let queue_items: Vec<QueueItem> = state
-        .playback_queue
-        .iter()
-        .enumerate()
-        .map(|(index, item)| {
-            let (cache_text, _) = cache_display(state.cache_status_for(&item.bvid, item.cid));
-            QueueItem {
-                id: to_slint_id(item.song_id),
-                index_text: format!("{}", index + 1).into(),
-                title: item.title.clone().into(),
-                artist: item.artist.clone().into(),
-                current: state.playback_current_index == Some(index),
-                cache_text: cache_text.into(),
-            }
-        })
-        .collect();
-
-    let add_candidates: Vec<SelectableSong> = state
-        .add_dialog
-        .as_ref()
-        .map(|dialog| {
-            dialog
-                .candidates
-                .iter()
-                .map(|candidate| SelectableSong {
-                    id: to_slint_id(candidate.id),
-                    title: candidate.title.clone().into(),
-                    artist: candidate.artist.clone().into(),
-                    duration: format_time(candidate.duration).into(),
-                    in_playlist: candidate.in_playlist,
-                    selected: dialog.selected.contains(&candidate.id) && !candidate.in_playlist,
-                })
-                .collect()
-        })
-        .unwrap_or_default();
-
-    let search_results: Vec<SearchResultItem> = state
-        .search_dialog
-        .as_ref()
-        .map(|dialog| {
-            dialog
-                .results
-                .iter()
-                .enumerate()
-                .map(|(index, candidate)| SearchResultItem {
-                    key: candidate.card.key().into(),
-                    title: candidate.card.title.clone().into(),
-                    artist: if candidate.card.artist.is_empty() {
-                        "未知UP主".to_string()
-                    } else {
-                        candidate.card.artist.clone()
-                    }
-                    .into(),
-                    bvid: candidate.card.bvid.clone().into(),
-                    duration: format_time(candidate.card.duration).into(),
-                    accent: (index % 6) as i32,
-                    in_library: candidate.in_library,
-                    selected: candidate.selected && !candidate.in_library,
-                })
-                .collect()
-        })
-        .unwrap_or_default();
+    let active_playlist_id = render_models::active_playlist_id(state);
+    let songs = render_models::song_items(state);
+    let playlists = render_models::playlist_items(state, active_playlist_id);
+    let queue_items = render_models::queue_items(state);
+    let add_candidates = render_models::add_candidates(state);
+    let search_results = render_models::search_results(state);
 
     let (page_title, page_subtitle, active_nav) = page_header(state);
     let (empty_title, empty_hint) = empty_state(state);
@@ -293,6 +195,7 @@ pub(crate) fn snapshot(state: &AppState) -> UiSnapshot {
             state.cache_ready_count, state.cache_failed_count
         ),
         cache_has_failed: state.cache_failed_count > 0,
+        light_theme: state.light_theme,
         search_results,
     }
 }

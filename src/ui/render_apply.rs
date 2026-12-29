@@ -1,12 +1,13 @@
 use std::rc::Rc;
 
-use slint::{ModelRc, VecModel};
+use slint::{ComponentHandle, ModelRc, VecModel};
 
-use crate::MainWindow;
 use crate::ui::render::UiSnapshot;
+use crate::{MainWindow, Theme};
 
 impl UiSnapshot {
     pub(crate) fn apply(self, ui: &MainWindow) {
+        ui.global::<Theme>().set_light_mode(self.light_theme);
         let queue_count = self.queue_items.len() as i32;
         ui.set_songs(model(self.songs));
         ui.set_playlists(model(self.playlists));

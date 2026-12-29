@@ -21,24 +21,24 @@ Phase 3A 实现播放器主界面骨架、组件拆分、集中管理的模拟�
 ```
 
 - 默认窗口：1040×700；`min-width: 760px`、`min-height: 520px`。
-- 视觉风格：深色桌面应用，低装饰、无图片加载、无动画、无阴影。
+- 视觉风格：深/浅色自适应桌面应用（跟随 Windows 应用主题），低装饰、无图片加载、无动画、无阴影。
 - 封面占位：`CoverArt` 使用圆角纯色块 + ♪ 字符，颜色按歌曲 `accent` 索引从 6 种主题色中选择。
 - 运行截图：`docs/screenshots/phase3a-main.png`。
 
 ## 2. 颜色与基础样式（ui/theme.slint）
 
-`Theme` 全局提供统一色板与尺寸：
+`Theme` 全局提供统一色板与尺寸，由 `light-mode` 切换深/浅两套颜色（默认深色，跟随 Windows 应用主题）：
 
-| 名称 | 值 | 用途 |
-| --- | --- | --- |
-| `bg-app` / `bg-sidebar` / `bg-content` / `bg-player` / `bg-panel` | `#0f131b` / `#0b0f16` / `#141923` / `#0d1119` / `#19202c` | 各区域背景层级 |
-| `bg-input` / `bg-row-hover` / `bg-row-selected` | `#1a2130` / `#1d2635` / `#223250` | 输入框、悬停、选中 |
-| `border` / `border-strong` | `#232c3c` / `#34425a` | 分隔线、输入框/按钮边框 |
-| `text-primary` / `text-secondary` / `text-muted` | `#e9eef7` / `#9aa7bd` / `#6f7c93` | 三级文字 |
-| `accent` / `accent-hover` / `accent-soft` / `accent-text` | `#4c8dff` / `#6aa1ff` / `#263b63` / `#a9c8ff` | 主色、悬停、选中背景、选中文字 |
-| `heart` | `#ff6b81` | 收藏红心 |
-| `radius-sm` / `radius-md` | 6px / 10px | 控件/面板圆角 |
-| `sidebar-width` / `player-height` | 216px / 96px | 布局固定尺寸 |
+| 名称 | 深色 | 浅色 | 用途 |
+| --- | --- | --- | --- |
+| `bg-app` / `bg-sidebar` / `bg-content` / `bg-player` / `bg-panel` | `#0f131b` / `#0b0f16` / `#141923` / `#0d1119` / `#19202c` | `#f4f6fa` / `#eef1f7` / `#f8f9fc` / `#eef1f7` / `#ffffff` | 各区域背景层级 |
+| `bg-input` / `bg-row-hover` / `bg-row-selected` / `bg-error` | `#1a2130` / `#1d2635` / `#223250` / `#382027` | `#ffffff` / `#e8edf6` / `#dce8ff` / `#fde8e8` | 输入框、悬停、选中、错误提示底色 |
+| `border` / `border-strong` | `#232c3c` / `#34425a` | `#d9e0ec` / `#b9c4d6` | 分隔线、输入框/按钮边框 |
+| `text-primary` / `text-secondary` / `text-muted` / `text-error` | `#e9eef7` / `#9aa7bd` / `#6f7c93` / `#ffc4c4` | `#17202e` / `#4d5a70` / `#7b879c` / `#b42318` | 文字层级与错误文字 |
+| `accent` / `accent-hover` / `accent-soft` / `accent-text` | `#4c8dff` / `#6aa1ff` / `#263b63` / `#a9c8ff` | `#3b82f6` / `#2563eb` / `#dbe8ff` / `#1d4ed8` | 主色、悬停、选中背景、选中文字 |
+| `heart` / `danger` | `#ff6b81` / `#ff7b7b` | `#e03152` / `#d92d20` | 收藏红心、危险/错误强调 |
+| `radius-sm` / `radius-md` | 6px / 10px | 6px / 10px | 控件/面板圆角 |
+| `sidebar-width` / `player-height` | 216px / 96px | 216px / 96px | 布局固定尺寸 |
 
 字体使用 Slint 默认系统字体；字号层级：页面标题 23px、区块标题 16~17px、正文 12~13px、次要信息 10~11px。间距以 4/6/8/10/12/14/16/20px 为主。
 

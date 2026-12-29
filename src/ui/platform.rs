@@ -84,6 +84,10 @@ impl AppState {
                 }
                 _ => Vec::new(),
             },
+            PlatformEvent::ThemeChanged(light) => {
+                self.light_theme = light;
+                Vec::new()
+            }
         }
     }
 }

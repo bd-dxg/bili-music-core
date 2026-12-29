@@ -6,7 +6,7 @@ use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DispatchMessageW, MSG, PM_REMOVE, PeekMessageW,
     RegisterClassExW, TranslateMessage, WINDOW_EX_STYLE, WINDOW_STYLE, WM_POWERBROADCAST,
-    WNDCLASSEXW,
+    WM_SETTINGCHANGE, WNDCLASSEXW,
 };
 use windows::core::w;
 
@@ -19,12 +19,12 @@ const PBT_APMRESUMESUSPEND: u32 = 7;
 const PBT_APMRESUMEAUTOMATIC: u32 = 18;
 
 thread_local! {
-    static POWER_HANDLER: RefCell<Option<EventHandler>> = RefCell::new(None);
+    static EVENT_HANDLER: RefCell<Option<EventHandler>> = RefCell::new(None);
 }
 
 /// 创建不可见的顶层窗口，用于接收 WM_POWERBROADCAST 与为 SMTC 提供 HWND。
 pub(super) fn create_window(on_event: EventHandler) -> Result<HWND, String> {
-    POWER_HANDLER.with(|cell| {
+    EVENT_HANDLER.with(|cell| {
         *cell.borrow_mut() = Some(on_event);
     });
     let module =
@@ -71,8 +71,18 @@ pub(super) fn pump_messages() {
 }
 
 pub(super) fn clear_handler() {
-    POWER_HANDLER.with(|cell| {
+    EVENT_HANDLER.with(|cell| {
         *cell.borrow_mut() = None;
+    });
+}
+
+fn dispatch(event: PlatformEvent) {
+    EVENT_HANDLER.with(|cell| {
+        if let Ok(handler) = cell.try_borrow()
+            && let Some(handler) = handler.as_ref()
+        {
+            handler(event);
+        }
     });
 }
 
@@ -89,15 +99,15 @@ unsafe extern "system" fn wnd_proc(
             _ => None,
         };
         if let Some(event) = event {
-            POWER_HANDLER.with(|cell| {
-                if let Ok(handler) = cell.try_borrow()
-                    && let Some(handler) = handler.as_ref()
-                {
-                    handler(event);
-                }
-            });
+            dispatch(event);
         }
         return LRESULT(1);
+    }
+    if msg == WM_SETTINGCHANGE {
+        dispatch(PlatformEvent::ThemeChanged(
+            super::theme::system_uses_light_theme(),
+        ));
+        return LRESULT(0);
     }
     unsafe { DefWindowProcW(hwnd, msg, wparam, lparam) }
 }

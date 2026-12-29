@@ -48,9 +48,11 @@ pub struct UiController {
 
 impl UiController {
     pub fn new(ui: Weak<MainWindow>) -> Rc<Self> {
+        let mut state = AppState::new();
+        state.light_theme = crate::platform::system_uses_light_theme();
         Rc::new(Self {
             ui,
-            state: Arc::new(Mutex::new(AppState::new())),
+            state: Arc::new(Mutex::new(state)),
             search_timer: Timer::default(),
             connection: RefCell::new(None),
             search_connection: RefCell::new(None),

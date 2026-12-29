@@ -1,0 +1,123 @@
+use crate::ui::cache::cache_display;
+use crate::ui::model::ActiveView;
+use crate::ui::render_text::{format_time, to_slint_id};
+use crate::ui::state::AppState;
+use crate::{PlaylistItem, QueueItem, SearchResultItem, SelectableSong, SongItem};
+
+pub(crate) fn active_playlist_id(state: &AppState) -> i32 {
+    match state.active_view {
+        ActiveView::Playlist(id) => to_slint_id(id),
+        _ => -1,
+    }
+}
+
+pub(crate) fn song_items(state: &AppState) -> Vec<SongItem> {
+    let current_id = state.current_song.as_ref().map(|song| song.id);
+    state
+        .songs
+        .iter()
+        .enumerate()
+        .map(|(index, song)| {
+            let status = state
+                .cache_status_for(&song.bvid, song.cid)
+                .or(song.cache_status);
+            let (cache_text, cache_state) = cache_display(status);
+            SongItem {
+                id: to_slint_id(song.id),
+                index_text: format!("{}", index + 1).into(),
+                title: song.title.clone().into(),
+                artist: song.artist.clone().into(),
+                duration: format_time(song.duration).into(),
+                favorite: song.favorite,
+                accent: song.accent,
+                selected: state.selected_id == Some(song.id),
+                current: current_id == Some(song.id),
+                cache_text: cache_text.into(),
+                cache_state,
+            }
+        })
+        .collect()
+}
+
+pub(crate) fn playlist_items(state: &AppState, active_playlist_id: i32) -> Vec<PlaylistItem> {
+    state
+        .playlists
+        .iter()
+        .map(|playlist| PlaylistItem {
+            id: to_slint_id(playlist.id),
+            name: playlist.name.clone().into(),
+            description: playlist.description.clone().into(),
+            count_text: format!("{} 首", playlist.song_count).into(),
+            selected: active_playlist_id == to_slint_id(playlist.id),
+        })
+        .collect()
+}
+
+pub(crate) fn queue_items(state: &AppState) -> Vec<QueueItem> {
+    state
+        .playback_queue
+        .iter()
+        .enumerate()
+        .map(|(index, item)| {
+            let (cache_text, _) = cache_display(state.cache_status_for(&item.bvid, item.cid));
+            QueueItem {
+                id: to_slint_id(item.song_id),
+                index_text: format!("{}", index + 1).into(),
+                title: item.title.clone().into(),
+                artist: item.artist.clone().into(),
+                current: state.playback_current_index == Some(index),
+                cache_text: cache_text.into(),
+            }
+        })
+        .collect()
+}
+
+pub(crate) fn add_candidates(state: &AppState) -> Vec<SelectableSong> {
+    state
+        .add_dialog
+        .as_ref()
+        .map(|dialog| {
+            dialog
+                .candidates
+                .iter()
+                .map(|candidate| SelectableSong {
+                    id: to_slint_id(candidate.id),
+                    title: candidate.title.clone().into(),
+                    artist: candidate.artist.clone().into(),
+                    duration: format_time(candidate.duration).into(),
+                    in_playlist: candidate.in_playlist,
+                    selected: dialog.selected.contains(&candidate.id) && !candidate.in_playlist,
+                })
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
+pub(crate) fn search_results(state: &AppState) -> Vec<SearchResultItem> {
+    state
+        .search_dialog
+        .as_ref()
+        .map(|dialog| {
+            dialog
+                .results
+                .iter()
+                .enumerate()
+                .map(|(index, candidate)| SearchResultItem {
+                    key: candidate.card.key().into(),
+                    title: candidate.card.title.clone().into(),
+                    artist: if candidate.card.artist.is_empty() {
+                        "未知UP主".to_string()
+                    } else {
+                        candidate.card.artist.clone()
+                    }
+                    .into(),
+                    bvid: candidate.card.bvid.clone().into(),
+                    duration: format_time(candidate.card.duration).into(),
+                    accent: (index % 6) as i32,
+                    in_library: candidate.in_library,
+                    selected: candidate.selected && !candidate.in_library,
+                })
+                .collect()
+        })
+        .unwrap_or_default()
+}

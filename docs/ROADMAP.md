@@ -81,12 +81,12 @@
 
 ## 当前仓库状态与下一步（给新会话）
 
-- 当前分支 `feat/audio-cache`（基于 Phase 4 提交 `0e022c4`）；Phase 4 已提交，Phase 5A 本地音频缓存已完成实现、验证、审查并提交，工作区干净；仓库未配置远端，尚未 push/PR。
+- 当前分支 `feat/theme-adaptive`（基于 `fix/app-user-model-id` 提交 `8b9ee72`）；Phase 4、Phase 5A 本地音频缓存、AppUserModelID 小修均已提交，系统主题自适应已完成实现、验证、审查与用户实机确认并提交；仓库未配置远端，尚未 push/PR。
 - Phase 3D 已完成“B 站搜索与添加歌曲”：界面“＋ 搜索添加”支持关键词、BV 号、B 站视频链接/短链解析，展示标题/UP 主/封面色块/时长，识别已在音乐库歌曲，支持单首/批量添加，添加后音乐库刷新并可双击播放；详见 `docs/PHASE3D_VERIFICATION.md`。
 - Phase 4 Windows 集成代码已完成并接入：SMTC（标题/艺术家/状态/进度 + 媒体键/按钮）、托盘上一首/下一首与 tooltip、休眠挂起暂停并恢复原位播放（含设备瞬时不可用重试）、退出释放平台线程；详见 `docs/PHASE4_VERIFICATION.md`。
 - 验证：Phase 3D 基线 `cargo test` 132 passed / 9 ignored；接入 Phase 4 后 `cargo test` 146 passed / 9 ignored，`cargo clippy --all-targets -- -D warnings` 通过，`cargo build --release` 通过（21,104,128 字节）；睡眠唤醒网络重试修复待用户复测。
-- 当前仓库状态：Phase 4 已完成实机验证并提交（commit `0e022c4`），Phase 5A 本地音频缓存已在 `feat/audio-cache` 实现、验证、用户实机确认并提交（commit `8634abe`）；分支 `fix/app-user-model-id` 上 Windows 11 媒体卡片 AppUserModelID 小修复已完成实现、验证与用户实机确认并提交。
-- 下一步：进入 Phase 5～6 其他体验项（系统主题自适应、封面缓存、歌词、播放历史、内存优化等）；系统浅色/深色主题自适应已记录到下方后续待办。
+- 当前仓库状态：Phase 4（`0e022c4`）、Phase 5A 本地音频缓存（`8634abe`）、Windows 11 媒体卡片 AppUserModelID 小修（`8b9ee72`）均已提交；系统深浅色主题自适应在 `feat/theme-adaptive` 完成并由用户实机确认通过。
+- 下一步：进入 Phase 5～6 其他体验项（封面缓存、歌词、播放历史、内存优化等）。
 
 ## Phase 3D：B 站搜索与添加歌曲（已完成，已包含在基线提交）
 
@@ -124,7 +124,14 @@
 
 - [x] **Phase 4 后续小修**：Windows 11 系统媒体卡片顶部显示“未知应用”。已修复：启动时调用 `SetCurrentProcessExplicitAppUserModelID("BiliMusic.Native")`，并在 `%APPDATA%\Microsoft\Windows\Start Menu\Programs\BiliMusic Native.lnk` 动态创建带同一 AUMID 属性的开始菜单快捷方式（`src/platform/aumid.rs`）；Windows 11 快速设置媒体卡片显示名已由「未知应用」变为 `BiliMusic Native`，release 构建复测通过；不影响播放、媒体键与托盘。
 - [x] **Phase 5A 本地音频缓存**：已在分支 `feat/audio-cache` 完成实现、验证与用户实机确认并提交，详见上方 Phase 5A 与 `docs/PHASE5A_VERIFICATION.md`。
-- [ ] **系统主题自适应（后续）**：当前 `ui/theme.slint` 固定为深色调色板，未读取 Windows 浅色/深色模式；后续接入系统主题检测（读取系统深浅色设置并监听变化）与浅色调色板，启动及系统切换时自动更新 UI。
+- [x] **系统深浅色主题自适应**：已完成；启动时读取 Windows `AppsUseLightTheme` 应用深/浅色调色板，运行时监听 `WM_SETTINGCHANGE` 自动切换；用户实机确认系统主题切换时界面跟随；详见下方 Phase 5B。
+
+## Phase 5B：系统深浅色主题自适应（已完成、用户实机确认通过并提交）
+
+- 平台层：新增 `src/platform/theme.rs` 读取 `HKCU\Software\Microsoft\Windows\CurrentVersion\Themes\Personalize\AppsUseLightTheme`；`PlatformEvent::ThemeChanged(bool)`；隐藏平台窗口处理 `WM_SETTINGCHANGE` 重新读取系统主题并通过已有平台事件通道回传 UI。
+- UI 层：`Theme.light-mode` 驱动深/浅两层调色板（新增错误提示 `bg-error`/`text-error`）；`AppState.light_theme` → `UiSnapshot` → `render_apply` 写入 Slint 全局；`ui/main.slint` 重新导出 `Theme` 供 Rust 动态设置。
+- 启动与切换：`UiController::new` 在首帧前读取系统主题；系统切换深浅色时无需重启即时刷新，保持默认深色兼容既有外观。
+- 验证：`cargo test` 167 passed / 9 ignored，`cargo clippy --all-targets -- -D warnings` 通过，`cargo build --release` 通过（21,832,704 字节）；临时 `LOCALAPPDATA` 下浅色/深色启动与运行中浅↔深切换均验证，用户实机确认系统主题切换时程序跟随；计划记录 `.planning/2026-12-29-theme-adaptive/`。
 
 ## Phase 5～6
 

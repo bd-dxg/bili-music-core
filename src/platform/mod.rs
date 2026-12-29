@@ -2,6 +2,8 @@
 mod aumid;
 #[cfg(windows)]
 mod smtc;
+#[cfg(windows)]
+mod theme;
 mod types;
 #[cfg(windows)]
 mod win;
@@ -13,10 +15,17 @@ pub use types::{MediaButton, PlatformEvent, PlatformPlaybackState};
 #[cfg(windows)]
 pub use aumid::init_app_identity;
 #[cfg(windows)]
+pub use theme::system_uses_light_theme;
+#[cfg(windows)]
 pub use win::PlatformIntegration;
 
 #[cfg(not(windows))]
 pub fn init_app_identity() {}
+
+#[cfg(not(windows))]
+pub fn system_uses_light_theme() -> bool {
+    false
+}
 
 #[cfg(not(windows))]
 mod stub {
