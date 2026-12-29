@@ -48,6 +48,13 @@ fn create_start_menu_shortcut() -> Result<(), String> {
     let exe_wide = to_wide(exe.as_os_str());
     let shortcut_wide = to_wide(shortcut.as_os_str());
     let name_wide = to_wide("BiliMusic Native");
+    let icon_wide = match crate::app_icon::write_shortcut_icon() {
+        Ok(path) => Some(to_wide(path.as_os_str())),
+        Err(err) => {
+            eprintln!("[bili-music] 写入快捷方式图标失败: {err}");
+            None
+        }
+    };
     unsafe {
         let link: IShellLinkW = CoCreateInstance(&CLSID_SHELL_LINK, None, CLSCTX_INPROC_SERVER)
             .map_err(|err| format!("创建快捷方式对象失败: {err}"))?;
@@ -55,6 +62,11 @@ fn create_start_menu_shortcut() -> Result<(), String> {
             .map_err(|err| format!("设置快捷方式目标失败: {err}"))?;
         link.SetDescription(PCWSTR(name_wide.as_ptr()))
             .map_err(|err| format!("设置快捷方式描述失败: {err}"))?;
+        if let Some(icon_wide) = icon_wide.as_deref()
+            && let Err(err) = link.SetIconLocation(PCWSTR(icon_wide.as_ptr()), 0)
+        {
+            eprintln!("[bili-music] 设置快捷方式图标失败: {err}");
+        }
         let persist: IPersistFile = link
             .cast()
             .map_err(|err| format!("获取快捷方式持久化接口失败: {err}"))?;

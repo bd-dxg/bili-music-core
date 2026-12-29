@@ -2,7 +2,7 @@ use crate::MainWindow;
 use slint::ComponentHandle;
 use std::sync::Arc;
 use tray_icon::menu::{Menu, MenuEvent, MenuItem, PredefinedMenuItem};
-use tray_icon::{Icon, MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent};
+use tray_icon::{MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent};
 
 /// 系统托盘：事件通过 Slint 的事件循环唤醒（事件驱动，无轮询）。
 pub struct Tray {
@@ -93,7 +93,7 @@ impl Tray {
         let tray = TrayIconBuilder::new()
             .with_menu(Box::new(menu))
             .with_tooltip("BiliMusic Native")
-            .with_icon(make_icon()?)
+            .with_icon(crate::app_icon::tray_icon()?)
             .build()
             .map_err(|e| format!("创建托盘图标失败: {e}"))?;
 
@@ -105,23 +105,4 @@ impl Tray {
 fn show_main_window(ui: &MainWindow) {
     ui.window().set_minimized(false);
     let _ = ui.show();
-}
-
-/// 生成一个 32x32 蓝色圆形托盘图标（RGBA，无需额外图像解码依赖）。
-fn make_icon() -> Result<Icon, String> {
-    const SIZE: u32 = 32;
-    let mut rgba = Vec::with_capacity((SIZE * SIZE * 4) as usize);
-    for y in 0..SIZE {
-        for x in 0..SIZE {
-            let dx = x as f32 - 15.5;
-            let dy = y as f32 - 15.5;
-            let dist = (dx * dx + dy * dy).sqrt();
-            if dist <= 14.5 {
-                rgba.extend_from_slice(&[64, 140, 255, 255]);
-            } else {
-                rgba.extend_from_slice(&[0, 0, 0, 0]);
-            }
-        }
-    }
-    Icon::from_rgba(rgba, SIZE, SIZE).map_err(|e| format!("生成托盘图标失败: {e}"))
 }

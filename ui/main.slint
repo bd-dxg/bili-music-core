@@ -17,6 +17,8 @@ import { FlatButton } from "components/controls.slint";
 
 export component MainWindow inherits Window {
     title: "BiliMusic Native";
+    in property <image> app-icon;
+    icon: root.app-icon;
     preferred-width: 1040px;
     preferred-height: 700px;
     min-width: 760px;

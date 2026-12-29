@@ -81,12 +81,12 @@
 
 ## 当前仓库状态与下一步（给新会话）
 
-- 当前分支 `feat/theme-adaptive`（基于 `fix/app-user-model-id` 提交 `8b9ee72`）；Phase 4、Phase 5A 本地音频缓存、AppUserModelID 小修均已提交，系统主题自适应已完成实现、验证、审查与用户实机确认并提交；仓库未配置远端，尚未 push/PR。
+- 当前分支 `feat/app-icon`（基于 `feat/theme-adaptive` 提交 `5f14923`）；Phase 4、Phase 5A 本地音频缓存、AppUserModelID 小修、系统主题自适应、应用图标裁剪与应用均已提交，工作区干净；仓库未配置远端，尚未 push/PR。
 - Phase 3D 已完成“B 站搜索与添加歌曲”：界面“＋ 搜索添加”支持关键词、BV 号、B 站视频链接/短链解析，展示标题/UP 主/封面色块/时长，识别已在音乐库歌曲，支持单首/批量添加，添加后音乐库刷新并可双击播放；详见 `docs/PHASE3D_VERIFICATION.md`。
 - Phase 4 Windows 集成代码已完成并接入：SMTC（标题/艺术家/状态/进度 + 媒体键/按钮）、托盘上一首/下一首与 tooltip、休眠挂起暂停并恢复原位播放（含设备瞬时不可用重试）、退出释放平台线程；详见 `docs/PHASE4_VERIFICATION.md`。
 - 验证：Phase 3D 基线 `cargo test` 132 passed / 9 ignored；接入 Phase 4 后 `cargo test` 146 passed / 9 ignored，`cargo clippy --all-targets -- -D warnings` 通过，`cargo build --release` 通过（21,104,128 字节）；睡眠唤醒网络重试修复待用户复测。
 - 当前仓库状态：Phase 4（`0e022c4`）、Phase 5A 本地音频缓存（`8634abe`）、Windows 11 媒体卡片 AppUserModelID 小修（`8b9ee72`）均已提交；系统深浅色主题自适应在 `feat/theme-adaptive` 完成并由用户实机确认通过。
-- 下一步：进入 Phase 5～6 其他体验项（封面缓存、歌词、播放历史、内存优化等）。
+- 下一步：按 Phase 5～6 顺序进入全局快捷键（Phase 5C）→ 封面缓存（含 SMTC 封面）→ 播放历史/播放位置恢复与设置页 → 队列编辑/歌单排序 → 内存与 8 小时稳定性。用户已明确：不做歌词；不做软件内快捷键，只做全局快捷键。
 
 ## Phase 3D：B 站搜索与添加歌曲（已完成，已包含在基线提交）
 
@@ -133,6 +133,29 @@
 - 启动与切换：`UiController::new` 在首帧前读取系统主题；系统切换深浅色时无需重启即时刷新，保持默认深色兼容既有外观。
 - 验证：`cargo test` 167 passed / 9 ignored，`cargo clippy --all-targets -- -D warnings` 通过，`cargo build --release` 通过（21,832,704 字节）；临时 `LOCALAPPDATA` 下浅色/深色启动与运行中浅↔深切换均验证，用户实机确认系统主题切换时程序跟随；计划记录 `.planning/2026-12-29-theme-adaptive/`。
 
-## Phase 5～6
+## Phase 5C：全局快捷键（计划，下一步）
 
-- 体验与内存优化（歌词、封面缓存、播放历史、8 小时稳定性与内存优化）；见 PRD.md。
+- 用户决策（2026-12-29）：快捷键只做全局快捷键，不做软件内快捷键。
+- 目标：应用在后台/托盘/未聚焦时仍可通过全局热键控制播放；首批建议覆盖播放/暂停、上一首、下一首，是否包含显示/隐藏主窗口与退出待确认。
+- 实现方向：复用现有 `src/platform` 隐藏平台窗口线程，使用 `RegisterHotKey` 注册并在窗口过程处理 `WM_HOTKEY`，通过 `PlatformEvent` 通道触发已有播放命令；退出时 `UnregisterHotKey`；占位/冲突时降级并记录日志，不影响正常功能；需按实际 API 核对并补充 `windows` crate feature（如 `Win32_UI_Input_KeyboardAndMouse` 与现有 `Win32_UI_WindowsAndMessaging`）。
+- 待用户确认：默认热键组合、是否支持自定义热键/设置入口、是否包含窗口显隐或退出热键。
+- 计划记录：`.planning/2026-12-29-global-hotkeys/`。
+
+## 应用图标（已完成、用户实机确认通过并提交）
+
+- 裁剪用户提供的白底图标（去除四周留白，圆角外侧透明），生成 `assets/icon.png`、`assets/icon.ico`、`assets/icon-32.rgba`、`assets/icon-64.rgba`。
+- 新增 `src/app_icon.rs`：Slint 窗口小图标、32×32 托盘图标、任务栏大图标（`WM_SETICON`），以及 `%LOCALAPPDATA%\BiliMusicNative\app.ico` 写入（`OnceLock` 防并发）。
+- `ui/main.slint` 增加 `app-icon` 属性并绑定 Window.icon；`src/main.rs` 启动后重试设置任务栏大图标；`src/tray.rs` 使用新图标；`src/platform/aumid.rs` 将快捷方式 IconLocation 指向 `app.ico`。
+- 验证：`cargo test` 167 passed / 9 ignored，`cargo clippy --all-targets -- -D warnings` 通过，`cargo build --release` 通过（22,060,032 字节）；用户实机确认标题栏、任务栏、托盘与开始菜单快捷方式图标正常；计划记录 `.planning/2026-12-29-app-icon/`。
+
+## Phase 5～6 后续顺序（按用户 2026-12-29 决策）
+
+- 不做歌词：B 站唱歌类视频歌词普遍对不上，逐首调整成本高，明确不实现 PRD 3.8 歌词功能。
+- 不做软件内快捷键；全局快捷键见上方 Phase 5C。
+- 后续经验项按步骤推进：
+  1. 全局快捷键（Phase 5C，下一步）
+  2. 封面缓存与封面显示（含 SMTC 封面）
+  3. 播放历史与播放位置恢复、设置页/本地配置（音量/播放模式持久化、关闭行为/开机启动等按需）
+  4. 队列编辑、歌单歌曲排序/批量操作等交互补齐
+  5. 内存优化与 8 小时稳定性/性能测试
+- 其余 PRD 体验与优化项见 `prd.md`。
