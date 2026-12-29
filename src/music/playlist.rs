@@ -131,6 +131,25 @@ impl PlaylistService {
         })
     }
 
+    /// 批量从歌单移除歌曲（同一事务）；不存在的歌曲或关联跳过，返回实际移除数。
+    pub fn remove_songs_from_playlist(
+        &self,
+        playlist_id: i64,
+        song_ids: &[i64],
+    ) -> Result<usize, MusicError> {
+        let now = now_unix_seconds();
+        self.db.transaction(|tx| {
+            ensure_playlist_exists(tx, playlist_id)?;
+            let mut removed = 0;
+            for &song_id in song_ids {
+                if PlaylistRepository::remove_song(tx, playlist_id, song_id, now)? {
+                    removed += 1;
+                }
+            }
+            Ok(removed)
+        })
+    }
+
     pub fn reorder_playlist_songs(
         &self,
         playlist_id: i64,

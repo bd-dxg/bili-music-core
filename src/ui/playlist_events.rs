@@ -15,6 +15,7 @@ impl AppState {
                 self.playlist_dialog = None;
                 self.playlist_dialog_error.clear();
                 self.clear_notice();
+                self.exit_bulk_mode();
                 self.active_view = ActiveView::Playlist(meta.id);
                 self.search_text.clear();
                 self.songs.clear();
@@ -82,6 +83,7 @@ impl AppState {
                     self.active_view,
                     ActiveView::Playlist(id) if id == playlist_id
                 ) {
+                    self.exit_bulk_mode();
                     self.active_view = ActiveView::Library;
                     self.search_text.clear();
                     self.songs.clear();

@@ -9,6 +9,7 @@ export struct SongItem {
     cover: image,
     selected: bool,
     current: bool,
+    checked: bool,
     cache_text: string,
     cache_state: int,
 }
@@ -23,6 +24,7 @@ export struct PlaylistItem {
 
 export struct QueueItem {
     id: int,
+    index: int,
     index_text: string,
     title: string,
     artist: string,

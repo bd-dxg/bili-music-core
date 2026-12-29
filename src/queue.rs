@@ -71,6 +71,49 @@ impl<T> PlaybackQueue<T> {
         index
     }
 
+    /// 将曲目插入到「下一首播放」位置：当前曲目之后；无当前曲目时插入到队列开头。
+    pub fn insert_next(&mut self, item: T) -> usize {
+        let index = match self.current {
+            Some(cur) if cur < self.items.len() => cur + 1,
+            _ => 0,
+        };
+        self.items.insert(index, item);
+        if let Some(cur) = self.current.as_mut()
+            && index <= *cur
+        {
+            *cur += 1;
+        }
+        if self.mode == PlayMode::Shuffle {
+            self.rebuild_shuffle(true);
+        }
+        index
+    }
+
+    /// 把曲目从 `from` 移到 `to`，同步当前索引并保持随机顺序一致。
+    pub fn move_item(&mut self, from: usize, to: usize) -> bool {
+        let len = self.items.len();
+        if from >= len || to >= len || from == to {
+            return false;
+        }
+        let item = self.items.remove(from);
+        self.items.insert(to, item);
+        self.current = self.current.map(|cur| {
+            if cur == from {
+                to
+            } else if from < cur && to >= cur {
+                cur - 1
+            } else if from > cur && to <= cur {
+                cur + 1
+            } else {
+                cur
+            }
+        });
+        if self.mode == PlayMode::Shuffle {
+            self.rebuild_shuffle(true);
+        }
+        true
+    }
+
     /// 移除指定下标曲目。若移除的是当前曲目，当前指针顺延到下一首（或末尾）。
     pub fn remove(&mut self, index: usize) -> Option<T> {
         if index >= self.items.len() {

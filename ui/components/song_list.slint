@@ -3,6 +3,62 @@ import { Theme } from "../theme.slint";
 import { SongItem } from "../types.slint";
 import { SongRow } from "song_row.slint";
 import { FlatButton } from "controls.slint";
+import { CoverArt } from "cover_art.slint";
+
+// 拖拽时跟随光标的浮层：复刻歌曲行外观，带描边与阴影。
+component DragGhost inherits Rectangle {
+    in property <string> title;
+    in property <string> artist;
+    in property <string> duration;
+    in property <image> cover;
+    in property <int> accent: 0;
+
+    height: 54px;
+    border-radius: 8px;
+    background: Theme.bg-panel;
+    border-width: 2px;
+    border-color: Theme.accent;
+
+    HorizontalLayout {
+        padding-left: 16px;
+        padding-right: 10px;
+        spacing: 12px;
+        cross-axis-alignment: center;
+
+        CoverArt {
+            art-size: 38px;
+            glyph-size: 16px;
+            accent: root.accent;
+            art: root.cover;
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: 2px;
+            Text {
+                text: root.title;
+                color: Theme.text-primary;
+                font-size: 13px;
+                font-weight: 600;
+                overflow: elide;
+            }
+            Text {
+                text: root.artist;
+                color: Theme.text-secondary;
+                font-size: 11px;
+                overflow: elide;
+            }
+        }
+        Text {
+            text: root.duration;
+            width: 48px;
+            horizontal-alignment: right;
+            color: Theme.text-secondary;
+            font-size: 12px;
+            vertical-alignment: center;
+        }
+    }
+}
 
 export component SongList inherits Rectangle {
     in property <[SongItem]> songs;
@@ -10,10 +66,23 @@ export component SongList inherits Rectangle {
     in property <string> empty-hint: "试试其他关键词，或切换到「音乐库」";
     in property <bool> has-more: false;
     in property <bool> loading-more: false;
+    in property <bool> bulk-mode: false;
+    in property <bool> reorderable: false;
     callback select-song(int);
     callback toggle-favorite(int);
     callback song-more(int);
+    callback reorder(int, int);
     callback load-more();
+
+    property <int> drag-from: -1;
+    property <int> drag-target: -1;
+    property <int> pending-target: -1;
+    property <length> drag-offset-y: 0px;
+    property <string> ghost-title;
+    property <string> ghost-artist;
+    property <string> ghost-duration;
+    property <image> ghost-cover;
+    property <int> ghost-accent: 0;
 
     background: #00000000;
 
@@ -96,14 +165,18 @@ export component SongList inherits Rectangle {
             }
         }
 
-        ScrollView {
+        scroll := ScrollView {
             vertical-stretch: 1;
             content-width: self.width;
             VerticalLayout {
                 width: parent.width;
                 spacing: 4px;
-                for song in root.songs : SongRow {
+                for song[index] in root.songs : SongRow {
                     item: song;
+                    bulk-mode: root.bulk-mode;
+                    reorderable: root.reorderable;
+                    dragging: root.drag-from == index;
+                    drop-target: root.drag-from >= 0 && root.drag-from != index && root.drag-target == index;
                     select-song(id) => {
                         root.select-song(id);
                     }
@@ -112,6 +185,31 @@ export component SongList inherits Rectangle {
                     }
                     more-clicked => {
                         root.song-more(song.id);
+                    }
+                    drag-start => {
+                        root.drag-from = index;
+                        root.drag-target = index;
+                        root.drag-offset-y = 0px;
+                        root.ghost-title = song.title;
+                        root.ghost-artist = song.artist;
+                        root.ghost-duration = song.duration;
+                        root.ghost-cover = song.cover;
+                        root.ghost-accent = song.accent;
+                    }
+                    drag-move(dy) => {
+                        if (root.drag-from >= 0) {
+                            root.drag-offset-y = dy * 1px;
+                            root.pending-target = index + round(dy / 58.0);
+                            root.drag-target = root.pending-target < 0 ? 0 : (root.pending-target > root.songs.length - 1 ? root.songs.length - 1 : root.pending-target);
+                        }
+                    }
+                    drag-end => {
+                        if (root.drag-from >= 0 && root.drag-target >= 0 && root.drag-from != root.drag-target) {
+                            root.reorder(root.drag-from, root.drag-target);
+                        }
+                        root.drag-from = -1;
+                        root.drag-target = -1;
+                        root.drag-offset-y = 0px;
                     }
                 }
             }
@@ -125,5 +223,16 @@ export component SongList inherits Rectangle {
                 }
             }
         }
+    }
+
+    if (root.drag-from >= 0) : DragGhost {
+        x: 0;
+        y: scroll.y + root.drag-from * 58px + root.drag-offset-y + scroll.content-y;
+        width: root.width;
+        title: root.ghost-title;
+        artist: root.ghost-artist;
+        duration: root.ghost-duration;
+        cover: root.ghost-cover;
+        accent: root.ghost-accent;
     }
 }

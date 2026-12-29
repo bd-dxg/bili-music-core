@@ -38,6 +38,7 @@ impl AppState {
             return Vec::new();
         }
         self.active_view = view;
+        self.exit_bulk_mode();
         self.search_text.clear();
         self.songs.clear();
         self.total_songs = 0;

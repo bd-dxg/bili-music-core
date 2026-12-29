@@ -45,6 +45,8 @@ export component LibraryDialogs inherits Rectangle {
     callback confirm-accept();
     callback song-actions-cancel();
     callback song-actions-remove();
+    callback song-actions-enqueue();
+    callback song-actions-play-next();
     callback song-actions-delete();
     callback add-songs-close();
     callback add-songs-toggle(int);
@@ -105,6 +107,12 @@ export component LibraryDialogs inherits Rectangle {
         }
         remove-from-playlist => {
             root.song-actions-remove();
+        }
+        enqueue => {
+            root.song-actions-enqueue();
+        }
+        play-next => {
+            root.song-actions-play-next();
         }
         delete-song => {
             root.song-actions-delete();

@@ -24,6 +24,7 @@ impl UiController {
 
     pub fn bind(self: &Rc<Self>, ui: &MainWindow) {
         self.bind_dialogs(ui);
+        self.bind_bulk(ui);
         self.bind_settings(ui);
         {
             let ctrl = Rc::clone(self);
@@ -102,6 +103,50 @@ impl UiController {
                     let id = i64::from(song_id);
                     let command = ctrl.with_state(|state| state.select_queue_song_command(id));
                     ctrl.apply_playback_command(&ui, command);
+                }
+            });
+        }
+        {
+            let ctrl = Rc::clone(self);
+            ui.on_queue_remove(move |index| {
+                if let Some(ui) = ctrl.ui.upgrade() {
+                    let index = index.max(0) as usize;
+                    let command =
+                        ctrl.with_state(|state| state.remove_queue_item_command(index));
+                    ctrl.apply_playback_command(&ui, command);
+                }
+            });
+        }
+        {
+            let ctrl = Rc::clone(self);
+            ui.on_queue_move_up(move |index| {
+                if let Some(ui) = ctrl.ui.upgrade() {
+                    let from = index.max(0) as usize;
+                    let command = ctrl.with_state(|state| {
+                        state.move_queue_item_command(from, from.saturating_sub(1))
+                    });
+                    ctrl.apply_playback_command(&ui, command);
+                }
+            });
+        }
+        {
+            let ctrl = Rc::clone(self);
+            ui.on_queue_move_down(move |index| {
+                if let Some(ui) = ctrl.ui.upgrade() {
+                    let from = index.max(0) as usize;
+                    let command = ctrl.with_state(|state| {
+                        state.move_queue_item_command(from, from.saturating_add(1))
+                    });
+                    ctrl.apply_playback_command(&ui, command);
+                }
+            });
+        }
+        {
+            let ctrl = Rc::clone(self);
+            ui.on_queue_clear(move || {
+                if let Some(ui) = ctrl.ui.upgrade() {
+                    ctrl.with_state(|state| state.request_clear_queue());
+                    ctrl.sync(&ui);
                 }
             });
         }

@@ -108,6 +108,24 @@ impl UiController {
         }
         {
             let ctrl = Rc::clone(self);
+            ui.on_song_actions_enqueue(move || {
+                if let Some(ui) = ctrl.ui.upgrade() {
+                    let command = ctrl.with_state(|state| state.enqueue_from_actions());
+                    ctrl.apply_playback_command(&ui, command);
+                }
+            });
+        }
+        {
+            let ctrl = Rc::clone(self);
+            ui.on_song_actions_play_next(move || {
+                if let Some(ui) = ctrl.ui.upgrade() {
+                    let command = ctrl.with_state(|state| state.play_next_from_actions());
+                    ctrl.apply_playback_command(&ui, command);
+                }
+            });
+        }
+        {
+            let ctrl = Rc::clone(self);
             ui.on_song_actions_delete(move || {
                 if let Some(ui) = ctrl.ui.upgrade() {
                     ctrl.with_state(|state| state.delete_song_from_actions());

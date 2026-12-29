@@ -5,13 +5,33 @@ import { HeartButton } from "controls.slint";
 
 export component SongRow inherits Rectangle {
     in property <SongItem> item;
+    in property <bool> bulk-mode: false;
+    in property <bool> reorderable: false;
+    in property <bool> dragging: false;
+    in property <bool> drop-target: false;
     callback select-song(int);
     callback toggle-favorite(int);
     callback more-clicked();
+    callback drag-start();
+    callback drag-move(float);
+    callback drag-end();
+
+    property <length> press-y: 0px;
+    property <bool> drag-armed: false;
 
     height: 54px;
     border-radius: 8px;
-    background: root.item.selected ? Theme.bg-row-selected : (row-touch.has-hover ? Theme.bg-row-hover : #00000000);
+    opacity: root.dragging ? 0.55 : 1.0;
+    background: root.item.selected ? Theme.bg-row-selected : (root.dragging ? Theme.accent-soft : (row-touch.has-hover ? Theme.bg-row-hover : #00000000));
+
+    if (root.drop-target) : Rectangle {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        height: 2px;
+        border-radius: 1px;
+        background: Theme.accent;
+    }
 
     Rectangle {
         x: 0;
@@ -30,6 +50,27 @@ export component SongRow inherits Rectangle {
         clicked => {
             root.select-song(root.item.id);
         }
+        pointer-event(ev) => {
+            if (root.reorderable && !root.bulk-mode) {
+                if (ev.kind == PointerEventKind.down) {
+                    root.press-y = row-touch.mouse-y;
+                    root.drag-armed = false;
+                } else if (ev.kind == PointerEventKind.move && row-touch.pressed) {
+                    if (!root.drag-armed && abs((row-touch.mouse-y - root.press-y) / 1px) > 6) {
+                        root.drag-armed = true;
+                        root.drag-start();
+                    }
+                    if (root.drag-armed) {
+                        root.drag-move((row-touch.mouse-y - root.press-y) / 1px);
+                    }
+                } else if (ev.kind == PointerEventKind.up || ev.kind == PointerEventKind.cancel) {
+                    if (root.drag-armed) {
+                        root.drag-armed = false;
+                        root.drag-end();
+                    }
+                }
+            }
+        }
     }
 
     HorizontalLayout {
@@ -42,7 +83,72 @@ export component SongRow inherits Rectangle {
         spacing: 12px;
         cross-axis-alignment: center;
 
-        Text {
+        if (root.reorderable && !root.bulk-mode) : Rectangle {
+            width: 22px;
+            height: parent.height;
+            background: #00000000;
+            Rectangle {
+                x: 4px;
+                y: parent.height / 2 - 5px;
+                width: 14px;
+                height: 2px;
+                border-radius: 1px;
+                background: grip-touch.has-hover || root.dragging ? Theme.accent-text : Theme.text-secondary;
+            }
+            Rectangle {
+                x: 4px;
+                y: parent.height / 2 - 1px;
+                width: 14px;
+                height: 2px;
+                border-radius: 1px;
+                background: grip-touch.has-hover || root.dragging ? Theme.accent-text : Theme.text-secondary;
+            }
+            Rectangle {
+                x: 4px;
+                y: parent.height / 2 + 3px;
+                width: 14px;
+                height: 2px;
+                border-radius: 1px;
+                background: grip-touch.has-hover || root.dragging ? Theme.accent-text : Theme.text-secondary;
+            }
+            grip-touch := TouchArea {
+                pointer-event(ev) => {
+                    if (ev.kind == PointerEventKind.down) {
+                        root.press-y = grip-touch.mouse-y;
+                        root.drag-start();
+                    } else if (ev.kind == PointerEventKind.up || ev.kind == PointerEventKind.cancel) {
+                        root.drag-end();
+                    } else if (ev.kind == PointerEventKind.move && grip-touch.pressed) {
+                        root.drag-move((grip-touch.mouse-y - root.press-y) / 1px);
+                    }
+                }
+            }
+        }
+        if (root.bulk-mode) : Rectangle {
+            width: 26px;
+            height: 26px;
+            border-radius: 6px;
+            background: #00000000;
+            Rectangle {
+                x: 4px;
+                y: 4px;
+                width: 18px;
+                height: 18px;
+                border-radius: 4px;
+                background: root.item.checked ? Theme.accent : #00000000;
+                border-width: 1px;
+                border-color: root.item.checked ? Theme.accent : Theme.border-strong;
+                if (root.item.checked) : Rectangle {
+                    x: 4px;
+                    y: 4px;
+                    width: parent.width - 8px;
+                    height: parent.height - 8px;
+                    border-radius: 2px;
+                    background: #ffffff;
+                }
+            }
+        } 
+        if (!root.bulk-mode) : Text {
             text: root.item.index_text;
             width: 26px;
             horizontal-alignment: right;

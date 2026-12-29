@@ -341,3 +341,30 @@ Slint 回调 → UiController/AppState → PlaybackCommand → PlaybackControlle
 ### 14.3 验证与已知限制
 
 详见 `docs/PHASE5E_VERIFICATION.md`。用户实机确认除开机启动外均 OK；开机启动由助手验证注册表读写，用户未测试重启自启。`ui/main.slint` 已按职责拆分为 `app_shell.slint`（布局）、`header_bar.slint`（页头）、`library_dialogs.slint` / `utility_dialogs.slint`（弹窗层），全部 `.slint` 文件均 ≤300 行；拖动音量逐次写 settings 单行；部分 UI/UX 问题后续再调整。
+
+## 15. Phase 6 队列编辑、歌单拖拽排序与批量操作 UI 更新
+
+### 15.1 新增与调整的界面模块
+
+| 文件 | 职责 |
+| --- | --- |
+| `ui/components/queue_panel.slint` | 队列行增加 ↑ / ↓ / × 操作按钮与缓存状态；面板顶部「清空」按钮（确认后清空队列）；当前曲目保持高亮 |
+| `ui/components/queue_overlay.slint` | 右侧队列面板覆盖层，集中转发队列选择/移除/上移/下移/清空回调 |
+| `ui/components/bulk_actions_bar.slint` | 批量操作条：已选 N 首、加入播放队列、下一首播放、从歌单移除（仅歌单视图）、清空选择 |
+| `ui/components/header_bar.slint` | 新增「批量操作 / 完成」切换按钮 |
+| `ui/components/song_row.slint` | 批量模式勾选框（矩形绘制）；歌单可重排时显示加宽拖动手柄（三条横条）与拖拽状态，行内按住移动超过 6px 也可拖拽；拖拽目标行顶部高亮 |
+| `ui/components/song_list.slint` | 管理拖拽起点/目标索引并回调 `reorder(from, to)` |
+| `ui/components/song_actions_dialog.slint` | 新增「加入播放队列」「下一首播放」按钮，弹窗高度 330px |
+| `ui/components/app_shell.slint`、`ui/main.slint` | 接入批量操作条、队列覆盖层与拖拽/批量回调转发 |
+| `src/ui/queue_actions.rs`、`bulk.rs`、`bulk_bindings.rs`、`playlist_order.rs`、`service_playlist.rs` | 队列编辑命令与菜单入队、批量选择状态与命令、批量绑定、歌单移动命令与全量重排服务 |
+
+### 15.2 交互与数据流
+
+- 队列面板：行内 ↑/↓ 调整顺序（保持当前歌曲播放不中断、当前索引跟随）；× 移除（移除当前项时切到下一首或停止，暂停态保持暂停）；顶部「清空」弹出确认弹窗后停止播放并清空；队列为空时写入空会话，重启不再恢复旧队列。
+- 歌曲操作菜单：新增「加入播放队列」（追加末尾）与「下一首播放」（插入当前之后，无当前项时插到开头）；只修改队列不自动切歌。
+- 全局批量：头部「批量操作」进入批量模式，歌曲行显示勾选框，点击行切换选中；操作条显示已选数量并提供入队/下一首播放/从歌单移除/清空选择；切视图、删除歌曲或视图重载时清理失效选中；歌单批量移除弹确认后由服务层事务移除。
+- 歌单拖拽排序：`app_shell` 对歌单、音乐库、「我喜欢的」计算 `reorderable`（搜索词为空时）；按下手柄或在歌曲行空白处按住并移动超过 6px 进入拖拽（普通点击保持选中），拖动中显示跟随光标的 Ghost 浮层（2px 主题色描边纯色卡片，避免软件渲染模糊阴影卡顿），松手后按视图分别发 `MovePlaylistSong` / `MoveLibrarySong` / `MoveFavoriteSong`；歌单写回 `playlist_songs.position`，音乐库与「我喜欢的」将自定义顺序存入 settings（首次拖动后生效，默认仍按添加/收藏时间倒序，新增歌曲或新收藏置前）。
+
+### 15.3 验证与已知限制
+
+详见 `docs/PHASE6_VERIFICATION.md`。自动化 lib 117 + bin 109 + 集成测试全部通过，clippy 通过，release 通过（23,926,272 字节）；临时 `LOCALAPPDATA` + cua-driver 验证拖拽排序与重启持久化、队列编辑与清空会话、批量入队与歌单批量移除；用户实机确认通过。已知限制：批量操作不含批量删除与批量加入歌单；搜索过滤时不可拖拽重排。

@@ -1,5 +1,7 @@
 mod actions;
 mod bindings;
+mod bulk;
+mod bulk_bindings;
 mod cache;
 mod controller;
 mod cover;
@@ -14,6 +16,8 @@ mod platform;
 mod play_mode;
 mod playback_state;
 mod playlist_events;
+mod playlist_order;
+mod queue_actions;
 mod render;
 mod render_apply;
 mod render_models;
@@ -21,7 +25,10 @@ mod render_text;
 mod search_dialog;
 mod search_worker;
 mod service;
+mod service_add;
 mod service_history;
+mod service_order;
+mod service_playlist;
 mod service_query;
 mod song_events;
 mod state;
@@ -29,6 +36,8 @@ mod worker;
 
 pub use controller::UiController;
 
+#[cfg(test)]
+mod bulk_tests;
 #[cfg(test)]
 mod cache_tests;
 #[cfg(test)]
@@ -50,9 +59,13 @@ mod platform_tests;
 #[cfg(test)]
 mod playback_tests;
 #[cfg(test)]
+mod playlist_order_tests;
+#[cfg(test)]
 mod playlist_song_tests;
 #[cfg(test)]
 mod playlist_tests;
+#[cfg(test)]
+mod queue_edit_tests;
 #[cfg(test)]
 mod search_add_tests;
 #[cfg(test)]

@@ -94,6 +94,11 @@ impl PlaybackWorker {
             } => {
                 self.play_queue_at(items, start_index, position_secs);
             }
+            PlaybackCommand::QueueEnqueue { items } => self.enqueue(items),
+            PlaybackCommand::QueueInsertNext { items } => self.insert_next(items),
+            PlaybackCommand::QueueRemove { index } => self.remove_queue_item(index),
+            PlaybackCommand::QueueMove { from, to } => self.move_queue_item(from, to),
+            PlaybackCommand::QueueClear => self.clear_queue(),
             PlaybackCommand::PlayIndex(index) => {
                 if self.queue.set_current(index) {
                     self.start_play(0, false);

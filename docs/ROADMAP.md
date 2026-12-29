@@ -131,6 +131,7 @@
 - [x] **Phase 5C 全局快捷键**：已完成并经用户实机确认；默认 `Ctrl+Alt+P` 播放/暂停、`Ctrl+Alt+←/→` 上一首/下一首、`Ctrl+Alt+H` 显示/隐藏主窗口；热键冲突仅记录日志并降级；后续准备在 UI 上支持自定义热键；详见 `docs/PHASE5C_VERIFICATION.md`。
 - [x] **Phase 5D 封面缓存与封面显示**：已完成并经用户实机确认；封面始终启用、按需下载，160×160 缩略图缓存（200MB LRU），显示于歌曲行/底部播放器/搜索结果行与系统媒体卡片；详见 `docs/PHASE5D_VERIFICATION.md`。
 - [x] **Phase 5E 播放历史、播放位置恢复与设置页**：已完成并经用户实机确认（开机启动用户未测试重启自启）；侧边栏「最近播放」保留 200 条可清空；启动恢复上次歌曲与位置并暂停；设置弹窗含关闭行为、开机启动、音量/播放模式持久化、UI 自定义全局热键；详见 `docs/PHASE5E_VERIFICATION.md`。
+- [x] **Phase 6 队列编辑、歌单拖拽排序与批量操作**：已完成并经用户实机确认；队列面板行内 ↑/↓/× 与清空确认、歌曲菜单加入队列/下一首播放；歌单及音乐库/我喜欢的拖拽排序（含跟随光标 Ghost 浮层）持久化；全局多选批量入队与歌单内批量移除；详见 `docs/PHASE6_VERIFICATION.md`。
 
 ## Phase 5B：系统深浅色主题自适应（已完成、用户实机确认通过并提交）
 
@@ -170,6 +171,15 @@
 - 已知限制：开机启动重启自启未由用户实测；拖动音量逐次写单行 settings（风险低）；用户提出部分 UI/UX 问题后续再处理。
 - 计划记录：`.planning/2026-12-29-playback-history-settings/`。
 
+## Phase 6：队列编辑、歌单拖拽排序与批量操作（已完成、用户实机确认通过）
+
+- 用户决策（2026-12-29）：歌单排序采用拖拽手柄；批量操作全局多选（音乐库/我喜欢的/最近播放/歌单）；队列编辑采用完整入口（面板行内上移/下移/移除/清空 + 歌曲菜单加入队列/下一首播放）。
+- 队列编辑：`PlaybackQueue` 新增 `insert_next` / `move_item`；`PlaybackCommand` 新增 `QueueEnqueue`、`QueueInsertNext`、`QueueRemove`、`QueueMove`、`QueueClear`，播放 worker 处理后广播快照（移除当前项切下一首或停止，暂停态保持暂停）；队列面板增加 ↑/↓/× 与清空确认；歌曲操作菜单增加加入队列/下一首播放；空队列快照写入空会话避免重启恢复旧队列。
+- 全局多选：`AppState` 增加批量模式与选中集合，头部「批量操作/完成」与批量操作条（已选 N 首、加入播放队列、下一首播放、从歌单移除、清空选择）；批量模式行内勾选框、点击切换选中；切视图/删除/重载清理选中；歌单批量移除走 `PlaylistService::remove_songs_from_playlist` 事务并弹确认。
+- 歌单拖拽排序（并扩展到音乐库与「我喜欢的」自定义顺序）：新增 `WorkerCommand::MovePlaylistSong`、`MoveLibrarySong`、`MoveFavoriteSong`；歌单由服务层取全量顺序移动后写回 `playlist_songs.position`；音乐库/我喜欢的通过 `src/music/ordering.rs::ordered_ids` 合并 settings 自定义顺序（`library_custom_order` / `favorites_custom_order`），新增项默认排前；`ui/components/song_list.slint` 与 `song_row.slint` 实现行内拖动（超过 6px 触发）与手柄拖动、跟随光标的 Ghost 浮层（2px 描边纯色卡片，避免软件渲染模糊阴影卡顿）与目标高亮；新增 `queue_overlay.slint`、`bulk_actions_bar.slint`，拆分出 `queue_actions.rs`、`bulk.rs`、`bulk_bindings.rs`、`playlist_order.rs`、`service_order.rs`、`service_playlist.rs`、`music/ordering.rs`、`music/preferences_order.rs` 保持全部文件 ≤300 行。
+- 验证：`cargo test` lib 117 + bin 109 及集成测试全部通过，`cargo clippy --all-targets -- -D warnings` 通过，`cargo build --release` 通过（23,926,272 字节）；临时 `LOCALAPPDATA` + cua-driver 验证队列编辑与清空会话、歌曲菜单入队、歌单/音乐库/我喜欢的拖拽与重启持久化、全局批量入队与歌单批量移除；用户实机确认通过；详见 `docs/PHASE6_VERIFICATION.md`。
+- 计划记录：`.planning/2026-12-29-queue-playlist-editing/`。
+
 ## Phase 5～6 后续顺序（按用户 2026-12-29 决策）
 
 - 不做歌词：B 站唱歌类视频歌词普遍对不上，逐首调整成本高，明确不实现 PRD 3.8 歌词功能。
@@ -178,7 +188,7 @@
   1. ~~全局快捷键（Phase 5C）~~（已完成）
   2. ~~封面缓存与封面显示（含 SMTC 封面，Phase 5D）~~（已完成）
   3. ~~播放历史与播放位置恢复、设置页/本地配置（含 UI 自定义全局热键，Phase 5E）~~（已完成）
-  4. 队列编辑、歌单歌曲排序/批量操作等交互补齐（下一步）
+  4. ~~队列编辑、歌单歌曲排序/批量操作等交互补齐（Phase 6）~~（已完成）
   5. 内存优化与 8 小时稳定性/性能测试
 - 后续待补：部分 UI/UX 问题按用户后续反馈再调整（开机启动用户未测试重启自启）。
 - 其余 PRD 体验与优化项见 `prd.md`。

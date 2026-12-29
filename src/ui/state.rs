@@ -8,7 +8,7 @@ use crate::ui::model::{
 pub(crate) use crate::ui::play_mode::PlayMode;
 use crate::platform::HotKeyConfig;
 use bili_music_core::cache::{CacheCommand, CacheEntryStatus, CacheKey, DEFAULT_LIMIT_BYTES};
-use bili_music_core::playback::{PlaybackItem, PlaybackStatus};
+use bili_music_core::playback::{PlaybackCommand, PlaybackItem, PlaybackStatus};
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Notice {
@@ -55,6 +55,9 @@ pub(crate) struct AppState {
     pub(crate) light_theme: bool,
     pub(crate) pending_cache: Vec<CacheCommand>,
     pub(crate) pending_worker: Vec<WorkerCommand>,
+    pub(crate) pending_playback: Vec<PlaybackCommand>,
+    pub(crate) bulk_mode: bool,
+    pub(crate) bulk_selected: std::collections::HashSet<i64>,
     pub(crate) restored_playback: Option<RestoredPlayback>,
     pub(crate) last_saved_position_secs: f64,
     pub(crate) last_history_song_id: Option<i64>,
@@ -112,6 +115,9 @@ impl AppState {
             light_theme: false,
             pending_cache: Vec::new(),
             pending_worker: Vec::new(),
+            pending_playback: Vec::new(),
+            bulk_mode: false,
+            bulk_selected: std::collections::HashSet::new(),
             restored_playback: None,
             last_saved_position_secs: 0.0,
             last_history_song_id: None,
@@ -264,6 +270,10 @@ impl AppState {
 
     pub(crate) fn take_pending_worker(&mut self) -> Vec<WorkerCommand> {
         std::mem::take(&mut self.pending_worker)
+    }
+
+    pub(crate) fn take_pending_playback(&mut self) -> Vec<PlaybackCommand> {
+        std::mem::take(&mut self.pending_playback)
     }
 
     #[cfg(test)]

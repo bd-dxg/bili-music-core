@@ -3,6 +3,7 @@ use crate::ui::model::{
     PlaylistDialogState, SongActionsState, WorkerCommand,
 };
 use crate::ui::state::AppState;
+use bili_music_core::playback::PlaybackCommand;
 
 impl AppState {
     pub(crate) fn open_create_playlist_dialog(&mut self) {
@@ -94,6 +95,12 @@ impl AppState {
                 .push(bili_music_core::cache::CacheCommand::Clear);
             return Vec::new();
         }
+        if matches!(dialog.action, ConfirmAction::ClearQueue) {
+            if !self.blocked_by_fatal() {
+                self.pending_playback.push(PlaybackCommand::QueueClear);
+            }
+            return Vec::new();
+        }
         if self.blocked_by_fatal() {
             return Vec::new();
         }
@@ -102,6 +109,14 @@ impl AppState {
             ConfirmAction::DeletePlaylist { id } => vec![WorkerCommand::DeletePlaylist { id }],
             ConfirmAction::ClearCache => Vec::new(),
             ConfirmAction::ClearHistory => vec![WorkerCommand::ClearHistory],
+            ConfirmAction::ClearQueue => Vec::new(),
+            ConfirmAction::RemoveBulkFromPlaylist {
+                playlist_id,
+                song_ids,
+            } => vec![WorkerCommand::RemoveSongsFromPlaylist {
+                playlist_id,
+                song_ids,
+            }],
         }
     }
 

@@ -4,39 +4,27 @@ import { Sidebar } from "sidebar.slint";
 import { HeaderBar } from "header_bar.slint";
 import { SongList } from "song_list.slint";
 import { BottomPlayer } from "bottom_player.slint";
-import { QueuePanel } from "queue_panel.slint";
+import { QueueOverlay } from "queue_overlay.slint";
+import { BulkActionsBar } from "bulk_actions_bar.slint";
 import { FlatButton } from "controls.slint";
 
 export component AppShell inherits Rectangle {
-    in property <string> page-title;
-    in property <string> page-subtitle;
-    in property <string> active-nav;
-    in property <int> active-playlist-id;
-    in property <bool> loading;
-    in-out property <string> search-text;
-    in property <[SongItem]> songs;
-    in property <[PlaylistItem]> playlists;
-    in property <[QueueItem]> queue-items;
-    in property <int> queue-count;
-    in property <string> empty-title;
-    in property <string> empty-hint;
-    in property <bool> loading-more;
-    in property <bool> has-more;
-    in property <string> notice-text;
-    in property <bool> notice-error;
+    in property <string> page-title; in property <string> page-subtitle;
+    in property <string> active-nav; in property <int> active-playlist-id;
+    in property <bool> loading; in-out property <string> search-text;
+    in property <[SongItem]> songs; in property <[PlaylistItem]> playlists;
+    in property <[QueueItem]> queue-items; in property <int> queue-count;
+    in property <string> empty-title; in property <string> empty-hint;
+    in property <bool> loading-more; in property <bool> has-more;
+    in property <string> notice-text; in property <bool> notice-error;
+    in property <bool> bulk-mode; in property <int> bulk-selected-count: 0;
     in property <bool> cache-enabled;
-    in property <string> current-title;
-    in property <string> current-artist;
-    in property <string> current-duration;
-    in property <string> current-time;
-    in property <int> current-accent;
-    in property <image> current-cover;
-    in property <bool> current-favorite;
-    in property <bool> playing;
-    in property <float> progress-ratio;
-    in property <float> volume-ratio;
-    in property <string> volume-text;
-    in property <string> mode-label;
+    in property <string> current-title; in property <string> current-artist;
+    in property <string> current-duration; in property <string> current-time;
+    in property <int> current-accent; in property <image> current-cover;
+    in property <bool> current-favorite; in property <bool> playing;
+    in property <float> progress-ratio; in property <float> volume-ratio;
+    in property <string> volume-text; in property <string> mode-label;
     property <bool> queue-open: false;
 
     callback navigate-library();
@@ -51,11 +39,21 @@ export component AppShell inherits Rectangle {
     callback search-add-open();
     callback add-songs-open();
     callback dismiss-notice();
+    callback toggle-bulk-mode();
+    callback bulk-clear();
+    callback bulk-enqueue();
+    callback bulk-play-next();
+    callback bulk-remove-from-playlist();
+    callback reorder-songs(int, int);
     callback select-song(int);
     callback toggle-favorite(int);
     callback song-more(int);
     callback load-more();
     callback select-queue-song(int);
+    callback queue-remove(int);
+    callback queue-move-up(int);
+    callback queue-move-down(int);
+    callback queue-clear();
     callback toggle-current-favorite();
     callback toggle-play();
     callback play-prev();
@@ -129,9 +127,13 @@ export component AppShell inherits Rectangle {
                         active-nav: root.active-nav;
                         active-playlist-id: root.active-playlist-id;
                         loading: root.loading;
+                        bulk-mode: root.bulk-mode;
                         search-text <=> root.search-text;
                         clear-history-request => {
                             root.clear-history-request();
+                        }
+                        toggle-bulk-mode => {
+                            root.toggle-bulk-mode();
                         }
                         search-changed(value) => {
                             root.search-changed(value);
@@ -180,9 +182,28 @@ export component AppShell inherits Rectangle {
                         }
                     }
 
+                    if (root.bulk-mode) : BulkActionsBar {
+                        selected-count: root.bulk-selected-count;
+                        can-remove: root.active-playlist-id >= 0;
+                        clear-selection => {
+                            root.bulk-clear();
+                        }
+                        enqueue => {
+                            root.bulk-enqueue();
+                        }
+                        play-next => {
+                            root.bulk-play-next();
+                        }
+                        remove-from-playlist => {
+                            root.bulk-remove-from-playlist();
+                        }
+                    }
+
                     SongList {
                         vertical-stretch: 1;
                         songs: root.songs;
+                        bulk-mode: root.bulk-mode;
+                        reorderable: (root.active-nav == "playlist" || root.active-nav == "library" || root.active-nav == "favorites") && root.search-text == "";
                         empty-title: root.empty-title;
                         empty-hint: root.empty-hint;
                         has-more: root.has-more;
@@ -199,25 +220,36 @@ export component AppShell inherits Rectangle {
                         load-more => {
                             root.load-more();
                         }
+                        reorder(from, to) => {
+                            root.reorder-songs(from, to);
+                        }
                     }
                 }
 
-                if root.queue-open : Rectangle {
-                    x: parent.width - 292px;
-                    y: 0;
-                    width: 292px;
+                QueueOverlay {
+                    x: 0; y: 0;
+                    width: parent.width;
                     height: parent.height;
-                    QueuePanel {
-                        width: parent.width;
-                        height: parent.height;
-                        items: root.queue-items;
-                        queue-count: root.queue-count;
-                        close => {
-                            root.queue-open = false;
-                        }
-                        select-song(id) => {
-                            root.select-queue-song(id);
-                        }
+                    open: root.queue-open;
+                    items: root.queue-items;
+                    queue-count: root.queue-count;
+                    close => {
+                        root.queue-open = false;
+                    }
+                    select-song(id) => {
+                        root.select-queue-song(id);
+                    }
+                    remove-song(index) => {
+                        root.queue-remove(index);
+                    }
+                    move-up(index) => {
+                        root.queue-move-up(index);
+                    }
+                    move-down(index) => {
+                        root.queue-move-down(index);
+                    }
+                    clear => {
+                        root.queue-clear();
                     }
                 }
             }

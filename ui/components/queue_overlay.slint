@@ -1,0 +1,46 @@
+import { QueueItem } from "../types.slint";
+import { QueuePanel } from "queue_panel.slint";
+
+// 右侧播放队列覆盖面板：按队列开启状态显示，并把队列编辑回调交给外部。
+export component QueueOverlay inherits Rectangle {
+    in property <bool> open: false;
+    in property <[QueueItem]> items;
+    in property <int> queue-count: 0;
+    callback close();
+    callback select-song(int);
+    callback remove-song(int);
+    callback move-up(int);
+    callback move-down(int);
+    callback clear();
+
+    if root.open : Rectangle {
+        x: parent.width - 292px;
+        y: 0;
+        width: 292px;
+        height: parent.height;
+        QueuePanel {
+            width: parent.width;
+            height: parent.height;
+            items: root.items;
+            queue-count: root.queue-count;
+            close => {
+                root.close();
+            }
+            select-song(id) => {
+                root.select-song(id);
+            }
+            remove-song(index) => {
+                root.remove-song(index);
+            }
+            move-up(index) => {
+                root.move-up(index);
+            }
+            move-down(index) => {
+                root.move-down(index);
+            }
+            clear => {
+                root.clear();
+            }
+        }
+    }
+}

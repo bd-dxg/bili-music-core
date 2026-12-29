@@ -2,6 +2,7 @@ pub mod favorite;
 pub mod history;
 pub mod library;
 pub mod models;
+pub mod ordering;
 pub mod playlist;
 pub mod preferences;
 pub mod service;
@@ -14,6 +15,7 @@ pub use models::{
 };
 pub use playlist::PlaylistService;
 pub use preferences::{
-    AppPreferences, PlaybackSession, PreferencesService,
+    AppPreferences, PlaybackSession, PreferencesService, SETTING_FAVORITES_ORDER,
+    SETTING_LIBRARY_ORDER,
 };
 pub use service::{MusicError, MusicService};

@@ -33,6 +33,7 @@ pub(crate) fn song_items(state: &AppState) -> Vec<SongItem> {
                 cover: state.cover_image(&song.cover),
                 selected: state.selected_id == Some(song.id),
                 current: current_id == Some(song.id),
+                checked: state.bulk_selected.contains(&song.id),
                 cache_text: cache_text.into(),
                 cache_state,
             }
@@ -63,6 +64,7 @@ pub(crate) fn queue_items(state: &AppState) -> Vec<QueueItem> {
             let (cache_text, _) = cache_display(state.cache_status_for(&item.bvid, item.cid));
             QueueItem {
                 id: to_slint_id(item.song_id),
+                index: to_slint_id(index as i64),
                 index_text: format!("{}", index + 1).into(),
                 title: item.title.clone().into(),
                 artist: item.artist.clone().into(),

@@ -61,4 +61,79 @@ impl PlaybackWorker {
         let frame = (target * rate as f64).round().max(0.0) as u64;
         self.start_play(frame, false);
     }
+
+    /// 追加曲目到队列末尾（不自动播放）。
+    pub(super) fn enqueue(&mut self, items: Vec<PlaybackItem>) {
+        if items.is_empty() {
+            return;
+        }
+        for item in items {
+            self.queue.add(item);
+        }
+        self.emit_queue();
+    }
+
+    /// 插入曲目到当前曲目之后，保持传入顺序。
+    pub(super) fn insert_next(&mut self, items: Vec<PlaybackItem>) {
+        if items.is_empty() {
+            return;
+        }
+        for item in items.into_iter().rev() {
+            self.queue.insert_next(item);
+        }
+        self.emit_queue();
+    }
+
+    /// 移除指定下标的队列项；若移除的是当前曲目则切换到新的当前项，队列为空时停止。
+    pub(super) fn remove_queue_item(&mut self, index: usize) {
+        if index >= self.queue.len() {
+            return;
+        }
+        let was_current = self.queue.current_index() == Some(index);
+        if self.queue.remove(index).is_none() {
+            return;
+        }
+        if was_current {
+            if self.queue.current().is_none() {
+                self.session = None;
+                if let Some(engine) = self.engine.as_deref() {
+                    engine.stop();
+                }
+                self.set_status(PlaybackStatus::Stopped);
+                self.emit_queue();
+                self.emit_progress_now();
+                return;
+            }
+            match self.status {
+                PlaybackStatus::Playing => self.start_play(0, false),
+                PlaybackStatus::Paused => self.start_play(0, true),
+                _ => {
+                    self.emit_queue();
+                    self.emit_progress_now();
+                }
+            }
+            return;
+        }
+        self.emit_queue();
+    }
+
+    pub(super) fn move_queue_item(&mut self, from: usize, to: usize) {
+        if self.queue.move_item(from, to) {
+            self.emit_queue();
+        }
+    }
+
+    pub(super) fn clear_queue(&mut self) {
+        if self.queue.is_empty() {
+            return;
+        }
+        self.queue.clear();
+        self.session = None;
+        if let Some(engine) = self.engine.as_deref() {
+            engine.stop();
+        }
+        self.set_status(PlaybackStatus::Stopped);
+        self.emit_queue();
+        self.emit_progress_now();
+    }
 }

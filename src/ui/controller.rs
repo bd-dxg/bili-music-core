@@ -244,6 +244,7 @@ impl UiController {
 
     pub(crate) fn apply_commands(&self, ui: &MainWindow, commands: Vec<WorkerCommand>) {
         self.send(commands);
+        self.flush_pending_playback();
         self.flush_pending_worker();
         self.flush_pending_cache();
         self.sync(ui);

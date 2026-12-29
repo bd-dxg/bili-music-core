@@ -125,6 +125,18 @@ impl AppState {
                 song_id,
                 result,
             } => self.handle_song_removed(playlist_id, song_id, result),
+            WorkerEvent::SongsRemoved {
+                playlist_id,
+                song_ids,
+                result,
+            } => self.handle_songs_removed(playlist_id, song_ids, result),
+            WorkerEvent::PlaylistSongsMoved {
+                playlist_id,
+                result,
+            } => self.handle_playlist_songs_moved(playlist_id, result),
+            WorkerEvent::ViewOrderMoved { view, result } => {
+                self.handle_view_order_moved(view, result)
+            }
             WorkerEvent::AddCandidatesLoaded {
                 token,
                 playlist_id,
@@ -228,6 +240,11 @@ impl AppState {
         self.total_songs = total;
         self.view_loading = false;
         self.loading_more = false;
+        if !self.bulk_selected.is_empty() {
+            let visible: std::collections::HashSet<i64> =
+                self.songs.iter().map(|song| song.id).collect();
+            self.bulk_selected.retain(|id| visible.contains(id));
+        }
         if let Some(selected_id) = self.selected_id
             && !self.songs.iter().any(|song| song.id == selected_id)
         {

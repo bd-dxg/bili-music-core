@@ -6,8 +6,11 @@ use std::sync::Arc;
 
 #[path = "preferences_session.rs"]
 mod session;
+#[path = "preferences_order.rs"]
+mod order;
 
 pub use session::PlaybackSession;
+pub use order::{SETTING_FAVORITES_ORDER, SETTING_LIBRARY_ORDER};
 
 pub const SETTING_VOLUME: &str = "volume";
 pub const SETTING_PLAY_MODE: &str = "play_mode";

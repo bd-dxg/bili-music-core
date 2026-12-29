@@ -23,6 +23,12 @@ pub(crate) enum ActiveView {
     Playlist(i64),
 }
 
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum OrderView {
+    Library,
+    Favorites,
+}
+
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct UiError {
     pub message: String,
@@ -133,6 +139,8 @@ pub(crate) enum ConfirmAction {
     DeletePlaylist { id: i64 },
     ClearCache,
     ClearHistory,
+    ClearQueue,
+    RemoveBulkFromPlaylist { playlist_id: i64, song_ids: Vec<i64> },
 }
 
 #[derive(Clone, Debug)]

@@ -1,25 +1,37 @@
 import { ScrollView } from "std-widgets.slint";
 import { Theme } from "../theme.slint";
 import { QueueItem } from "../types.slint";
-import { FlatButton } from "controls.slint";
+import { FlatButton, IconButton } from "controls.slint";
 
 component QueueRow inherits Rectangle {
     in property <QueueItem> item;
+    in property <bool> can-move-up: true;
+    in property <bool> can-move-down: true;
     callback clicked();
+    callback remove();
+    callback move-up();
+    callback move-down();
 
     height: 44px;
     border-radius: 7px;
     background: root.item.current ? Theme.accent-soft : (touch.has-hover ? Theme.bg-row-hover : #00000000);
 
+    // 行点击层声明在操作按钮之前，避免覆盖图标按钮的点击。
+    touch := TouchArea {
+        clicked => {
+            root.clicked();
+        }
+    }
+
     HorizontalLayout {
         padding-left: 10px;
-        padding-right: 10px;
-        spacing: 8px;
+        padding-right: 6px;
+        spacing: 6px;
         cross-axis-alignment: center;
 
         Text {
             text: root.item.index_text;
-            width: 20px;
+            width: 18px;
             horizontal-alignment: right;
             color: Theme.text-muted;
             font-size: 10px;
@@ -46,16 +58,29 @@ component QueueRow inherits Rectangle {
             color: Theme.text-muted;
             font-size: 9px;
         }
-        if (root.item.current) : Text {
-            text: "播放中";
-            color: Theme.accent-text;
-            font-size: 9px;
+        if (root.can-move-up) : IconButton {
+            glyph: "↑";
+            button-size: 22px;
+            glyph-size: 11px;
+            clicked => {
+                root.move-up();
+            }
         }
-    }
-
-    touch := TouchArea {
-        clicked => {
-            root.clicked();
+        if (root.can-move-down) : IconButton {
+            glyph: "↓";
+            button-size: 22px;
+            glyph-size: 11px;
+            clicked => {
+                root.move-down();
+            }
+        }
+        IconButton {
+            glyph: "×";
+            button-size: 22px;
+            glyph-size: 13px;
+            clicked => {
+                root.remove();
+            }
         }
     }
 }
@@ -65,6 +90,10 @@ export component QueuePanel inherits Rectangle {
     in property <int> queue-count: 0;
     callback close();
     callback select-song(int);
+    callback remove-song(int);
+    callback move-up(int);
+    callback move-down(int);
+    callback clear();
 
     background: Theme.bg-panel;
 
@@ -111,6 +140,14 @@ export component QueuePanel inherits Rectangle {
                     }
                 }
             }
+            if (root.queue-count > 0) : FlatButton {
+                label: "清空";
+                compact: true;
+                min-width: 52px;
+                clicked => {
+                    root.clear();
+                }
+            }
             FlatButton {
                 label: "关闭";
                 compact: true;
@@ -132,8 +169,19 @@ export component QueuePanel inherits Rectangle {
                 spacing: 4px;
                 for item in root.items : QueueRow {
                     item: item;
+                    can-move-up: item.index > 0;
+                    can-move-down: item.index + 1 < root.items.length;
                     clicked => {
                         root.select-song(item.id);
+                    }
+                    remove => {
+                        root.remove-song(item.index);
+                    }
+                    move-up => {
+                        root.move-up(item.index);
+                    }
+                    move-down => {
+                        root.move-down(item.index);
                     }
                 }
             }

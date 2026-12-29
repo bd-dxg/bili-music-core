@@ -9,6 +9,35 @@
     }
 
     #[test]
+    fn insert_next_places_after_current_and_falls_back_to_front() {
+        let mut queue = q(&["a", "b"]);
+        assert_eq!(queue.insert_next("x".to_string()), 0);
+        assert_eq!(queue.items(), ["x", "a", "b"]);
+        queue.set_current(1);
+        assert_eq!(queue.insert_next("y".to_string()), 2);
+        assert_eq!(queue.items(), ["x", "a", "y", "b"]);
+        assert_eq!(queue.current_index(), Some(1));
+        assert_eq!(queue.current().map(String::as_str), Some("a"));
+    }
+
+    #[test]
+    fn move_item_reorders_and_tracks_current() {
+        let mut queue = q(&["a", "b", "c", "d"]);
+        queue.set_current(1);
+        assert!(!queue.move_item(1, 1));
+        assert!(!queue.move_item(9, 0));
+        assert!(queue.move_item(0, 2));
+        assert_eq!(queue.items(), ["b", "c", "a", "d"]);
+        assert_eq!(queue.current_index(), Some(0));
+        assert!(queue.move_item(0, 3));
+        assert_eq!(queue.items(), ["c", "a", "d", "b"]);
+        assert_eq!(queue.current_index(), Some(3));
+        assert!(queue.move_item(0, 1));
+        assert_eq!(queue.current_index(), Some(3));
+        assert_eq!(queue.current().map(String::as_str), Some("b"));
+    }
+
+    #[test]
     fn sequential_add_next_previous_and_remove() {
         let mut queue = q(&["a", "b", "c"]);
         assert_eq!(queue.next().map(String::as_str), Some("a"));

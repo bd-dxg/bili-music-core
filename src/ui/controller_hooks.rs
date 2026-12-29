@@ -56,7 +56,21 @@ impl UiController {
         {
             playback.send(command);
         }
+        self.flush_pending_playback();
         self.flush_pending_worker();
         self.sync(ui);
+    }
+
+    /// 把状态层排队的播放命令（如确认清空队列）发送给播放控制器。
+    pub(crate) fn flush_pending_playback(&self) {
+        let commands = self.with_state(|state| state.take_pending_playback());
+        if commands.is_empty() {
+            return;
+        }
+        if let Some(playback) = self.playback.borrow().as_ref() {
+            for command in commands {
+                playback.send(command);
+            }
+        }
     }
 }

@@ -2,12 +2,10 @@ use bili_music_core::music::preferences::parse_play_mode;
 use bili_music_core::music::{AppPreferences, MusicError, MusicService, PlaybackSession};
 
 use crate::ui::error::music_error;
-use crate::ui::model::{ActiveView, InitialData, WorkerCommand, WorkerEvent};
+use crate::ui::model::{ActiveView, InitialData, OrderView, WorkerCommand, WorkerEvent};
 use crate::ui::service_history::load_restore_session;
-use crate::ui::service_query::{
-    add_library_songs, check_library_songs, load_add_candidates, load_playlists, load_view,
-    playlist_meta,
-};
+use crate::ui::service_add::{add_library_songs, check_library_songs};
+use crate::ui::service_query::{load_add_candidates, load_playlists, load_view, playlist_meta};
 
 pub(crate) fn initial_event(service: &MusicService) -> WorkerEvent {
     match bootstrap(service) {
@@ -184,6 +182,46 @@ pub(crate) fn execute(service: &MusicService, command: WorkerCommand) -> WorkerE
                 song_id,
                 result,
             }
+        }
+        WorkerCommand::RemoveSongsFromPlaylist {
+            playlist_id,
+            song_ids,
+        } => {
+            let result = service
+                .playlists()
+                .remove_songs_from_playlist(playlist_id, &song_ids)
+                .map_err(|err| music_error(err, "移除歌单歌曲"));
+            WorkerEvent::SongsRemoved {
+                playlist_id,
+                song_ids,
+                result,
+            }
+        }
+        WorkerCommand::MovePlaylistSong {
+            playlist_id,
+            from_index,
+            to_index,
+        } => crate::ui::service_playlist::handle_move_playlist_song(
+            service,
+            playlist_id,
+            from_index,
+            to_index,
+        ),
+        WorkerCommand::MoveLibrarySong { from_index, to_index } => {
+            crate::ui::service_order::handle_move_order(
+                service,
+                OrderView::Library,
+                from_index,
+                to_index,
+            )
+        }
+        WorkerCommand::MoveFavoriteSong { from_index, to_index } => {
+            crate::ui::service_order::handle_move_order(
+                service,
+                OrderView::Favorites,
+                from_index,
+                to_index,
+            )
         }
         WorkerCommand::LoadAddCandidates { token, playlist_id } => {
             let result = load_add_candidates(service, playlist_id)

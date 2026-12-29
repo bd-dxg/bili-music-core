@@ -6,6 +6,8 @@ export component SongActionsDialog inherits Rectangle {
     in property <bool> can-remove-from-playlist: false;
     callback cancel();
     callback remove-from-playlist();
+    callback enqueue();
+    callback play-next();
     callback delete-song();
 
     background: #99000000;
@@ -27,7 +29,7 @@ export component SongActionsDialog inherits Rectangle {
 
             Rectangle {
                 width: 370px;
-                height: 236px;
+                height: 330px;
                 border-radius: Theme.radius-md;
                 background: Theme.bg-panel;
                 border-width: 1px;
@@ -54,6 +56,18 @@ export component SongActionsDialog inherits Rectangle {
                     Rectangle {
                         height: 1px;
                         background: Theme.border;
+                    }
+                    FlatButton {
+                        label: "加入播放队列";
+                        clicked => {
+                            root.enqueue();
+                        }
+                    }
+                    FlatButton {
+                        label: "下一首播放";
+                        clicked => {
+                            root.play-next();
+                        }
                     }
                     if (root.can-remove-from-playlist) : FlatButton {
                         label: "从当前歌单移除";

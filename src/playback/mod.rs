@@ -46,3 +46,5 @@ mod tests;
 mod tests_control;
 #[cfg(test)]
 mod tests_recovery;
+#[cfg(test)]
+mod tests_queue_edit;

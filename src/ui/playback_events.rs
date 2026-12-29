@@ -89,6 +89,14 @@ impl AppState {
         self.volume = volume;
         self.set_playback_status(status);
         let Some(item) = self.playback_current_item().cloned() else {
+            if self.playback_queue.is_empty() {
+                // 队列已清空：写入空队列会话，避免下次启动恢复旧队列。
+                self.pending_worker.push(WorkerCommand::SavePlaybackSession {
+                    queue_song_ids: Vec::new(),
+                    current_index: 0,
+                    position_secs: 0.0,
+                });
+            }
             return;
         };
         let favorite = self.known_favorite(&item);

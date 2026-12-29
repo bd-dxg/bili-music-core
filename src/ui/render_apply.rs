@@ -28,6 +28,8 @@ impl UiSnapshot {
         ui.set_has_more(self.has_more);
         ui.set_notice_text(self.notice_text.into());
         ui.set_notice_error(self.notice_error);
+        ui.set_bulk_mode(self.bulk_mode);
+        ui.set_bulk_selected_count(self.bulk_selected_count);
         ui.set_current_title(self.current_title.into());
         ui.set_current_artist(self.current_artist.into());
         ui.set_current_duration(self.current_duration.into());

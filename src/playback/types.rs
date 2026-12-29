@@ -75,6 +75,25 @@ pub enum PlaybackCommand {
         start_index: usize,
         position_secs: f64,
     },
+    /// 追加到队列末尾（不自动开始播放）。
+    QueueEnqueue {
+        items: Vec<PlaybackItem>,
+    },
+    /// 插入到当前曲目之后，作为下一首待播放（不自动切歌）。
+    QueueInsertNext {
+        items: Vec<PlaybackItem>,
+    },
+    /// 移除队列中指定下标的曲目；移除当前项时切到下一首或停止。
+    QueueRemove {
+        index: usize,
+    },
+    /// 调整队列顺序：把 `from` 移到 `to`。
+    QueueMove {
+        from: usize,
+        to: usize,
+    },
+    /// 清空队列并停止播放。
+    QueueClear,
     SetVolume(f32),
     SetMode(PlayMode),
     Stop,

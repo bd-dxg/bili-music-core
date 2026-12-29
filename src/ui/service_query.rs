@@ -1,16 +1,17 @@
 use std::collections::HashSet;
 
-use bili_music_core::bilibili::VideoCard;
 use bili_music_core::cache::CacheEntryStatus;
-use bili_music_core::music::models::{NewSong, PageRequest, Song, SongSort};
-use bili_music_core::music::{MusicError, MusicService, Playlist};
+use bili_music_core::music::models::{PageRequest, Song, SongSort};
+use bili_music_core::music::{
+    MusicError, MusicService, Playlist, SETTING_FAVORITES_ORDER, SETTING_LIBRARY_ORDER,
+};
 
 use crate::ui::cache::cache_statuses;
-use crate::ui::error::music_error;
 use crate::ui::model::{
-    ADD_CANDIDATE_LIMIT, ActiveView, AddCandidate, AddSongsSummary, PAGE_SIZE, PlaylistMeta,
-    UiPlaylist, UiSong, ViewData,
+    ADD_CANDIDATE_LIMIT, ActiveView, AddCandidate, PAGE_SIZE, PlaylistMeta, UiPlaylist, UiSong,
+    ViewData,
 };
+use crate::ui::service_order::{all_library_songs, custom_ordered_view};
 
 pub(crate) fn load_view(
     service: &MusicService,
@@ -21,6 +22,14 @@ pub(crate) fn load_view(
     let keyword = query.trim();
     match view {
         ActiveView::Library => {
+            if keyword.is_empty()
+                && let Some(custom) = service
+                    .preferences()
+                    .load_custom_order(SETTING_LIBRARY_ORDER)?
+            {
+                let songs = all_library_songs(service)?;
+                return custom_ordered_view(service, songs, &custom, offset, false);
+            }
             let filter = if keyword.is_empty() {
                 None
             } else {
@@ -51,6 +60,14 @@ pub(crate) fn load_view(
             })
         }
         ActiveView::Favorites => {
+            if keyword.is_empty()
+                && let Some(custom) = service
+                    .preferences()
+                    .load_custom_order(SETTING_FAVORITES_ORDER)?
+            {
+                let songs = all_favorites(service)?;
+                return custom_ordered_view(service, songs, &custom, offset, true);
+            }
             if keyword.is_empty() {
                 let page = service
                     .favorites()
@@ -235,50 +252,4 @@ pub(crate) fn playlist_meta(playlist: Playlist) -> PlaylistMeta {
         name: playlist.name,
         description: playlist.description,
     }
-}
-
-pub(crate) fn check_library_songs(
-    service: &MusicService,
-    keys: &[(String, i64)],
-) -> Result<HashSet<(String, i64)>, MusicError> {
-    let mut existing = HashSet::new();
-    for (bvid, cid) in keys {
-        if service.library().find_by_bvid_cid(bvid, *cid)?.is_some() {
-            existing.insert((bvid.clone(), *cid));
-        }
-    }
-    Ok(existing)
-}
-
-/// 逐首添加歌曲到音乐库：重复跳过，其他错误记下提示并停止后续添加（已添加的保留）。
-pub(crate) fn add_library_songs(service: &MusicService, songs: Vec<VideoCard>) -> AddSongsSummary {
-    let mut summary = AddSongsSummary {
-        added: 0,
-        duplicates: 0,
-        error: None,
-        added_song_ids: Vec::new(),
-    };
-    for card in songs {
-        let new = NewSong {
-            bvid: card.bvid,
-            cid: card.cid,
-            title: card.title,
-            artist: card.artist,
-            cover: card.cover,
-            duration: card.duration,
-            extra_json: None,
-        };
-        match service.library().add_song(new) {
-            Ok(song) => {
-                summary.added += 1;
-                summary.added_song_ids.push(song.id);
-            }
-            Err(MusicError::DuplicateSong { .. }) => summary.duplicates += 1,
-            Err(err) => {
-                summary.error = Some(music_error(err, "添加歌曲").message);
-                break;
-            }
-        }
-    }
-    summary
 }

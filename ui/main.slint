@@ -16,8 +16,7 @@ export component MainWindow inherits Window {
     min-height: 520px;
     background: Theme.bg-app;
 
-    in-out property <string> page-title: "音乐库";
-    in-out property <string> page-subtitle: "正在加载音乐库…";
+    in-out property <string> page-title: "音乐库"; in-out property <string> page-subtitle: "正在加载音乐库…";
     in-out property <string> active-nav: "library";
     in-out property <int> active-playlist-id: -1;
     in-out property <string> search-text: "";
@@ -25,64 +24,41 @@ export component MainWindow inherits Window {
     in-out property <[PlaylistItem]> playlists: [];
     in-out property <[QueueItem]> queue-items: [];
     in-out property <int> queue-count: 0;
-    in-out property <string> empty-title: "正在加载音乐库…";
-    in-out property <string> empty-hint: "请稍候";
-    in-out property <bool> loading: true;
-    in-out property <bool> loading-more: false;
+    in-out property <string> empty-title: "正在加载音乐库…"; in-out property <string> empty-hint: "请稍候";
+    in-out property <bool> loading: true; in-out property <bool> loading-more: false;
     in-out property <bool> has-more: false;
     in-out property <string> notice-text: "";
     in-out property <bool> notice-error: false;
-    in-out property <string> current-title: "未选择歌曲";
-    in-out property <string> current-artist: "从音乐库选择一首歌曲";
-    in-out property <string> current-duration: "0:00";
-    in-out property <string> current-time: "0:00";
-    in-out property <int> current-accent: 0;
-    in-out property <image> current-cover;
-    in-out property <bool> current-favorite: false;
-    in-out property <bool> playing: false;
+    in-out property <bool> bulk-mode: false;
+    in-out property <int> bulk-selected-count: 0;
+    in-out property <string> current-title: "未选择歌曲"; in-out property <string> current-artist: "从音乐库选择一首歌曲";
+    in-out property <string> current-duration: "0:00"; in-out property <string> current-time: "0:00";
+    in-out property <int> current-accent: 0; in-out property <image> current-cover;
+    in-out property <bool> current-favorite: false; in-out property <bool> playing: false;
     in-out property <float> progress-ratio: 0.0;
     in-out property <float> volume-ratio: 0.7;
     in-out property <string> volume-text: "70%";
     in-out property <string> mode-label: "列表循环";
-    in-out property <bool> playlist-dialog-open: false;
-    in-out property <string> playlist-dialog-title: "新建歌单";
-    in-out property <string> playlist-dialog-hint: "创建一个歌单来整理喜欢的音乐";
-    in-out property <string> playlist-dialog-confirm-label: "创建歌单";
-    in-out property <string> playlist-dialog-error: "";
-    in-out property <bool> playlist-dialog-allow-delete: false;
-    in-out property <string> playlist-dialog-name: "";
-    in-out property <string> playlist-dialog-description: "";
-    in-out property <bool> confirm-open: false;
-    in-out property <string> confirm-title: "";
-    in-out property <string> confirm-message: "";
-    in-out property <string> confirm-label: "确认";
-    in-out property <bool> song-actions-open: false;
-    in-out property <string> song-actions-title: "";
-    in-out property <bool> song-actions-can-remove: false;
-    in-out property <bool> add-dialog-open: false;
-    in-out property <string> add-dialog-playlist: "";
-    in-out property <string> add-dialog-error: "";
-    in-out property <bool> add-dialog-loading: false;
-    in-out property <int> add-dialog-selected-count: 0;
+    in-out property <bool> playlist-dialog-open: false; in-out property <string> playlist-dialog-title: "新建歌单";
+    in-out property <string> playlist-dialog-hint: "创建一个歌单来整理喜欢的音乐"; in-out property <string> playlist-dialog-confirm-label: "创建歌单";
+    in-out property <string> playlist-dialog-error: ""; in-out property <bool> playlist-dialog-allow-delete: false;
+    in-out property <string> playlist-dialog-name: ""; in-out property <string> playlist-dialog-description: "";
+    in-out property <bool> confirm-open: false; in-out property <string> confirm-title: "";
+    in-out property <string> confirm-message: ""; in-out property <string> confirm-label: "确认";
+    in-out property <bool> song-actions-open: false; in-out property <string> song-actions-title: "";
+    in-out property <bool> song-actions-can-remove: false; in-out property <bool> add-dialog-open: false;
+    in-out property <string> add-dialog-playlist: ""; in-out property <string> add-dialog-error: "";
+    in-out property <bool> add-dialog-loading: false; in-out property <int> add-dialog-selected-count: 0;
     in-out property <[SelectableSong]> add-dialog-candidates: [];
-    in-out property <bool> search-dialog-open: false;
-    in-out property <string> search-dialog-query: "";
-    in-out property <[SearchResultItem]> search-dialog-results: [];
-    in-out property <bool> search-dialog-searching: false;
-    in-out property <bool> search-dialog-has-searched: false;
-    in-out property <string> search-dialog-error: "";
-    in-out property <int> search-dialog-selected-count: 0;
-    in-out property <bool> search-dialog-submitting: false;
-    in-out property <bool> cache-consent-open: false;
-    in-out property <bool> cache-dialog-open: false;
-    in-out property <bool> cache-enabled: false;
-    in-out property <string> cache-toggle-label: "启用缓存";
-    in-out property <string> cache-usage-text: "0 B / 5.00 GB";
-    in-out property <string> cache-count-text: "已缓存 0 首 · 失败 0 首";
-    in-out property <bool> cache-has-failed: false;
-    in-out property <bool> settings-open: false;
-    in-out property <bool> close-to-tray: true;
-    in-out property <bool> autostart: false;
+    in-out property <bool> search-dialog-open: false; in-out property <string> search-dialog-query: "";
+    in-out property <[SearchResultItem]> search-dialog-results: []; in-out property <bool> search-dialog-searching: false;
+    in-out property <bool> search-dialog-has-searched: false; in-out property <string> search-dialog-error: "";
+    in-out property <int> search-dialog-selected-count: 0; in-out property <bool> search-dialog-submitting: false;
+    in-out property <bool> cache-consent-open: false; in-out property <bool> cache-dialog-open: false;
+    in-out property <bool> cache-enabled: false; in-out property <string> cache-toggle-label: "启用缓存";
+    in-out property <string> cache-usage-text: "0 B / 5.00 GB"; in-out property <string> cache-count-text: "已缓存 0 首 · 失败 0 首";
+    in-out property <bool> cache-has-failed: false; in-out property <bool> settings-open: false;
+    in-out property <bool> close-to-tray: true; in-out property <bool> autostart: false;
     in-out property <string> hotkey-play-pause: "Ctrl+Alt+P";
     in-out property <string> hotkey-previous: "Ctrl+Alt+←";
     in-out property <string> hotkey-next: "Ctrl+Alt+→";
@@ -121,14 +97,16 @@ export component MainWindow inherits Window {
     callback seek(float);
     callback set-volume(float);
     callback cycle-mode();
-    callback select-queue-song(int);
-    callback load-more();
-    callback dismiss-notice();
-    callback song-more(int);
-    callback confirm-cancel();
-    callback confirm-accept();
-    callback song-actions-cancel();
-    callback song-actions-remove();
+    callback select-queue-song(int); callback queue-remove(int);
+    callback queue-move-up(int); callback queue-move-down(int);
+    callback queue-clear(); callback load-more();
+    callback dismiss-notice(); callback toggle-bulk-mode();
+    callback bulk-clear(); callback bulk-enqueue();
+    callback bulk-play-next(); callback bulk-remove-from-playlist();
+    callback reorder-songs(int, int); callback song-more(int);
+    callback confirm-cancel(); callback confirm-accept();
+    callback song-actions-cancel(); callback song-actions-remove();
+    callback song-actions-enqueue(); callback song-actions-play-next();
     callback song-actions-delete();
     callback add-songs-open();
     callback add-songs-close();
@@ -169,6 +147,8 @@ export component MainWindow inherits Window {
             has-more: root.has-more;
             notice-text: root.notice-text;
             notice-error: root.notice-error;
+            bulk-mode: root.bulk-mode;
+            bulk-selected-count: root.bulk-selected-count;
             cache-enabled: root.cache-enabled;
             current-title: root.current-title;
             current-artist: root.current-artist;
@@ -194,11 +174,21 @@ export component MainWindow inherits Window {
             search-add-open => { root.search-add-open(); }
             add-songs-open => { root.add-songs-open(); }
             dismiss-notice => { root.dismiss-notice(); }
+            toggle-bulk-mode => { root.toggle-bulk-mode(); }
+            bulk-clear => { root.bulk-clear(); }
+            bulk-enqueue => { root.bulk-enqueue(); }
+            bulk-play-next => { root.bulk-play-next(); }
+            bulk-remove-from-playlist => { root.bulk-remove-from-playlist(); }
+            reorder-songs(from, to) => { root.reorder-songs(from, to); }
             select-song(id) => { root.select-song(id); }
             toggle-favorite(id) => { root.toggle-favorite(id); }
             song-more(id) => { root.song-more(id); }
             load-more => { root.load-more(); }
             select-queue-song(id) => { root.select-queue-song(id); }
+            queue-remove(index) => { root.queue-remove(index); }
+            queue-move-up(index) => { root.queue-move-up(index); }
+            queue-move-down(index) => { root.queue-move-down(index); }
+            queue-clear => { root.queue-clear(); }
             toggle-current-favorite => { root.toggle-current-favorite(); }
             toggle-play => { root.toggle-play(); }
             play-prev => { root.play-prev(); }
@@ -247,6 +237,8 @@ export component MainWindow inherits Window {
             confirm-accept => { root.confirm-accept(); }
             song-actions-cancel => { root.song-actions-cancel(); }
             song-actions-remove => { root.song-actions-remove(); }
+            song-actions-enqueue => { root.song-actions-enqueue(); }
+            song-actions-play-next => { root.song-actions-play-next(); }
             song-actions-delete => { root.song-actions-delete(); }
             add-songs-close => { root.add-songs-close(); }
             add-songs-toggle(id) => { root.add-songs-toggle(id); }

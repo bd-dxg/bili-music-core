@@ -110,6 +110,10 @@ impl AppState {
         if !self.songs.iter().any(|song| song.id == song_id) {
             return None;
         }
+        if self.bulk_mode {
+            self.toggle_bulk_song(song_id);
+            return None;
+        }
         let now = Instant::now();
         let is_double = self
             .last_song_click

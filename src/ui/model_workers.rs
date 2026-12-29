@@ -3,8 +3,8 @@ use std::collections::HashSet;
 use bili_music_core::bilibili::VideoCard;
 
 use super::{
-    ActiveView, AddCandidate, AddSongsSummary, InitialData, PlaylistMeta, UiError, UiPlaylist,
-    ViewData,
+    ActiveView, AddCandidate, AddSongsSummary, InitialData, OrderView, PlaylistMeta, UiError,
+    UiPlaylist, ViewData,
 };
 
 #[derive(Clone, Debug)]
@@ -80,6 +80,23 @@ pub(crate) enum WorkerCommand {
         playlist_id: i64,
         song_id: i64,
     },
+    RemoveSongsFromPlaylist {
+        playlist_id: i64,
+        song_ids: Vec<i64>,
+    },
+    MovePlaylistSong {
+        playlist_id: i64,
+        from_index: usize,
+        to_index: usize,
+    },
+    MoveLibrarySong {
+        from_index: usize,
+        to_index: usize,
+    },
+    MoveFavoriteSong {
+        from_index: usize,
+        to_index: usize,
+    },
     LoadAddCandidates {
         token: u64,
         playlist_id: i64,
@@ -152,6 +169,19 @@ pub(crate) enum WorkerEvent {
         playlist_id: i64,
         song_id: i64,
         result: Result<bool, UiError>,
+    },
+    SongsRemoved {
+        playlist_id: i64,
+        song_ids: Vec<i64>,
+        result: Result<usize, UiError>,
+    },
+    PlaylistSongsMoved {
+        playlist_id: i64,
+        result: Result<(), UiError>,
+    },
+    ViewOrderMoved {
+        view: OrderView,
+        result: Result<(), UiError>,
     },
     AddCandidatesLoaded {
         token: u64,
