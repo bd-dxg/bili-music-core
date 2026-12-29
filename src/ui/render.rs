@@ -1,3 +1,4 @@
+use crate::platform::GlobalHotKey;
 use crate::ui::cache::format_bytes;
 use crate::ui::render_models;
 use crate::ui::render_text::{empty_state, page_header, player_fields, playlist_dialog_fields};
@@ -66,6 +67,17 @@ pub(crate) struct UiSnapshot {
     pub(crate) cache_has_failed: bool,
     pub(crate) light_theme: bool,
     pub(crate) search_results: Vec<SearchResultItem>,
+    pub(crate) settings_open: bool,
+    pub(crate) close_to_tray: bool,
+    pub(crate) autostart: bool,
+    pub(crate) hotkey_play_pause: String,
+    pub(crate) hotkey_previous: String,
+    pub(crate) hotkey_next: String,
+    pub(crate) hotkey_toggle_window: String,
+    pub(crate) hotkey_capturing: i32,
+    pub(crate) hotkey_capture_title: String,
+    pub(crate) hotkey_input: String,
+    pub(crate) settings_error: String,
 }
 
 pub(crate) fn snapshot(state: &AppState) -> UiSnapshot {
@@ -204,5 +216,16 @@ pub(crate) fn snapshot(state: &AppState) -> UiSnapshot {
         cache_has_failed: state.cache_failed_count > 0,
         light_theme: state.light_theme,
         search_results,
+        settings_open: state.settings_open,
+        close_to_tray: state.close_to_tray,
+        autostart: state.autostart,
+        hotkey_play_pause: state.hotkeys.label_for(GlobalHotKey::PlayPause),
+        hotkey_previous: state.hotkeys.label_for(GlobalHotKey::Previous),
+        hotkey_next: state.hotkeys.label_for(GlobalHotKey::Next),
+        hotkey_toggle_window: state.hotkeys.label_for(GlobalHotKey::ToggleWindow),
+        hotkey_capturing: state.hotkey_capturing,
+        hotkey_capture_title: state.hotkey_capture_title(),
+        hotkey_input: state.hotkey_input.clone(),
+        settings_error: state.settings_error.clone(),
     }
 }

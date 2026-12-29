@@ -72,6 +72,17 @@ impl UiSnapshot {
         ui.set_cache_usage_text(self.cache_usage_text.into());
         ui.set_cache_count_text(self.cache_count_text.into());
         ui.set_cache_has_failed(self.cache_has_failed);
+        ui.set_settings_open(self.settings_open);
+        ui.set_close_to_tray(self.close_to_tray);
+        ui.set_autostart(self.autostart);
+        ui.set_hotkey_play_pause(self.hotkey_play_pause.into());
+        ui.set_hotkey_previous(self.hotkey_previous.into());
+        ui.set_hotkey_next(self.hotkey_next.into());
+        ui.set_hotkey_toggle_window(self.hotkey_toggle_window.into());
+        ui.set_hotkey_capturing(self.hotkey_capturing);
+        ui.set_hotkey_capture_title(self.hotkey_capture_title.into());
+        ui.set_hotkey_input(self.hotkey_input.into());
+        ui.set_settings_error(self.settings_error.into());
     }
 }
 

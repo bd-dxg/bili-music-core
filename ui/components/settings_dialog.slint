@@ -1,0 +1,223 @@
+import { Theme } from "../theme.slint";
+import { FlatButton } from "controls.slint";
+import { HotkeyRow } from "hotkey_row.slint";
+import { HotkeyCapture } from "hotkey_capture.slint";
+
+export component SettingsDialog inherits Rectangle {
+    in property <bool> close-to-tray: true;
+    in property <bool> autostart: false;
+    in property <string> hotkey-play-pause;
+    in property <string> hotkey-previous;
+    in property <string> hotkey-next;
+    in property <string> hotkey-toggle-window;
+    in property <int> capturing: 0;
+    in property <string> capture-title: "";
+    in-out property <string> hotkey-input;
+    in property <string> error-text: "";
+
+    callback close();
+    callback set-close-to-tray(bool);
+    callback toggle-autostart();
+    callback begin-capture(int);
+    callback cancel-capture();
+    callback confirm-capture(string);
+    callback pick-key(string);
+    callback reset-hotkeys();
+
+    background: #99000000;
+
+    TouchArea {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        height: parent.height;
+    }
+
+    VerticalLayout {
+        width: parent.width;
+        height: parent.height;
+        alignment: center;
+
+        HorizontalLayout {
+            alignment: center;
+
+            Rectangle {
+                width: 480px;
+                height: 500px;
+                border-radius: Theme.radius-md;
+                background: Theme.bg-panel;
+                border-width: 1px;
+                border-color: Theme.border-strong;
+
+                VerticalLayout {
+                    width: parent.width;
+                    height: parent.height;
+                    padding: 20px;
+                    spacing: 10px;
+
+                    Text {
+                        text: "设置";
+                        color: Theme.text-primary;
+                        font-size: 17px;
+                        font-weight: 700;
+                    }
+                    Rectangle {
+                        height: 1px;
+                        background: Theme.border;
+                    }
+
+                    HorizontalLayout {
+                        spacing: 8px;
+                        cross-axis-alignment: center;
+                        Text {
+                            text: "关闭窗口时";
+                            horizontal-stretch: 1;
+                            color: Theme.text-primary;
+                            font-size: 12px;
+                            vertical-alignment: center;
+                        }
+                        FlatButton {
+                            label: "最小化到托盘";
+                            compact: true;
+                            min-width: 100px;
+                            active: root.close-to-tray;
+                            clicked => {
+                                root.set-close-to-tray(true);
+                            }
+                        }
+                        FlatButton {
+                            label: "直接退出";
+                            compact: true;
+                            min-width: 78px;
+                            active: !root.close-to-tray;
+                            clicked => {
+                                root.set-close-to-tray(false);
+                            }
+                        }
+                    }
+
+                    HorizontalLayout {
+                        spacing: 8px;
+                        cross-axis-alignment: center;
+                        Text {
+                            text: "开机启动";
+                            horizontal-stretch: 1;
+                            color: Theme.text-primary;
+                            font-size: 12px;
+                            vertical-alignment: center;
+                        }
+                        FlatButton {
+                            label: root.autostart ? "已开启（点击关闭）" : "已关闭（点击开启）";
+                            compact: true;
+                            min-width: 132px;
+                            active: root.autostart;
+                            clicked => {
+                                root.toggle-autostart();
+                            }
+                        }
+                    }
+
+                    Text {
+                        text: "音量与播放模式会自动保存，下次启动恢复上次播放位置（暂停状态）。";
+                        color: Theme.text-muted;
+                        font-size: 10px;
+                        wrap: word-wrap;
+                    }
+
+                    Rectangle {
+                        height: 1px;
+                        background: Theme.border;
+                    }
+                    Text {
+                        text: "全局快捷键（固定 Ctrl+Alt 修饰键）";
+                        color: Theme.text-secondary;
+                        font-size: 11px;
+                        font-weight: 600;
+                    }
+
+                    if (root.capturing == 0) : VerticalLayout {
+                        spacing: 10px;
+                        HotkeyRow {
+                            action-label: "播放 / 暂停";
+                            combo-label: root.hotkey-play-pause;
+                            action-index: 1;
+                            edit(index) => {
+                                root.begin-capture(index);
+                            }
+                        }
+                        HotkeyRow {
+                            action-label: "上一首";
+                            combo-label: root.hotkey-previous;
+                            action-index: 2;
+                            edit(index) => {
+                                root.begin-capture(index);
+                            }
+                        }
+                        HotkeyRow {
+                            action-label: "下一首";
+                            combo-label: root.hotkey-next;
+                            action-index: 3;
+                            edit(index) => {
+                                root.begin-capture(index);
+                            }
+                        }
+                        HotkeyRow {
+                            action-label: "显示 / 隐藏主窗口";
+                            combo-label: root.hotkey-toggle-window;
+                            action-index: 4;
+                            edit(index) => {
+                                root.begin-capture(index);
+                            }
+                        }
+                    }
+
+                    if (root.capturing > 0) : HotkeyCapture {
+                        capture-title: root.capture-title;
+                        hotkey-input <=> root.hotkey-input;
+                        cancel-capture => {
+                            root.cancel-capture();
+                        }
+                        confirm-capture(input) => {
+                            root.confirm-capture(input);
+                        }
+                        pick-key(token) => {
+                            root.pick-key(token);
+                        }
+                    }
+
+                    if (root.error-text != "") : Text {
+                        text: root.error-text;
+                        color: Theme.text-error;
+                        font-size: 11px;
+                        wrap: word-wrap;
+                        max-height: 34px;
+                    }
+
+                    Rectangle {
+                        vertical-stretch: 1;
+                    }
+
+                    HorizontalLayout {
+                        alignment: end;
+                        spacing: 8px;
+                        FlatButton {
+                            label: "恢复默认热键";
+                            min-width: 96px;
+                            clicked => {
+                                root.reset-hotkeys();
+                            }
+                        }
+                        FlatButton {
+                            label: "关闭";
+                            primary: true;
+                            min-width: 68px;
+                            clicked => {
+                                root.close();
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

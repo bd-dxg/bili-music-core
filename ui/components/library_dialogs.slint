@@ -1,0 +1,160 @@
+import { Theme } from "../theme.slint";
+import { SelectableSong, SearchResultItem } from "../types.slint";
+import { PlaylistDialog } from "playlist_dialog.slint";
+import { ConfirmDialog } from "confirm_dialog.slint";
+import { SongActionsDialog } from "song_actions_dialog.slint";
+import { AddSongsDialog } from "add_songs_dialog.slint";
+import { SearchAddDialog } from "search_add_dialog.slint";
+
+// 音乐库/歌单/搜索相关的模态弹窗层。
+export component LibraryDialogs inherits Rectangle {
+    in property <bool> playlist-dialog-open;
+    in property <string> playlist-dialog-title;
+    in property <string> playlist-dialog-hint;
+    in property <string> playlist-dialog-confirm-label;
+    in property <string> playlist-dialog-error;
+    in property <bool> playlist-dialog-allow-delete;
+    in-out property <string> playlist-dialog-name;
+    in-out property <string> playlist-dialog-description;
+    in property <bool> confirm-open;
+    in property <string> confirm-title;
+    in property <string> confirm-message;
+    in property <string> confirm-label;
+    in property <bool> song-actions-open;
+    in property <string> song-actions-title;
+    in property <bool> song-actions-can-remove;
+    in property <bool> add-dialog-open;
+    in property <string> add-dialog-playlist;
+    in property <string> add-dialog-error;
+    in property <bool> add-dialog-loading;
+    in property <int> add-dialog-selected-count;
+    in property <[SelectableSong]> add-dialog-candidates;
+    in property <bool> search-dialog-open;
+    in-out property <string> search-dialog-query;
+    in property <[SearchResultItem]> search-dialog-results;
+    in property <bool> search-dialog-searching;
+    in property <bool> search-dialog-has-searched;
+    in property <string> search-dialog-error;
+    in property <int> search-dialog-selected-count;
+    in property <bool> search-dialog-submitting;
+
+    callback playlist-dialog-cancel();
+    callback playlist-dialog-confirm(string, string);
+    callback playlist-dialog-delete();
+    callback confirm-cancel();
+    callback confirm-accept();
+    callback song-actions-cancel();
+    callback song-actions-remove();
+    callback song-actions-delete();
+    callback add-songs-close();
+    callback add-songs-toggle(int);
+    callback add-songs-confirm();
+    callback search-add-close();
+    callback search-add-submit(string);
+    callback search-add-toggle(string);
+    callback search-add-confirm();
+
+    if root.playlist-dialog-open : PlaylistDialog {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+        title: root.playlist-dialog-title;
+        hint: root.playlist-dialog-hint;
+        confirm-label: root.playlist-dialog-confirm-label;
+        error-text: root.playlist-dialog-error;
+        allow-delete: root.playlist-dialog-allow-delete;
+        name-text <=> root.playlist-dialog-name;
+        description-text <=> root.playlist-dialog-description;
+        cancel => {
+            root.playlist-dialog-cancel();
+        }
+        confirm(name, description) => {
+            root.playlist-dialog-confirm(name, description);
+        }
+        delete-requested => {
+            root.playlist-dialog-delete();
+        }
+    }
+
+    if root.confirm-open : ConfirmDialog {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+        title: root.confirm-title;
+        message: root.confirm-message;
+        confirm-label: root.confirm-label;
+        cancel => {
+            root.confirm-cancel();
+        }
+        confirm => {
+            root.confirm-accept();
+        }
+    }
+
+    if root.song-actions-open : SongActionsDialog {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+        song-title: root.song-actions-title;
+        can-remove-from-playlist: root.song-actions-can-remove;
+        cancel => {
+            root.song-actions-cancel();
+        }
+        remove-from-playlist => {
+            root.song-actions-remove();
+        }
+        delete-song => {
+            root.song-actions-delete();
+        }
+    }
+
+    if root.add-dialog-open : AddSongsDialog {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+        playlist-name: root.add-dialog-playlist;
+        candidates: root.add-dialog-candidates;
+        loading: root.add-dialog-loading;
+        error-text: root.add-dialog-error;
+        selected-count: root.add-dialog-selected-count;
+        cancel => {
+            root.add-songs-close();
+        }
+        toggle(id) => {
+            root.add-songs-toggle(id);
+        }
+        confirm => {
+            root.add-songs-confirm();
+        }
+    }
+
+    if root.search-dialog-open : SearchAddDialog {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+        query <=> root.search-dialog-query;
+        results: root.search-dialog-results;
+        searching: root.search-dialog-searching;
+        has-searched: root.search-dialog-has-searched;
+        error-text: root.search-dialog-error;
+        selected-count: root.search-dialog-selected-count;
+        submitting: root.search-dialog-submitting;
+        cancel => {
+            root.search-add-close();
+        }
+        submit(text) => {
+            root.search-add-submit(text);
+        }
+        toggle(key) => {
+            root.search-add-toggle(key);
+        }
+        confirm => {
+            root.search-add-confirm();
+        }
+    }
+}

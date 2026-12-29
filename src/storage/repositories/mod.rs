@@ -1,5 +1,7 @@
 pub mod favorites;
+pub mod history;
 pub mod playlists;
+pub mod settings;
 pub mod songs;
 
 use rusqlite::Row;
@@ -25,5 +27,6 @@ pub(crate) fn row_to_song(row: &Row<'_>) -> rusqlite::Result<Song> {
 }
 
 pub use favorites::FavoriteRepository;
+pub use history::PlaybackHistoryEntry;
 pub use playlists::PlaylistRepository;
 pub use songs::SongRepository;

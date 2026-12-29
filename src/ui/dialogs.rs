@@ -101,6 +101,7 @@ impl AppState {
             ConfirmAction::DeleteSong { id } => vec![WorkerCommand::DeleteSong { id }],
             ConfirmAction::DeletePlaylist { id } => vec![WorkerCommand::DeletePlaylist { id }],
             ConfirmAction::ClearCache => Vec::new(),
+            ConfirmAction::ClearHistory => vec![WorkerCommand::ClearHistory],
         }
     }
 

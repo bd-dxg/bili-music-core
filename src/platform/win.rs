@@ -11,7 +11,7 @@ use windows::Win32::System::WinRT::{RO_INIT_SINGLETHREADED, RoInitialize, RoUnin
 use windows::Win32::UI::WindowsAndMessaging::{MsgWaitForMultipleObjects, QS_ALLINPUT};
 
 use super::smtc;
-use super::types::{PlatformCommand, PlatformEvent, PlatformPlaybackState};
+use super::types::{HotKeyConfig, PlatformCommand, PlatformEvent, PlatformPlaybackState};
 use super::window::{self, EventHandler};
 
 /// 平台服务句柄：持有隐藏窗口线程的命令通道、唤醒事件与 SMTC 同步状态。
@@ -39,7 +39,10 @@ struct LastSent {
 }
 
 impl PlatformIntegration {
-    pub fn start(on_event: impl Fn(PlatformEvent) + Send + Sync + 'static) -> Result<Self, String> {
+    pub fn start(
+        initial_hotkeys: HotKeyConfig,
+        on_event: impl Fn(PlatformEvent) + Send + Sync + 'static,
+    ) -> Result<Self, String> {
         let (command_tx, command_rx) = mpsc::channel();
         let wake = unsafe { CreateEventW(None, false, false, windows::core::PCWSTR::null()) }
             .map_err(|err| format!("创建平台唤醒事件失败: {err}"))?;
@@ -49,7 +52,15 @@ impl PlatformIntegration {
         let (ready_tx, ready_rx) = mpsc::channel::<Result<(), String>>();
         let join = match thread::Builder::new()
             .name("bili-music-platform".to_string())
-            .spawn(move || run_thread(command_rx, wake_for_thread, on_event, ready_tx))
+            .spawn(move || {
+                run_thread(
+                    command_rx,
+                    wake_for_thread,
+                    on_event,
+                    ready_tx,
+                    initial_hotkeys,
+                )
+            })
         {
             Ok(join) => join,
             Err(err) => {
@@ -114,6 +125,10 @@ impl PlatformIntegration {
             state,
             cover,
         });
+    }
+
+    pub fn update_hotkeys(&self, config: HotKeyConfig) {
+        self.send(PlatformCommand::UpdateHotKeys { config });
     }
 
     pub fn update_progress(&self, position_secs: f64, duration_secs: f64) {
@@ -182,6 +197,7 @@ fn run_thread(
     wake: SendHandle,
     on_event: EventHandler,
     ready: Sender<Result<(), String>>,
+    initial_hotkeys: HotKeyConfig,
 ) {
     if let Err(err) = unsafe { RoInitialize(RO_INIT_SINGLETHREADED) } {
         let _ = ready.send(Err(format!("初始化 COM 失败: {err}")));
@@ -190,7 +206,7 @@ fn run_thread(
     super::aumid::ensure_start_menu_shortcut();
     let init = || -> Result<(HWND, Option<SystemMediaTransportControls>, Vec<i32>), String> {
         let hwnd = window::create_window(Arc::clone(&on_event))?;
-        let hotkeys = window::register_hotkeys(hwnd);
+        let hotkeys = window::register_hotkeys(hwnd, &initial_hotkeys);
         let smtc = match smtc::init(hwnd, Arc::clone(&on_event)) {
             Ok(controls) => Some(controls),
             Err(err) => {
@@ -198,9 +214,9 @@ fn run_thread(
                 None
             }
         };
-        Ok((hwnd, smtc, hotkeys))
+        Ok((hwnd, smtc, hotkeys.registered))
     };
-    let (hwnd, controls, registered_hotkeys) = match init() {
+    let (hwnd, controls, mut registered_hotkeys) = match init() {
         Ok(value) => {
             let _ = ready.send(Ok(()));
             value
@@ -221,6 +237,9 @@ fn run_thread(
                 Ok(PlatformCommand::Shutdown) => {
                     shutdown = true;
                     break;
+                }
+                Ok(PlatformCommand::UpdateHotKeys { config }) => {
+                    window::apply_hotkeys(hwnd, &mut registered_hotkeys, &config, &on_event);
                 }
                 Ok(command) => smtc::apply(controls.as_ref(), &command),
                 Err(TryRecvError::Empty) => break,

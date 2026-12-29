@@ -24,6 +24,7 @@ impl UiController {
 
     pub fn bind(self: &Rc<Self>, ui: &MainWindow) {
         self.bind_dialogs(ui);
+        self.bind_settings(ui);
         {
             let ctrl = Rc::clone(self);
             ui.on_navigate_library(move || {
@@ -41,6 +42,25 @@ impl UiController {
                     ctrl.search_timer.stop();
                     let commands = ctrl.with_state(|state| state.navigate_favorites());
                     ctrl.apply_commands(&ui, commands);
+                }
+            });
+        }
+        {
+            let ctrl = Rc::clone(self);
+            ui.on_navigate_history(move || {
+                if let Some(ui) = ctrl.ui.upgrade() {
+                    ctrl.search_timer.stop();
+                    let commands = ctrl.with_state(|state| state.navigate_history());
+                    ctrl.apply_commands(&ui, commands);
+                }
+            });
+        }
+        {
+            let ctrl = Rc::clone(self);
+            ui.on_clear_history_request(move || {
+                if let Some(ui) = ctrl.ui.upgrade() {
+                    ctrl.with_state(|state| state.request_clear_history());
+                    ctrl.sync(&ui);
                 }
             });
         }
@@ -179,6 +199,7 @@ impl UiController {
         {
             let ctrl = Rc::clone(self);
             ui.on_quit_app(move || {
+                ctrl.persist_session_before_quit();
                 if let Some(ui) = ctrl.ui.upgrade() {
                     ui.hide().ok();
                 }

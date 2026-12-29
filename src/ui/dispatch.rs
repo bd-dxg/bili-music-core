@@ -32,6 +32,9 @@ pub(super) fn dispatch_from_worker(
         for command in follow_ups {
             let _ = sender.send(command);
         }
+        for command in lock_state(&state).take_pending_worker() {
+            let _ = sender.send(command);
+        }
         let cache_commands = lock_state(&state).take_pending_cache();
         if let Some(cache_sender) = &cache_sender {
             for command in cache_commands {
@@ -111,6 +114,7 @@ pub(super) fn dispatch_playback_event(
     ui: Weak<MainWindow>,
     platform: PlatformSlot,
     cover_sender: Option<Sender<CoverCommand>>,
+    library_sender: Sender<WorkerCommand>,
 ) {
     let progress_only = matches!(event, PlaybackEvent::Progress { .. });
     if let Err(err) = slint::invoke_from_event_loop(move || {
@@ -124,9 +128,13 @@ pub(super) fn dispatch_playback_event(
             } => Some((*position_secs, *duration_secs)),
             _ => None,
         };
-        {
+        let worker_commands = {
             let mut state = lock_state(&state);
             state.handle_playback_event(event);
+            state.take_pending_worker()
+        };
+        for command in worker_commands {
+            let _ = library_sender.send(command);
         }
         sync_platform(&platform, &state, progress);
         if progress_only {

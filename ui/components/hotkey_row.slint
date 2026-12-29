@@ -1,0 +1,37 @@
+import { Theme } from "../theme.slint";
+import { FlatButton } from "controls.slint";
+
+export component HotkeyRow inherits HorizontalLayout {
+    in property <string> action-label;
+    in property <string> combo-label;
+    in property <int> action-index;
+    callback edit(int);
+
+    height: 32px;
+    spacing: 8px;
+    cross-axis-alignment: center;
+
+    Text {
+        text: root.action-label;
+        horizontal-stretch: 1;
+        color: Theme.text-primary;
+        font-size: 12px;
+        vertical-alignment: center;
+    }
+    Text {
+        text: root.combo-label;
+        min-width: 96px;
+        color: Theme.accent-text;
+        font-size: 12px;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    FlatButton {
+        label: "修改";
+        compact: true;
+        min-width: 56px;
+        clicked => {
+            root.edit(root.action-index);
+        }
+    }
+}

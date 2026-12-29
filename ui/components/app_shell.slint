@@ -1,0 +1,266 @@
+import { Theme } from "../theme.slint";
+import { SongItem, PlaylistItem, QueueItem } from "../types.slint";
+import { Sidebar } from "sidebar.slint";
+import { HeaderBar } from "header_bar.slint";
+import { SongList } from "song_list.slint";
+import { BottomPlayer } from "bottom_player.slint";
+import { QueuePanel } from "queue_panel.slint";
+import { FlatButton } from "controls.slint";
+
+export component AppShell inherits Rectangle {
+    in property <string> page-title;
+    in property <string> page-subtitle;
+    in property <string> active-nav;
+    in property <int> active-playlist-id;
+    in property <bool> loading;
+    in-out property <string> search-text;
+    in property <[SongItem]> songs;
+    in property <[PlaylistItem]> playlists;
+    in property <[QueueItem]> queue-items;
+    in property <int> queue-count;
+    in property <string> empty-title;
+    in property <string> empty-hint;
+    in property <bool> loading-more;
+    in property <bool> has-more;
+    in property <string> notice-text;
+    in property <bool> notice-error;
+    in property <bool> cache-enabled;
+    in property <string> current-title;
+    in property <string> current-artist;
+    in property <string> current-duration;
+    in property <string> current-time;
+    in property <int> current-accent;
+    in property <image> current-cover;
+    in property <bool> current-favorite;
+    in property <bool> playing;
+    in property <float> progress-ratio;
+    in property <float> volume-ratio;
+    in property <string> volume-text;
+    in property <string> mode-label;
+    property <bool> queue-open: false;
+
+    callback navigate-library();
+    callback navigate-favorites();
+    callback navigate-history();
+    callback clear-history-request();
+    callback open-settings();
+    callback select-playlist(int);
+    callback playlist-more(int);
+    callback open-create-playlist();
+    callback search-changed(string);
+    callback search-add-open();
+    callback add-songs-open();
+    callback dismiss-notice();
+    callback select-song(int);
+    callback toggle-favorite(int);
+    callback song-more(int);
+    callback load-more();
+    callback select-queue-song(int);
+    callback toggle-current-favorite();
+    callback toggle-play();
+    callback play-prev();
+    callback play-next();
+    callback seek(float);
+    callback set-volume(float);
+    callback cycle-mode();
+    callback open-cache-manager();
+
+    background: Theme.bg-app;
+
+    VerticalLayout {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        height: parent.height;
+
+        HorizontalLayout {
+            vertical-stretch: 1;
+
+            Sidebar {
+                vertical-stretch: 1;
+                playlists: root.playlists;
+                active-page: root.active-nav;
+                active-playlist-id: root.active-playlist-id;
+                cache-enabled: root.cache-enabled;
+                navigate-library => {
+                    root.navigate-library();
+                }
+                navigate-favorites => {
+                    root.navigate-favorites();
+                }
+                navigate-history => {
+                    root.navigate-history();
+                }
+                select-playlist(id) => {
+                    root.select-playlist(id);
+                }
+                playlist-more(id) => {
+                    root.playlist-more(id);
+                }
+                create-playlist-requested => {
+                    root.open-create-playlist();
+                }
+                open-cache-manager => {
+                    root.open-cache-manager();
+                }
+                open-settings => {
+                    root.open-settings();
+                }
+            }
+
+            Rectangle {
+                horizontal-stretch: 1;
+                background: Theme.bg-content;
+
+                VerticalLayout {
+                    x: 0;
+                    y: 0;
+                    width: parent.width;
+                    height: parent.height;
+                    padding-top: 20px;
+                    padding-bottom: 12px;
+                    padding-left: 24px;
+                    padding-right: 24px;
+                    spacing: 10px;
+
+                    HeaderBar {
+                        page-title: root.page-title;
+                        page-subtitle: root.page-subtitle;
+                        active-nav: root.active-nav;
+                        active-playlist-id: root.active-playlist-id;
+                        loading: root.loading;
+                        search-text <=> root.search-text;
+                        clear-history-request => {
+                            root.clear-history-request();
+                        }
+                        search-changed(value) => {
+                            root.search-changed(value);
+                        }
+                        search-add-open => {
+                            root.search-add-open();
+                        }
+                        add-songs-open => {
+                            root.add-songs-open();
+                        }
+                        open-create-playlist => {
+                            root.open-create-playlist();
+                        }
+                    }
+
+                    if (root.notice-text != "") : Rectangle {
+                        height: 36px;
+                        border-radius: Theme.radius-sm;
+                        background: root.notice-error ? Theme.bg-error : Theme.bg-panel;
+                        border-width: 1px;
+                        border-color: root.notice-error ? Theme.danger : Theme.accent;
+
+                        HorizontalLayout {
+                            width: parent.width;
+                            height: parent.height;
+                            padding-left: 12px;
+                            padding-right: 6px;
+                            spacing: 8px;
+                            cross-axis-alignment: center;
+                            Text {
+                                text: root.notice-text;
+                                horizontal-stretch: 1;
+                                color: root.notice-error ? Theme.text-error : Theme.text-primary;
+                                font-size: 12px;
+                                overflow: elide;
+                                vertical-alignment: center;
+                            }
+                            FlatButton {
+                                label: "知道了";
+                                compact: true;
+                                min-width: 56px;
+                                clicked => {
+                                    root.dismiss-notice();
+                                }
+                            }
+                        }
+                    }
+
+                    SongList {
+                        vertical-stretch: 1;
+                        songs: root.songs;
+                        empty-title: root.empty-title;
+                        empty-hint: root.empty-hint;
+                        has-more: root.has-more;
+                        loading-more: root.loading-more;
+                        select-song(id) => {
+                            root.select-song(id);
+                        }
+                        toggle-favorite(id) => {
+                            root.toggle-favorite(id);
+                        }
+                        song-more(id) => {
+                            root.song-more(id);
+                        }
+                        load-more => {
+                            root.load-more();
+                        }
+                    }
+                }
+
+                if root.queue-open : Rectangle {
+                    x: parent.width - 292px;
+                    y: 0;
+                    width: 292px;
+                    height: parent.height;
+                    QueuePanel {
+                        width: parent.width;
+                        height: parent.height;
+                        items: root.queue-items;
+                        queue-count: root.queue-count;
+                        close => {
+                            root.queue-open = false;
+                        }
+                        select-song(id) => {
+                            root.select-queue-song(id);
+                        }
+                    }
+                }
+            }
+        }
+
+        BottomPlayer {
+            current-title: root.current-title;
+            current-artist: root.current-artist;
+            current-duration: root.current-duration;
+            current-time: root.current-time;
+            current-accent: root.current-accent;
+            current-cover: root.current-cover;
+            current-favorite: root.current-favorite;
+            playing: root.playing;
+            progress-ratio: root.progress-ratio;
+            volume-ratio: root.volume-ratio;
+            volume-text: root.volume-text;
+            mode-label: root.mode-label;
+            queue-open: root.queue-open;
+            toggle-current-favorite => {
+                root.toggle-current-favorite();
+            }
+            toggle-play => {
+                root.toggle-play();
+            }
+            play-prev => {
+                root.play-prev();
+            }
+            play-next => {
+                root.play-next();
+            }
+            seek(value) => {
+                root.seek(value);
+            }
+            set-volume(value) => {
+                root.set-volume(value);
+            }
+            cycle-mode => {
+                root.cycle-mode();
+            }
+            toggle-queue => {
+                root.queue-open = !root.queue-open;
+            }
+        }
+    }
+}

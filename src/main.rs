@@ -9,6 +9,8 @@ mod ui;
 slint::include_modules!();
 
 use std::rc::Rc;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
 use slint::{CloseRequestResponse, ComponentHandle};
@@ -18,12 +20,20 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     platform::init_app_identity();
     let ui = MainWindow::new()?;
     ui.set_app_icon(app_icon::window_icon());
-    let controller = UiController::new(ui.as_weak());
+    let exit_on_close = Arc::new(AtomicBool::new(false));
+    let controller = UiController::new(ui.as_weak(), Arc::clone(&exit_on_close));
     controller.bind(&ui);
     controller.sync(&ui);
 
-    ui.window()
-        .on_close_requested(|| CloseRequestResponse::HideWindow);
+    let close_controller = Rc::clone(&controller);
+    let close_exit_flag = Arc::clone(&exit_on_close);
+    ui.window().on_close_requested(move || {
+        if close_exit_flag.load(Ordering::Relaxed) {
+            close_controller.persist_session_before_quit();
+            slint::quit_event_loop().ok();
+        }
+        CloseRequestResponse::HideWindow
+    });
 
     ui.show()?;
     let _tray = tray::Tray::new(&ui)?;

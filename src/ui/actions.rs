@@ -1,4 +1,4 @@
-use crate::ui::model::{ActiveView, WorkerCommand};
+use crate::ui::model::{ActiveView, ConfirmDialogState, WorkerCommand};
 use crate::ui::state::AppState;
 
 impl AppState {
@@ -8,6 +8,22 @@ impl AppState {
 
     pub(crate) fn navigate_favorites(&mut self) -> Vec<WorkerCommand> {
         self.switch_view(ActiveView::Favorites)
+    }
+
+    pub(crate) fn navigate_history(&mut self) -> Vec<WorkerCommand> {
+        self.switch_view(ActiveView::History)
+    }
+
+    pub(crate) fn request_clear_history(&mut self) {
+        if self.blocked_by_fatal() {
+            return;
+        }
+        self.confirm_dialog = Some(ConfirmDialogState {
+            action: crate::ui::model::ConfirmAction::ClearHistory,
+            title: "清空播放历史".to_string(),
+            message: "确定要清空全部播放历史吗？清空后无法恢复。".to_string(),
+            confirm_label: "清空历史".to_string(),
+        });
     }
 
     pub(crate) fn select_playlist(&mut self, playlist_id: i64) -> Vec<WorkerCommand> {

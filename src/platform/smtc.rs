@@ -78,7 +78,7 @@ pub(super) fn apply(controls: Option<&SystemMediaTransportControls>, command: &P
             position_secs,
             duration_secs,
         } => update_timeline(controls, *position_secs, *duration_secs),
-        PlatformCommand::Shutdown => Ok(()),
+        PlatformCommand::UpdateHotKeys { .. } | PlatformCommand::Shutdown => Ok(())
     };
     if let Err(err) = result {
         eprintln!("[bili-music] 更新系统媒体控制失败: {err}");

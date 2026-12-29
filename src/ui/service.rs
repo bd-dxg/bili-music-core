@@ -1,7 +1,9 @@
-use bili_music_core::music::{MusicError, MusicService};
+use bili_music_core::music::preferences::parse_play_mode;
+use bili_music_core::music::{AppPreferences, MusicError, MusicService, PlaybackSession};
 
 use crate::ui::error::music_error;
 use crate::ui::model::{ActiveView, InitialData, WorkerCommand, WorkerEvent};
+use crate::ui::service_history::load_restore_session;
 use crate::ui::service_query::{
     add_library_songs, check_library_songs, load_add_candidates, load_playlists, load_view,
     playlist_meta,
@@ -17,7 +19,59 @@ pub(crate) fn initial_event(service: &MusicService) -> WorkerEvent {
 fn bootstrap(service: &MusicService) -> Result<InitialData, MusicError> {
     let view = load_view(service, ActiveView::Library, "", 0)?;
     let playlists = load_playlists(service)?;
-    Ok(InitialData { view, playlists })
+    let preferences = service.preferences().load().unwrap_or_default();
+    let restore = load_restore_session(service).unwrap_or(None);
+    Ok(InitialData {
+        view,
+        playlists,
+        preferences,
+        restore,
+    })
+}
+
+/// 启动时同步读取偏好供平台热键与播放器初始音量/模式使用（失败时回落默认值）。
+pub(crate) fn load_startup_preferences() -> AppPreferences {
+    MusicService::open_default()
+        .ok()
+        .and_then(|service| service.preferences().load().ok())
+        .unwrap_or_default()
+}
+
+fn save_preferences(
+    service: &MusicService,
+    volume: Option<f32>,
+    play_mode: Option<String>,
+    close_to_tray: Option<bool>,
+    autostart: Option<bool>,
+    hotkeys_json: Option<String>,
+) -> Result<(), crate::ui::model::UiError> {
+    let prefs = service.preferences();
+    if let Some(enabled) = autostart {
+        crate::platform::set_autostart(enabled)
+            .map_err(|message| crate::ui::model::UiError { message })?;
+        prefs
+            .set_autostart(enabled)
+            .map_err(|err| music_error(err, "保存设置"))?;
+    }
+    let result = (|| -> Result<(), MusicError> {
+        if let Some(volume) = volume {
+            prefs.set_volume(volume)?;
+        }
+        if let Some(mode) = play_mode {
+            let parsed = parse_play_mode(&mode).ok_or_else(|| {
+                MusicError::InvalidInput(format!("未知播放模式: {mode}"))
+            })?;
+            prefs.set_play_mode(parsed)?;
+        }
+        if let Some(close_to_tray) = close_to_tray {
+            prefs.set_close_to_tray(close_to_tray)?;
+        }
+        if let Some(hotkeys_json) = hotkeys_json {
+            prefs.set_hotkeys_json(&hotkeys_json)?;
+        }
+        Ok(())
+    })();
+    result.map_err(|err| music_error(err, "保存设置"))
 }
 
 pub(crate) fn execute(service: &MusicService, command: WorkerCommand) -> WorkerEvent {
@@ -148,6 +202,52 @@ pub(crate) fn execute(service: &MusicService, command: WorkerCommand) -> WorkerE
         WorkerCommand::AddLibrarySongs { token, songs } => {
             let result = add_library_songs(service, songs);
             WorkerEvent::LibrarySongsAdded { token, result }
+        }
+        WorkerCommand::SavePreferences {
+            volume,
+            play_mode,
+            close_to_tray,
+            autostart,
+            hotkeys_json,
+        } => WorkerEvent::PreferencesSaved {
+            result: save_preferences(
+                service,
+                volume,
+                play_mode,
+                close_to_tray,
+                autostart,
+                hotkeys_json,
+            ),
+        },
+        WorkerCommand::SavePlaybackSession {
+            queue_song_ids,
+            current_index,
+            position_secs,
+        } => {
+            let result = service
+                .preferences()
+                .save_session(&PlaybackSession {
+                    queue_song_ids,
+                    current_index,
+                    position_secs,
+                })
+                .map_err(|err| music_error(err, "保存播放进度"));
+            WorkerEvent::PlaybackSessionSaved { result }
+        }
+        WorkerCommand::RecordPlayed { song_id } => {
+            let result = service
+                .history()
+                .record(song_id, 0.0)
+                .map_err(|err| music_error(err, "记录播放历史"));
+            WorkerEvent::HistoryRecorded { result }
+        }
+        WorkerCommand::ClearHistory => {
+            let result = service
+                .history()
+                .clear()
+                .map(|_| ())
+                .map_err(|err| music_error(err, "清空播放历史"));
+            WorkerEvent::HistoryCleared { result }
         }
         WorkerCommand::Shutdown => WorkerEvent::Fatal(crate::ui::model::UiError {
             message: "后台服务已停止".to_string(),

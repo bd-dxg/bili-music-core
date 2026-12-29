@@ -33,6 +33,15 @@ pub(crate) fn page_header(state: &AppState) -> (String, String, String) {
             },
             "favorites".to_string(),
         ),
+        ActiveView::History => (
+            "最近播放".to_string(),
+            if loading {
+                "正在加载播放历史…".to_string()
+            } else {
+                format!("{} 首历史记录", state.total_songs)
+            },
+            "history".to_string(),
+        ),
         ActiveView::Playlist(id) => {
             let playlist = state.playlists.iter().find(|p| p.id == id);
             let title = playlist
@@ -77,6 +86,10 @@ pub(crate) fn empty_state(state: &AppState) -> (String, String) {
         ActiveView::Favorites => (
             "还没有收藏歌曲".to_string(),
             "在歌曲行点击红心即可收藏".to_string(),
+        ),
+        ActiveView::History => (
+            "还没有播放历史".to_string(),
+            "播放歌曲后会自动记录在这里".to_string(),
         ),
         ActiveView::Playlist(_) => (
             "这个歌单还没有歌曲".to_string(),

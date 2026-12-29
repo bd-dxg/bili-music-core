@@ -2,9 +2,11 @@ use std::fmt;
 use std::sync::Arc;
 
 use crate::music::favorite::FavoriteService;
+use crate::music::history::PlaybackHistoryService;
 use crate::music::library::LibraryService;
 use crate::music::models::PageRequest;
 use crate::music::playlist::PlaylistService;
+use crate::music::preferences::PreferencesService;
 use crate::storage::database::default_database_path;
 use crate::storage::{Database, StorageError};
 
@@ -110,6 +112,14 @@ impl MusicService {
 
     pub fn playlists(&self) -> PlaylistService {
         PlaylistService::new(Arc::clone(&self.db))
+    }
+
+    pub fn history(&self) -> PlaybackHistoryService {
+        PlaybackHistoryService::new(Arc::clone(&self.db))
+    }
+
+    pub fn preferences(&self) -> PreferencesService {
+        PreferencesService::new(Arc::clone(&self.db))
     }
 }
 

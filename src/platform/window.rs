@@ -5,7 +5,7 @@ use windows::Win32::Foundation::{HINSTANCE, HWND, LPARAM, LRESULT, WPARAM};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::UI::Input::KeyboardAndMouse::{
     HOT_KEY_MODIFIERS, MOD_ALT, MOD_CONTROL, MOD_NOREPEAT, RegisterHotKey, UnregisterHotKey,
-    VIRTUAL_KEY, VK_H, VK_LEFT, VK_P, VK_RIGHT,
+    VIRTUAL_KEY,
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     CreateWindowExW, DefWindowProcW, DispatchMessageW, MSG, PM_REMOVE, PeekMessageW,
@@ -14,7 +14,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 };
 use windows::core::w;
 
-use super::types::{GlobalHotKey, PlatformEvent};
+use super::types::{GlobalHotKey, HotKeyConfig, PlatformEvent};
 
 pub(super) type EventHandler = Arc<dyn Fn(PlatformEvent) + Send + Sync>;
 
@@ -29,13 +29,19 @@ const HOTKEY_TOGGLE_WINDOW: i32 = 4;
 const HOTKEY_MODIFIERS: HOT_KEY_MODIFIERS =
     HOT_KEY_MODIFIERS(MOD_CONTROL.0 | MOD_ALT.0 | MOD_NOREPEAT.0);
 
-/// 默认全局热键表：Ctrl+Alt+P/←/→ 控制播放，Ctrl+Alt+H 切换主窗口显隐。
-const HOTKEY_BINDINGS: [(i32, GlobalHotKey, VIRTUAL_KEY); 4] = [
-    (HOTKEY_PLAY_PAUSE, GlobalHotKey::PlayPause, VK_P),
-    (HOTKEY_PREVIOUS, GlobalHotKey::Previous, VK_LEFT),
-    (HOTKEY_NEXT, GlobalHotKey::Next, VK_RIGHT),
-    (HOTKEY_TOGGLE_WINDOW, GlobalHotKey::ToggleWindow, VK_H),
-];
+pub(super) struct HotKeyRegistration {
+    pub(super) registered: Vec<i32>,
+    pub(super) failed: Vec<GlobalHotKey>,
+}
+
+fn hotkey_id(action: GlobalHotKey) -> i32 {
+    match action {
+        GlobalHotKey::PlayPause => HOTKEY_PLAY_PAUSE,
+        GlobalHotKey::Previous => HOTKEY_PREVIOUS,
+        GlobalHotKey::Next => HOTKEY_NEXT,
+        GlobalHotKey::ToggleWindow => HOTKEY_TOGGLE_WINDOW,
+    }
+}
 
 thread_local! {
     static EVENT_HANDLER: RefCell<Option<EventHandler>> = RefCell::new(None);
@@ -95,16 +101,39 @@ pub(super) fn clear_handler() {
     });
 }
 
-/// 注册默认全局热键；单个热键被占用时仅记录日志并继续注册其余热键，返回实际注册成功的 id。
-pub(super) fn register_hotkeys(hwnd: HWND) -> Vec<i32> {
-    let mut registered = Vec::new();
-    for (id, hotkey, vk) in HOTKEY_BINDINGS {
+/// 按配置注册全局热键（Ctrl+Alt+按键）；单个热键被占用时仅记录日志并继续注册其余热键。
+pub(super) fn register_hotkeys(hwnd: HWND, config: &HotKeyConfig) -> HotKeyRegistration {
+    let mut result = HotKeyRegistration {
+        registered: Vec::new(),
+        failed: Vec::new(),
+    };
+    for action in HotKeyConfig::actions() {
+        let id = hotkey_id(action);
+        let vk = VIRTUAL_KEY(config.vk_for(action) as u16);
         match unsafe { RegisterHotKey(Some(hwnd), id, HOTKEY_MODIFIERS, u32::from(vk.0)) } {
-            Ok(()) => registered.push(id),
-            Err(err) => eprintln!("[bili-music] 注册全局热键失败（{hotkey:?}），已跳过: {err}"),
+            Ok(()) => result.registered.push(id),
+            Err(err) => {
+                eprintln!("[bili-music] 注册全局热键失败（{action:?}），已跳过: {err}");
+                result.failed.push(action);
+            }
         }
     }
-    registered
+    result
+}
+
+/// 运行时更换热键配置：先注销旧的，再按新配置注册，并通过事件回传失败项。
+pub(super) fn apply_hotkeys(
+    hwnd: HWND,
+    registered: &mut Vec<i32>,
+    config: &HotKeyConfig,
+    on_event: &EventHandler,
+) {
+    unregister_hotkeys(hwnd, registered);
+    let result = register_hotkeys(hwnd, config);
+    *registered = result.registered;
+    on_event(PlatformEvent::HotKeysUpdated {
+        failed: result.failed,
+    });
 }
 
 /// 退出销毁窗口前注销已注册的全局热键。
@@ -117,10 +146,10 @@ pub(super) fn unregister_hotkeys(hwnd: HWND, registered: &[i32]) {
 }
 
 fn hotkey_event(id: i32) -> Option<PlatformEvent> {
-    HOTKEY_BINDINGS
-        .iter()
-        .find(|(hotkey_id, _, _)| *hotkey_id == id)
-        .map(|(_, hotkey, _)| PlatformEvent::GlobalHotKey(*hotkey))
+    HotKeyConfig::actions()
+        .into_iter()
+        .find(|action| hotkey_id(*action) == id)
+        .map(PlatformEvent::GlobalHotKey)
 }
 
 fn dispatch(event: PlatformEvent) {
@@ -197,26 +226,30 @@ mod tests {
             HOTKEY_MODIFIERS.0,
             MOD_CONTROL.0 | MOD_ALT.0 | MOD_NOREPEAT.0
         );
-        let vk_for = |hotkey: GlobalHotKey| {
-            HOTKEY_BINDINGS
-                .iter()
-                .find(|(_, bound, _)| *bound == hotkey)
-                .map(|(_, _, vk)| *vk)
-        };
-        assert_eq!(vk_for(GlobalHotKey::PlayPause), Some(VK_P));
-        assert_eq!(vk_for(GlobalHotKey::Previous), Some(VK_LEFT));
-        assert_eq!(vk_for(GlobalHotKey::Next), Some(VK_RIGHT));
-        assert_eq!(vk_for(GlobalHotKey::ToggleWindow), Some(VK_H));
+        let config = HotKeyConfig::default();
+        assert_eq!(config.vk_for(GlobalHotKey::PlayPause), b'P' as u32);
+        assert_eq!(config.vk_for(GlobalHotKey::Previous), 0x25);
+        assert_eq!(config.vk_for(GlobalHotKey::Next), 0x27);
+        assert_eq!(config.vk_for(GlobalHotKey::ToggleWindow), b'H' as u32);
+        assert_eq!(config.label_for(GlobalHotKey::Previous), "Ctrl+Alt+←");
     }
 
     #[test]
-    fn hotkey_bindings_are_unique() {
-        for (index, (id, _, vk)) in HOTKEY_BINDINGS.iter().enumerate() {
-            for (other_id, _, other_vk) in HOTKEY_BINDINGS.iter().skip(index + 1) {
-                assert_ne!(id, other_id, "热键 id 不能重复");
-                assert_ne!(vk, other_vk, "热键按键不能重复");
+    fn hotkey_ids_and_keys_are_unique() {
+        let mut ids = Vec::new();
+        for (index, action) in HotKeyConfig::actions().iter().enumerate() {
+            let id = hotkey_id(*action);
+            assert!(!ids.contains(&id), "热键 id 不能重复");
+            ids.push(id);
+            for other in HotKeyConfig::actions().iter().skip(index + 1) {
+                assert_ne!(
+                    HotKeyConfig::default().vk_for(*action),
+                    HotKeyConfig::default().vk_for(*other),
+                    "默认热键按键不能重复"
+                );
             }
         }
+        assert!(HotKeyConfig::default().is_valid());
         assert_ne!(HOTKEY_MODIFIERS.0 & MOD_ALT.0, 0);
         assert_ne!(HOTKEY_MODIFIERS.0 & MOD_CONTROL.0, 0);
         assert_ne!(HOTKEY_MODIFIERS.0 & MOD_NOREPEAT.0, 0);

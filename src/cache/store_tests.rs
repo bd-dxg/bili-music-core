@@ -7,7 +7,7 @@ use super::tests::{TempCacheDir, key};
 #[test]
 fn migration_v2_creates_cache_and_settings_tables() {
     let db = Database::open_in_memory().unwrap();
-    assert_eq!(db.schema_version(), 2);
+    assert_eq!(db.schema_version(), crate::storage::migrations::latest_version());
     for table in ["audio_cache", "settings"] {
         let exists: i64 = db
             .with_conn(|conn| -> Result<i64, StorageError> {

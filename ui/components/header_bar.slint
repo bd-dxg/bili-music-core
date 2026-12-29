@@ -1,0 +1,87 @@
+import { Theme } from "../theme.slint";
+import { SearchBox } from "search_box.slint";
+import { FlatButton } from "controls.slint";
+
+export component HeaderBar inherits HorizontalLayout {
+    in property <string> page-title;
+    in property <string> page-subtitle;
+    in property <string> active-nav;
+    in property <int> active-playlist-id;
+    in property <bool> loading;
+    in-out property <string> search-text;
+    callback clear-history-request();
+    callback search-changed(string);
+    callback search-add-open();
+    callback add-songs-open();
+    callback open-create-playlist();
+
+    spacing: 10px;
+    cross-axis-alignment: center;
+
+    VerticalLayout {
+        horizontal-stretch: 1;
+        spacing: 2px;
+        Text {
+            text: root.page-title;
+            color: Theme.text-primary;
+            font-size: 23px;
+            font-weight: 700;
+            overflow: elide;
+        }
+        Text {
+            text: root.page-subtitle;
+            color: Theme.text-secondary;
+            font-size: 11px;
+            overflow: elide;
+        }
+    }
+
+    if (root.loading) : Text {
+        text: "加载中…";
+        color: Theme.text-muted;
+        font-size: 10px;
+        vertical-alignment: center;
+    }
+
+    if (root.active-nav == "history") : FlatButton {
+        label: "清空历史";
+        min-width: 84px;
+        clicked => {
+            root.clear-history-request();
+        }
+    }
+
+    SearchBox {
+        width: 180px;
+        text <=> root.search-text;
+        edited(value) => {
+            root.search-changed(value);
+        }
+    }
+
+    FlatButton {
+        label: "＋ 搜索添加";
+        min-width: 92px;
+        clicked => {
+            root.search-add-open();
+        }
+    }
+
+    if (root.active-playlist-id >= 0) : FlatButton {
+        label: "＋ 添加歌曲";
+        primary: true;
+        min-width: 92px;
+        clicked => {
+            root.add-songs-open();
+        }
+    }
+
+    FlatButton {
+        label: "＋ 新建歌单";
+        primary: root.active-playlist-id < 0;
+        min-width: 100px;
+        clicked => {
+            root.open-create-playlist();
+        }
+    }
+}

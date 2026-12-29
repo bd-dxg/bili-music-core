@@ -10,6 +10,8 @@ use super::types::{PlaybackCommand, PlaybackEvent, PlaybackItem, PlaybackStatus}
 
 #[path = "worker_poll.rs"]
 mod poll;
+#[path = "worker_queue.rs"]
+mod queue_ops;
 #[path = "worker_recovery.rs"]
 mod recovery;
 
@@ -85,6 +87,13 @@ impl PlaybackWorker {
             PlaybackCommand::PlayQueue { items, start_index } => {
                 self.play_queue(items, start_index);
             }
+            PlaybackCommand::PlayQueueAt {
+                items,
+                start_index,
+                position_secs,
+            } => {
+                self.play_queue_at(items, start_index, position_secs);
+            }
             PlaybackCommand::PlayIndex(index) => {
                 if self.queue.set_current(index) {
                     self.start_play(0, false);
@@ -123,28 +132,6 @@ impl PlaybackWorker {
             PlaybackCommand::Stop => self.stop(),
             PlaybackCommand::Shutdown => {}
         }
-    }
-
-    fn play_queue(&mut self, items: Vec<PlaybackItem>, start_index: usize) {
-        let mut queue = PlaybackQueue::with_mode(self.mode);
-        for item in items {
-            queue.add(item);
-        }
-        if !queue.is_empty() {
-            let index = start_index.min(queue.len() - 1);
-            queue.set_current(index);
-        }
-        self.queue = queue;
-        self.session = None;
-        if self.queue.is_empty() {
-            if let Some(engine) = self.engine.as_deref() {
-                engine.stop();
-            }
-            self.set_status(PlaybackStatus::Stopped);
-            self.emit_queue();
-            return;
-        }
-        self.start_play(0, false);
     }
 
     fn start_play(&mut self, start_frame: u64, paused: bool) {

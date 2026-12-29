@@ -127,15 +127,27 @@ PRAGMA journal_mode = WAL;     -- 仅文件数据库；内存库跳过
 | `value` | TEXT | NOT NULL |
 | `updated_at` | INTEGER | NOT NULL |
 
-当前使用的键：`cache_enabled`（`1`/`0`，默认关闭）、`cache_consent_seen`（首次启用说明已确认）、`cache_limit_bytes`（缺省 5GB）。
+当前使用的键：
 
-### 3.9 暂未创建的表
+- 缓存：`cache_enabled`（`1`/`0`，默认关闭）、`cache_consent_seen`（首次启用说明已确认）、`cache_limit_bytes`（缺省 5GB）
+- 应用偏好：`volume`（0.0～1.0 浮点字符串）、`play_mode`（`sequential` / `repeat_one` / `repeat_all` / `shuffle`）、`close_action`（`tray` / `exit`）、`autostart`（`1`/`0`）、`hotkeys`（四项热键虚拟键码 JSON）
+- 播放会话：`playback_queue_ids`（队列歌曲 id 的 JSON 数组）、`playback_current_index`、`playback_position_secs`
 
-`playback_history` 属于后续阶段（播放历史），将在后续版本通过新的增量迁移加入。
+### 3.9 播放历史表 `playback_history`（迁移 v3）
+
+| 字段 | 类型 | 约束/说明 |
+| --- | --- | --- |
+| `song_id` | INTEGER | 主键，`REFERENCES songs(id) ON DELETE CASCADE` |
+| `played_at` | INTEGER | NOT NULL，最近播放时间（Unix 秒） |
+| `position_secs` | REAL | NOT NULL，默认 0，`>= 0`（预留播放位置） |
+
+- `idx_playback_history_played_at (played_at DESC)`：按最近播放时间倒序读取。
+- 同一歌曲重复播放时更新 `played_at` 与 `position_secs`，不新增重复行；业务层记录后裁剪到最多 200 条（删除最旧记录）。
+- 删除歌曲时通过外键级联删除历史记录。
 
 ## 4. 迁移方案
 
-- 当前最新版本：`v2`（`initial_schema` + `audio_cache_and_settings`）。
+- 当前最新版本：`v3`（`initial_schema` + `audio_cache_and_settings` + `playback_history`）。
 - `migrations::MIGRATIONS` 维护有序迁移列表；`apply_migrations` 在 `Database::open` / `open_in_memory` 时自动执行。
 - 执行规则：
   - 先确保 `schema_migrations` 存在，读取当前最大版本。
@@ -143,7 +155,7 @@ PRAGMA journal_mode = WAL;     -- 仅文件数据库；内存库跳过
   - 版本必须连续（当前 + 1），否则拒绝并返回 `StorageError::Migration`。
   - 每个迁移在独立事务中执行 SQL 并写入 `schema_migrations`；失败时该迁移整体回滚，不留下半成品。
   - 打开数据库时若记录的版本高于当前程序支持版本，拒绝打开，避免旧程序误写新结构。
-- 升级策略：只做增量迁移（新增表/列/索引或数据转换），不删除/重建用户已有数据；已在测试中验证从旧版本升级时已有歌曲数据保留，且 v2 新增缓存/配置表与已有表互不影响。
+- 升级策略：只做增量迁移（新增表/列/索引或数据转换），不删除/重建用户已有数据；已在测试中验证从旧版本升级时已有歌曲数据保留，且 v2 缓存/配置表、v3 播放历史表与已有表互不影响。
 
 ## 5. 事务与数据完整性
 
@@ -157,6 +169,8 @@ PRAGMA journal_mode = WAL;     -- 仅文件数据库；内存库跳过
 | 歌单批量添加 | 单事务内校验全部歌曲存在、批次内无重复、未在歌单中；任一失败整批回滚 |
 | 歌单重排 | 事务内校验输入是当前成员集合的无重复排列，全部合法后再更新 position；非法输入返回 `InvalidPlaylistOrder` 并保持原顺序 |
 | 收藏/取消收藏 | 单语句写入/删除；歌曲删除时由外键级联清理 |
+| 记录播放历史 | 单事务内确认歌曲存在 → upsert `playback_history`（更新时间与位置）→ 裁剪到最多 200 条 |
+| 保存播放会话 | 同一连接锁内写入队列 id、当前索引与位置三条 settings；空队列时清空会话键 |
 
 数据库层另由 `PRAGMA foreign_keys = ON` 强制外键，测试已覆盖非法外键插入失败与歌曲/歌单删除后的无孤立数据。
 
@@ -190,13 +204,14 @@ PRAGMA journal_mode = WAL;     -- 仅文件数据库；内存库跳过
   - `SongRepository`：插入/重复检测/查询/更新/删除/过滤排序分页/计数。
   - `FavoriteRepository`：添加/移除/状态/按收藏时间分页列表/计数。
   - `PlaylistRepository`：歌单 CRUD、歌曲添加/批量添加/移除/重排/列表、position 重排、受影响歌单查询。
+  - `history.rs` / `settings.rs`：播放历史 upsert/裁剪/列表/清空；settings 通用键值读写/删除。
 - Repository 只使用参数化查询，SQL 排序表达式来自静态枚举映射；不承载输入业务校验，返回 `StorageError`。
 
 ### Music 层（`src/music/`）
 
 - `models.rs`：`Song`、`NewSong`、`SongUpdate`、`SongSort`、`PageRequest`、`Page<T>`、`Playlist`、`PlaylistSong`、`PlaylistDetail`。
-- `service.rs`：`MusicService` 持有共享 `Arc<Database>`，提供 `library()` / `favorites()` / `playlists()`；`MusicError` 统一业务错误；校验辅助（分页范围、必填字段、JSON 元数据）。
-- `library.rs` / `favorite.rs` / `playlist.rs`：输入校验与归一化（去首尾空白、拒绝空 bvid/title/歌单名、`cid > 0`、`duration >= 0`、`extra_json` 必须是 JSON 对象、分页 `limit` 1..=1000）、重复与不存在错误、事务编排。
+- `service.rs`：`MusicService` 持有共享 `Arc<Database>`，提供 `library()` / `favorites()` / `playlists()` / `history()` / `preferences()`；`MusicError` 统一业务错误；校验辅助（分页范围、必填字段、JSON 元数据）。
+- `library.rs` / `favorite.rs` / `playlist.rs` / `history.rs` / `preferences.rs`（含 `preferences_session.rs`）：输入校验与归一化（去首尾空白、拒绝空 bvid/title/歌单名、`cid > 0`、`duration >= 0`、`extra_json` 必须是 JSON 对象、分页 `limit` 1..=1000）、重复与不存在错误、事务编排；偏好非法值回落默认值，会话非法 JSON/空数组返回 None 并保持索引对齐。
 - 业务语义：`FavoriteService::add` 幂等（重复收藏返回 `false`）；`PlaylistService::add_songs_to_playlist` 整批原子；`LibraryService::delete_song` 级联清理并重排所有受影响歌单。
 
 ## 8. 备份、兼容与后续迁移

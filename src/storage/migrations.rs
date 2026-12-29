@@ -103,6 +103,16 @@ CREATE TABLE settings (
 );
 "#;
 
+const PLAYBACK_HISTORY_SQL: &str = r#"
+CREATE TABLE playback_history (
+    song_id INTEGER PRIMARY KEY REFERENCES songs(id) ON DELETE CASCADE,
+    played_at INTEGER NOT NULL,
+    position_secs REAL NOT NULL DEFAULT 0 CHECK (position_secs >= 0)
+);
+
+CREATE INDEX idx_playback_history_played_at ON playback_history(played_at DESC);
+"#;
+
 pub const MIGRATIONS: &[Migration] = &[
     Migration {
         version: 1,
@@ -113,6 +123,11 @@ pub const MIGRATIONS: &[Migration] = &[
         version: 2,
         name: "audio_cache_and_settings",
         sql: AUDIO_CACHE_SQL,
+    },
+    Migration {
+        version: 3,
+        name: "playback_history",
+        sql: PLAYBACK_HISTORY_SQL,
     },
 ];
 

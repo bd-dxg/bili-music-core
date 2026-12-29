@@ -23,6 +23,33 @@ fn play_queue_starts_selected_track_and_resolves_metadata_per_playback() {
 }
 
 #[test]
+fn play_queue_at_starts_from_position_and_clamps_to_duration() {
+    let events = EventLog::default();
+    let (controller, fake) = spawn_controller(std::sync::Arc::clone(&events));
+    controller.send(PlaybackCommand::PlayQueueAt {
+        items: vec![item(1), item(2)],
+        start_index: 1,
+        position_secs: 42.5,
+    });
+    wait_for(&events, |events| {
+        last_queue(events).is_some_and(|queue| {
+            queue.current_index == Some(1) && queue.status == PlaybackStatus::Playing
+        })
+    });
+    // FakeAudio 采样率 1000Hz → 42.5 秒 = 42500 帧
+    assert_eq!(fake.lock().starts, vec![42_500]);
+
+    controller.send(PlaybackCommand::PlayQueueAt {
+        items: vec![item(1)],
+        start_index: 0,
+        position_secs: 999.0,
+    });
+    assert!(wait_until(|| fake.lock().starts.len() >= 2));
+    // 时长 100 秒，超界位置钳制到结尾。
+    assert_eq!(fake.lock().starts[1], 100_000);
+}
+
+#[test]
 fn toggle_play_pauses_resumes_and_starts_when_stopped() {
     let events = EventLog::default();
     let (controller, fake) = spawn_controller(std::sync::Arc::clone(&events));

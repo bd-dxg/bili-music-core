@@ -11,6 +11,7 @@ mod error;
 mod events;
 mod model;
 mod platform;
+mod play_mode;
 mod playback_state;
 mod playlist_events;
 mod render;
@@ -20,6 +21,7 @@ mod render_text;
 mod search_dialog;
 mod search_worker;
 mod service;
+mod service_history;
 mod service_query;
 mod song_events;
 mod state;
@@ -35,6 +37,8 @@ mod cover_tests;
 mod error_tests;
 #[cfg(test)]
 mod favorite_tests;
+#[cfg(test)]
+mod history_tests;
 #[cfg(test)]
 mod library_tests;
 #[cfg(test)]
@@ -55,6 +59,12 @@ mod search_add_tests;
 mod search_request_tests;
 #[cfg(test)]
 mod search_worker_tests;
+#[cfg(test)]
+mod session_tests;
+#[cfg(test)]
+mod settings_tests;
+mod settings;
+mod settings_bindings;
 #[cfg(test)]
 mod state_tests;
 #[cfg(test)]

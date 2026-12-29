@@ -1,0 +1,117 @@
+import { CacheConsentDialog, CacheManageDialog } from "cache_dialog.slint";
+import { SettingsDialog } from "settings_dialog.slint";
+
+// 缓存与设置相关的模态弹窗层。
+export component UtilityDialogs inherits Rectangle {
+    in property <bool> cache-consent-open;
+    in property <bool> settings-open;
+    in property <bool> close-to-tray;
+    in property <bool> autostart;
+    in property <string> hotkey-play-pause;
+    in property <string> hotkey-previous;
+    in property <string> hotkey-next;
+    in property <string> hotkey-toggle-window;
+    in property <int> hotkey-capturing;
+    in property <string> hotkey-capture-title;
+    in-out property <string> hotkey-input;
+    in property <string> settings-error;
+    in property <bool> cache-dialog-open;
+    in property <bool> cache-enabled;
+    in property <string> cache-toggle-label;
+    in property <string> cache-usage-text;
+    in property <string> cache-count-text;
+    in property <bool> cache-has-failed;
+
+    callback cache-consent-accept();
+    callback cache-consent-decline();
+    callback settings-close();
+    callback set-close-to-tray(bool);
+    callback toggle-autostart();
+    callback begin-hotkey-capture(int);
+    callback cancel-hotkey-capture();
+    callback confirm-hotkey-capture(string);
+    callback pick-hotkey-key(string);
+    callback reset-hotkeys();
+    callback cache-dialog-close();
+    callback cache-toggle();
+    callback cache-retry-failed();
+    callback cache-clear-request();
+
+    if root.cache-consent-open : CacheConsentDialog {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+        accept => {
+            root.cache-consent-accept();
+        }
+        decline => {
+            root.cache-consent-decline();
+        }
+    }
+
+    if root.settings-open : SettingsDialog {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+        close-to-tray: root.close-to-tray;
+        autostart: root.autostart;
+        hotkey-play-pause: root.hotkey-play-pause;
+        hotkey-previous: root.hotkey-previous;
+        hotkey-next: root.hotkey-next;
+        hotkey-toggle-window: root.hotkey-toggle-window;
+        capturing: root.hotkey-capturing;
+        capture-title: root.hotkey-capture-title;
+        hotkey-input <=> root.hotkey-input;
+        error-text: root.settings-error;
+        close => {
+            root.settings-close();
+        }
+        set-close-to-tray(to-tray) => {
+            root.set-close-to-tray(to-tray);
+        }
+        toggle-autostart => {
+            root.toggle-autostart();
+        }
+        begin-capture(index) => {
+            root.begin-hotkey-capture(index);
+        }
+        cancel-capture => {
+            root.cancel-hotkey-capture();
+        }
+        confirm-capture(input) => {
+            root.confirm-hotkey-capture(input);
+        }
+        pick-key(token) => {
+            root.pick-hotkey-key(token);
+        }
+        reset-hotkeys => {
+            root.reset-hotkeys();
+        }
+    }
+
+    if root.cache-dialog-open : CacheManageDialog {
+        x: 0;
+        y: 0;
+        width: root.width;
+        height: root.height;
+        enabled: root.cache-enabled;
+        usage-text: root.cache-usage-text;
+        count-text: root.cache-count-text;
+        toggle-label: root.cache-toggle-label;
+        has-failed: root.cache-has-failed;
+        close => {
+            root.cache-dialog-close();
+        }
+        toggle => {
+            root.cache-toggle();
+        }
+        retry-failed => {
+            root.cache-retry-failed();
+        }
+        clear-request => {
+            root.cache-clear-request();
+        }
+    }
+}

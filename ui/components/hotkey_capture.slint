@@ -1,0 +1,113 @@
+import { Theme } from "../theme.slint";
+import { FlatButton } from "controls.slint";
+
+export component HotkeyCapture inherits Rectangle {
+    in property <string> capture-title;
+    in-out property <string> hotkey-input;
+    callback cancel-capture();
+    callback confirm-capture(string);
+    callback pick-key(string);
+
+    border-radius: Theme.radius-sm;
+    background: Theme.bg-input;
+    border-width: 1px;
+    border-color: Theme.border;
+    height: 158px;
+
+    VerticalLayout {
+        width: parent.width;
+        height: parent.height;
+        padding: 10px;
+        spacing: 8px;
+
+        Text {
+            text: root.capture-title;
+            color: Theme.text-primary;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        HorizontalLayout {
+            spacing: 8px;
+            cross-axis-alignment: center;
+            Rectangle {
+                width: 120px;
+                height: 30px;
+                border-radius: Theme.radius-sm;
+                background: Theme.bg-panel;
+                border-width: 1px;
+                border-color: Theme.border-strong;
+
+                TextInput {
+                    x: 4px;
+                    y: 0;
+                    width: parent.width - 8px;
+                    height: parent.height;
+                    text <=> root.hotkey-input;
+                    color: Theme.text-primary;
+                    font-size: 13px;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                }
+            }
+            FlatButton {
+                label: "确定";
+                compact: true;
+                primary: true;
+                min-width: 56px;
+                clicked => {
+                    root.confirm-capture(root.hotkey-input);
+                }
+            }
+            FlatButton {
+                label: "取消";
+                compact: true;
+                min-width: 56px;
+                clicked => {
+                    root.cancel-capture();
+                }
+            }
+        }
+        HorizontalLayout {
+            spacing: 6px;
+            cross-axis-alignment: center;
+            Text {
+                text: "输入单个字母/数字，或点方向键：";
+                color: Theme.text-muted;
+                font-size: 10px;
+                vertical-alignment: center;
+            }
+            FlatButton {
+                label: "←";
+                compact: true;
+                min-width: 30px;
+                clicked => {
+                    root.pick-key("←");
+                }
+            }
+            FlatButton {
+                label: "↑";
+                compact: true;
+                min-width: 30px;
+                clicked => {
+                    root.pick-key("↑");
+                }
+            }
+            FlatButton {
+                label: "→";
+                compact: true;
+                min-width: 30px;
+                clicked => {
+                    root.pick-key("→");
+                }
+            }
+            FlatButton {
+                label: "↓";
+                compact: true;
+                min-width: 30px;
+                clicked => {
+                    root.pick-key("↓");
+                }
+            }
+        }
+    }
+}

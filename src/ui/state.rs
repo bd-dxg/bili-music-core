@@ -2,8 +2,11 @@ use std::time::Instant;
 
 use crate::ui::model::{
     ActiveView, AddDialogState, ConfirmDialogState, PlaylistDialogMode, PlaylistDialogState,
-    SearchDialogState, SongActionsState, UiError, UiPlaylist, UiSong, WorkerCommand,
+    RestoredPlayback, SearchDialogState, SongActionsState, UiError, UiPlaylist, UiSong,
+    WorkerCommand,
 };
+pub(crate) use crate::ui::play_mode::PlayMode;
+use crate::platform::HotKeyConfig;
 use bili_music_core::cache::{CacheCommand, CacheEntryStatus, CacheKey, DEFAULT_LIMIT_BYTES};
 use bili_music_core::playback::{PlaybackItem, PlaybackStatus};
 
@@ -11,52 +14,6 @@ use bili_music_core::playback::{PlaybackItem, PlaybackStatus};
 pub(crate) struct Notice {
     pub text: String,
     pub is_error: bool,
-}
-
-#[derive(Clone, Copy, PartialEq, Eq)]
-pub(crate) enum PlayMode {
-    Sequential,
-    RepeatOne,
-    RepeatAll,
-    Shuffle,
-}
-
-impl PlayMode {
-    pub(crate) fn next(self) -> Self {
-        match self {
-            Self::Sequential => Self::RepeatOne,
-            Self::RepeatOne => Self::RepeatAll,
-            Self::RepeatAll => Self::Shuffle,
-            Self::Shuffle => Self::Sequential,
-        }
-    }
-
-    pub(crate) fn label(self) -> &'static str {
-        match self {
-            Self::Sequential => "顺序播放",
-            Self::RepeatOne => "单曲循环",
-            Self::RepeatAll => "列表循环",
-            Self::Shuffle => "随机播放",
-        }
-    }
-
-    pub(crate) fn to_audio(self) -> bili_music_core::queue::PlayMode {
-        match self {
-            Self::Sequential => bili_music_core::queue::PlayMode::Sequential,
-            Self::RepeatOne => bili_music_core::queue::PlayMode::RepeatOne,
-            Self::RepeatAll => bili_music_core::queue::PlayMode::RepeatAll,
-            Self::Shuffle => bili_music_core::queue::PlayMode::Shuffle,
-        }
-    }
-
-    pub(crate) fn from_audio(mode: bili_music_core::queue::PlayMode) -> Self {
-        match mode {
-            bili_music_core::queue::PlayMode::Sequential => Self::Sequential,
-            bili_music_core::queue::PlayMode::RepeatOne => Self::RepeatOne,
-            bili_music_core::queue::PlayMode::RepeatAll => Self::RepeatAll,
-            bili_music_core::queue::PlayMode::Shuffle => Self::Shuffle,
-        }
-    }
 }
 
 pub(crate) struct AppState {
@@ -97,6 +54,18 @@ pub(crate) struct AppState {
     pub(crate) cache_status_map: std::collections::HashMap<CacheKey, CacheEntryStatus>,
     pub(crate) light_theme: bool,
     pub(crate) pending_cache: Vec<CacheCommand>,
+    pub(crate) pending_worker: Vec<WorkerCommand>,
+    pub(crate) restored_playback: Option<RestoredPlayback>,
+    pub(crate) last_saved_position_secs: f64,
+    pub(crate) last_history_song_id: Option<i64>,
+    pub(crate) settings_open: bool,
+    pub(crate) close_to_tray: bool,
+    pub(crate) autostart: bool,
+    pub(crate) hotkeys: HotKeyConfig,
+    pub(crate) hotkey_capturing: i32,
+    pub(crate) hotkey_input: String,
+    pub(crate) settings_error: String,
+    pub(crate) pending_autostart: Option<bool>,
     token_counter: u64,
     view_token: u64,
     playlists_token: u64,
@@ -142,6 +111,18 @@ impl AppState {
             cache_status_map: std::collections::HashMap::new(),
             light_theme: false,
             pending_cache: Vec::new(),
+            pending_worker: Vec::new(),
+            restored_playback: None,
+            last_saved_position_secs: 0.0,
+            last_history_song_id: None,
+            settings_open: false,
+            close_to_tray: true,
+            autostart: false,
+            hotkeys: HotKeyConfig::default(),
+            hotkey_capturing: 0,
+            hotkey_input: String::new(),
+            settings_error: String::new(),
+            pending_autostart: None,
             token_counter: 0,
             view_token: 0,
             playlists_token: 0,
@@ -198,6 +179,7 @@ impl AppState {
         };
         self.selected_id = Some(song_id);
         if !self.playback_status.is_active() {
+            self.restored_playback = None;
             self.current_song = Some(song);
             self.progress = 0.0;
         }
@@ -212,12 +194,14 @@ impl AppState {
         self.playlists.clear();
         self.playback_queue.clear();
         self.playback_current_index = None;
+        self.restored_playback = None;
         self.playback_status = PlaybackStatus::Stopped;
         self.suspend_resume_position = None;
         self.playing = false;
         self.progress = 0.0;
         self.selected_id = None;
         self.current_song = None;
+        self.pending_worker.clear();
         self.playlist_dialog = None;
         self.confirm_dialog = None;
         self.song_actions = None;
@@ -276,6 +260,10 @@ impl AppState {
 
     pub(crate) fn take_pending_cache(&mut self) -> Vec<CacheCommand> {
         std::mem::take(&mut self.pending_cache)
+    }
+
+    pub(crate) fn take_pending_worker(&mut self) -> Vec<WorkerCommand> {
+        std::mem::take(&mut self.pending_worker)
     }
 
     #[cfg(test)]

@@ -81,14 +81,15 @@
 
 ## 当前仓库状态与下一步（给新会话）
 
-- 当前分支 `feat/cover-cache`（基于 `feat/global-hotkeys` 提交 `28fcfb3`）；Phase 4、Phase 5A 本地音频缓存、AppUserModelID 小修、系统主题自适应、应用图标、全局快捷键（Phase 5C）、封面缓存与封面显示（Phase 5D）均已提交，工作区干净；仓库未配置远端，尚未 push/PR。
+- 当前分支 `feat/playback-history-settings`（基于 `feat/cover-cache` 提交 `a8841c0`）；Phase 4、Phase 5A 本地音频缓存、AppUserModelID 小修、系统主题自适应、应用图标、全局快捷键（Phase 5C）、封面缓存与封面显示（Phase 5D）、播放历史与设置页（Phase 5E）均已完成并提交，工作区干净；仓库未配置远端，尚未 push/PR。
 - Phase 3D 已完成“B 站搜索与添加歌曲”：界面“＋ 搜索添加”支持关键词、BV 号、B 站视频链接/短链解析，展示标题/UP 主/封面色块/时长，识别已在音乐库歌曲，支持单首/批量添加，添加后音乐库刷新并可双击播放；详见 `docs/PHASE3D_VERIFICATION.md`。
 - Phase 4 Windows 集成代码已完成并接入：SMTC（标题/艺术家/状态/进度 + 媒体键/按钮）、托盘上一首/下一首与 tooltip、休眠挂起暂停并恢复原位播放（含设备瞬时不可用重试）、退出释放平台线程；详见 `docs/PHASE4_VERIFICATION.md`。
 - 验证：Phase 3D 基线 `cargo test` 132 passed / 9 ignored；接入 Phase 4 后 `cargo test` 146 passed / 9 ignored，`cargo clippy --all-targets -- -D warnings` 通过，`cargo build --release` 通过（21,104,128 字节）；睡眠唤醒网络重试修复待用户复测。
 - 当前仓库状态：Phase 4（`0e022c4`）、Phase 5A 本地音频缓存（`8634abe`）、Windows 11 媒体卡片 AppUserModelID 小修（`8b9ee72`）均已提交；系统深浅色主题自适应在 `feat/theme-adaptive` 完成并由用户实机确认通过。
-- 下一步：按 Phase 5～6 顺序进入播放历史/播放位置恢复与设置页（含 UI 自定义全局热键）→ 队列编辑/歌单排序 → 内存与 8 小时稳定性。用户已明确：不做歌词；不做软件内快捷键，只做全局快捷键。
+- 下一步：按 Phase 5～6 顺序进入队列编辑/歌单歌曲排序/批量操作 → 内存与 8 小时稳定性。用户已明确：不做歌词；不做软件内快捷键，只做全局快捷键。
 - Phase 5C 全局快捷键已完成并经用户实机确认：默认固定 `Ctrl+Alt+P` 播放/暂停、`Ctrl+Alt+←/→` 上一首/下一首、`Ctrl+Alt+H` 显示/隐藏主窗口；热键冲突仅记录日志并降级；后续准备在 UI 上支持自定义；详见 `docs/PHASE5C_VERIFICATION.md`。
 - Phase 5D 封面缓存与封面显示已完成并经用户实机确认：封面始终启用、按需下载，160×160 缩略图缓存于 `%LOCALAPPDATA%\BiliMusicNative\covers`（200MB LRU），音乐库/收藏/歌单歌曲行、底部播放器、搜索结果行与系统媒体卡片显示真实封面；详见 `docs/PHASE5D_VERIFICATION.md`。
+- Phase 5E 播放历史、播放位置恢复与设置页已完成并经用户实机确认：侧边栏「最近播放」保留最近 200 条并可清空；启动恢复上次歌曲与位置并保持暂停；设置弹窗包含关闭行为、开机启动、音量/播放模式持久化与全局热键自定义；开机启动由助手验证注册表写入/删除，用户未测试重启自启；详见 `docs/PHASE5E_VERIFICATION.md`。
 
 ## Phase 3D：B 站搜索与添加歌曲（已完成，已包含在基线提交）
 
@@ -129,6 +130,7 @@
 - [x] **系统深浅色主题自适应**：已完成；启动时读取 Windows `AppsUseLightTheme` 应用深/浅色调色板，运行时监听 `WM_SETTINGCHANGE` 自动切换；用户实机确认系统主题切换时界面跟随；详见下方 Phase 5B。
 - [x] **Phase 5C 全局快捷键**：已完成并经用户实机确认；默认 `Ctrl+Alt+P` 播放/暂停、`Ctrl+Alt+←/→` 上一首/下一首、`Ctrl+Alt+H` 显示/隐藏主窗口；热键冲突仅记录日志并降级；后续准备在 UI 上支持自定义热键；详见 `docs/PHASE5C_VERIFICATION.md`。
 - [x] **Phase 5D 封面缓存与封面显示**：已完成并经用户实机确认；封面始终启用、按需下载，160×160 缩略图缓存（200MB LRU），显示于歌曲行/底部播放器/搜索结果行与系统媒体卡片；详见 `docs/PHASE5D_VERIFICATION.md`。
+- [x] **Phase 5E 播放历史、播放位置恢复与设置页**：已完成并经用户实机确认（开机启动用户未测试重启自启）；侧边栏「最近播放」保留 200 条可清空；启动恢复上次歌曲与位置并暂停；设置弹窗含关闭行为、开机启动、音量/播放模式持久化、UI 自定义全局热键；详见 `docs/PHASE5E_VERIFICATION.md`。
 
 ## Phase 5B：系统深浅色主题自适应（已完成、用户实机确认通过并提交）
 
@@ -159,6 +161,15 @@
 - `ui/main.slint` 增加 `app-icon` 属性并绑定 Window.icon；`src/main.rs` 启动后重试设置任务栏大图标；`src/tray.rs` 使用新图标；`src/platform/aumid.rs` 将快捷方式 IconLocation 指向 `app.ico`。
 - 验证：`cargo test` 167 passed / 9 ignored，`cargo clippy --all-targets -- -D warnings` 通过，`cargo build --release` 通过（22,060,032 字节）；用户实机确认标题栏、任务栏、托盘与开始菜单快捷方式图标正常；计划记录 `.planning/2026-12-29-app-icon/`。
 
+## Phase 5E：播放历史、播放位置恢复与设置页（已完成、用户实机确认通过）
+
+- 用户决策（2026-12-29）：侧边栏新增「最近播放」视图、保留最近 200 条并支持清空；启动恢复上次歌曲与播放位置并保持暂停，点播放从原位置继续；设置页本次包含音量与播放模式持久化、开机启动、关闭窗口行为、全局热键自定义四项。
+- 实现：SQLite 迁移 v3 新增 `playback_history` 表（歌曲 id 主键、外键级联删除、`played_at`、`position_secs`）；新增通用 settings 仓储与偏好/历史服务；`PlaybackCommand::PlayQueueAt` 从指定位置开始播放；会话按进度阈值与状态变化写入 settings；新增 `ActiveView::History` 与清空历史确认；新增 `SettingsDialog`、`HotkeyRow`、`HotkeyCapture` 组件；关闭行为按设置执行最小化到托盘或直接退出；开机启动读写 `HKCU\...\Run` 的 `BiliMusic Native` 值；平台层热键配置化 `HotKeyConfig`，支持运行时注销/重注册与失败项回传，默认 Ctrl+Alt+P/←/→/H，仅自定义按键。
+- 验证：`cargo test` lib 106 + bin 91 及集成测试全部通过（既有缓存 worker 断点续传测试并行跑偶发失败，单跑与末次全量通过），`cargo clippy --all-targets -- -D warnings` 通过，`cargo build --release` 通过（23,230,464 字节）；临时 `LOCALAPPDATA` + cua-driver 实机验证搜索添加、播放、最近播放与清空、热键修改/冲突/恢复默认、开机启动注册表写入与删除、关闭窗口直接退出、重启恢复 0:29 暂停态并从 0:29 续播；用户实机确认其余功能 OK，开机启动未测试重启自启（助手已验证注册表写入/删除）；详见 `docs/PHASE5E_VERIFICATION.md`。
+- 界面拆分：`ui/main.slint`（596→296 行）拆分为 `components/app_shell.slint`（主布局 266 行）、`components/header_bar.slint`（页头 87 行）、`components/library_dialogs.slint`（165 行）、`components/utility_dialogs.slint`（122 行），全部 `.slint` 文件 ≤300 行。
+- 已知限制：开机启动重启自启未由用户实测；拖动音量逐次写单行 settings（风险低）；用户提出部分 UI/UX 问题后续再处理。
+- 计划记录：`.planning/2026-12-29-playback-history-settings/`。
+
 ## Phase 5～6 后续顺序（按用户 2026-12-29 决策）
 
 - 不做歌词：B 站唱歌类视频歌词普遍对不上，逐首调整成本高，明确不实现 PRD 3.8 歌词功能。
@@ -166,8 +177,8 @@
 - 后续经验项按步骤推进：
   1. ~~全局快捷键（Phase 5C）~~（已完成）
   2. ~~封面缓存与封面显示（含 SMTC 封面，Phase 5D）~~（已完成）
-  3. 播放历史与播放位置恢复、设置页/本地配置（音量/播放模式持久化、关闭行为/开机启动等按需，下一步）
-  4. 队列编辑、歌单歌曲排序/批量操作等交互补齐
+  3. ~~播放历史与播放位置恢复、设置页/本地配置（含 UI 自定义全局热键，Phase 5E）~~（已完成）
+  4. 队列编辑、歌单歌曲排序/批量操作等交互补齐（下一步）
   5. 内存优化与 8 小时稳定性/性能测试
-- 后续待补：UI 自定义全局热键（用户 2026-12-29 提出，待后续设置/配置阶段实现）。
+- 后续待补：部分 UI/UX 问题按用户后续反馈再调整（开机启动用户未测试重启自启）。
 - 其余 PRD 体验与优化项见 `prd.md`。

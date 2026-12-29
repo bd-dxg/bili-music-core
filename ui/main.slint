@@ -2,18 +2,9 @@ import { Theme } from "theme.slint";
 // 重新导出以便 Rust 侧通过 ui.global::<Theme>() 动态切换深浅色
 export { Theme } from "theme.slint";
 import { SongItem, PlaylistItem, QueueItem, SelectableSong, SearchResultItem } from "types.slint";
-import { Sidebar } from "components/sidebar.slint";
-import { SearchBox } from "components/search_box.slint";
-import { SongList } from "components/song_list.slint";
-import { BottomPlayer } from "components/bottom_player.slint";
-import { PlaylistDialog } from "components/playlist_dialog.slint";
-import { ConfirmDialog } from "components/confirm_dialog.slint";
-import { SongActionsDialog } from "components/song_actions_dialog.slint";
-import { AddSongsDialog } from "components/add_songs_dialog.slint";
-import { SearchAddDialog } from "components/search_add_dialog.slint";
-import { CacheConsentDialog, CacheManageDialog } from "components/cache_dialog.slint";
-import { QueuePanel } from "components/queue_panel.slint";
-import { FlatButton } from "components/controls.slint";
+import { AppShell } from "components/app_shell.slint";
+import { LibraryDialogs } from "components/library_dialogs.slint";
+import { UtilityDialogs } from "components/utility_dialogs.slint";
 
 export component MainWindow inherits Window {
     title: "BiliMusic Native";
@@ -82,7 +73,6 @@ export component MainWindow inherits Window {
     in-out property <string> search-dialog-error: "";
     in-out property <int> search-dialog-selected-count: 0;
     in-out property <bool> search-dialog-submitting: false;
-    in-out property <bool> queue-open: false;
     in-out property <bool> cache-consent-open: false;
     in-out property <bool> cache-dialog-open: false;
     in-out property <bool> cache-enabled: false;
@@ -90,9 +80,31 @@ export component MainWindow inherits Window {
     in-out property <string> cache-usage-text: "0 B / 5.00 GB";
     in-out property <string> cache-count-text: "已缓存 0 首 · 失败 0 首";
     in-out property <bool> cache-has-failed: false;
+    in-out property <bool> settings-open: false;
+    in-out property <bool> close-to-tray: true;
+    in-out property <bool> autostart: false;
+    in-out property <string> hotkey-play-pause: "Ctrl+Alt+P";
+    in-out property <string> hotkey-previous: "Ctrl+Alt+←";
+    in-out property <string> hotkey-next: "Ctrl+Alt+→";
+    in-out property <string> hotkey-toggle-window: "Ctrl+Alt+H";
+    in-out property <int> hotkey-capturing: 0;
+    in-out property <string> hotkey-capture-title: "";
+    in-out property <string> hotkey-input: "";
+    in-out property <string> settings-error: "";
 
     callback navigate-library();
     callback navigate-favorites();
+    callback navigate-history();
+    callback clear-history-request();
+    callback open-settings();
+    callback settings-close();
+    callback set-close-to-tray(bool);
+    callback toggle-autostart();
+    callback begin-hotkey-capture(int);
+    callback cancel-hotkey-capture();
+    callback confirm-hotkey-capture(string);
+    callback pick-hotkey-key(string);
+    callback reset-hotkeys();
     callback select-playlist(int);
     callback playlist-more(int);
     callback open-create-playlist();
@@ -137,382 +149,148 @@ export component MainWindow inherits Window {
     callback quit-app();
 
     Rectangle {
-        x: 0;
-        y: 0;
-        width: root.width;
-        height: root.height;
-        background: Theme.bg-app;
+        x: 0; y: 0; width: root.width; height: root.height; background: Theme.bg-app;
 
-        VerticalLayout {
-            x: 0;
-            y: 0;
-            width: parent.width;
-            height: parent.height;
-
-            HorizontalLayout {
-                vertical-stretch: 1;
-
-                Sidebar {
-                    vertical-stretch: 1;
-                    playlists: root.playlists;
-                    active-page: root.active-nav;
-                    active-playlist-id: root.active-playlist-id;
-                    cache-enabled: root.cache-enabled;
-                    navigate-library => {
-                        root.navigate-library();
-                    }
-                    navigate-favorites => {
-                        root.navigate-favorites();
-                    }
-                    select-playlist(id) => {
-                        root.select-playlist(id);
-                    }
-                    playlist-more(id) => {
-                        root.playlist-more(id);
-                    }
-                    create-playlist-requested => {
-                        root.open-create-playlist();
-                    }
-                    open-cache-manager => {
-                        root.open-cache-manager();
-                    }
-                }
-
-                Rectangle {
-                    horizontal-stretch: 1;
-                    background: Theme.bg-content;
-
-                    VerticalLayout {
-                        x: 0;
-                        y: 0;
-                        width: parent.width;
-                        height: parent.height;
-                        padding-top: 20px;
-                        padding-bottom: 12px;
-                        padding-left: 24px;
-                        padding-right: 24px;
-                        spacing: 10px;
-
-                        HorizontalLayout {
-                            spacing: 10px;
-                            cross-axis-alignment: center;
-
-                            VerticalLayout {
-                                horizontal-stretch: 1;
-                                spacing: 2px;
-                                Text {
-                                    text: root.page-title;
-                                    color: Theme.text-primary;
-                                    font-size: 23px;
-                                    font-weight: 700;
-                                    overflow: elide;
-                                }
-                                Text {
-                                    text: root.page-subtitle;
-                                    color: Theme.text-secondary;
-                                    font-size: 11px;
-                                    overflow: elide;
-                                }
-                            }
-
-                            if (root.loading) : Text {
-                                text: "加载中…";
-                                color: Theme.text-muted;
-                                font-size: 10px;
-                                vertical-alignment: center;
-                            }
-
-                            SearchBox {
-                                width: 180px;
-                                text <=> root.search-text;
-                                edited(value) => {
-                                    root.search-changed(value);
-                                }
-                            }
-
-                            FlatButton {
-                                label: "＋ 搜索添加";
-                                min-width: 92px;
-                                clicked => {
-                                    root.search-add-open();
-                                }
-                            }
-
-                            if (root.active-playlist-id >= 0) : FlatButton {
-                                label: "＋ 添加歌曲";
-                                primary: true;
-                                min-width: 92px;
-                                clicked => {
-                                    root.add-songs-open();
-                                }
-                            }
-
-                            FlatButton {
-                                label: "＋ 新建歌单";
-                                primary: root.active-playlist-id < 0;
-                                min-width: 100px;
-                                clicked => {
-                                    root.open-create-playlist();
-                                }
-                            }
-                        }
-
-                        if (root.notice-text != "") : Rectangle {
-                            height: 36px;
-                            border-radius: Theme.radius-sm;
-                            background: root.notice-error ? Theme.bg-error : Theme.bg-panel;
-                            border-width: 1px;
-                            border-color: root.notice-error ? Theme.danger : Theme.accent;
-
-                            HorizontalLayout {
-                                width: parent.width;
-                                height: parent.height;
-                                padding-left: 12px;
-                                padding-right: 6px;
-                                spacing: 8px;
-                                cross-axis-alignment: center;
-                                Text {
-                                    text: root.notice-text;
-                                    horizontal-stretch: 1;
-                                    color: root.notice-error ? Theme.text-error : Theme.text-primary;
-                                    font-size: 12px;
-                                    overflow: elide;
-                                    vertical-alignment: center;
-                                }
-                                FlatButton {
-                                    label: "知道了";
-                                    compact: true;
-                                    min-width: 56px;
-                                    clicked => {
-                                        root.dismiss-notice();
-                                    }
-                                }
-                            }
-                        }
-
-                        SongList {
-                            vertical-stretch: 1;
-                            songs: root.songs;
-                            empty-title: root.empty-title;
-                            empty-hint: root.empty-hint;
-                            has-more: root.has-more;
-                            loading-more: root.loading-more;
-                            select-song(id) => {
-                                root.select-song(id);
-                            }
-                            toggle-favorite(id) => {
-                                root.toggle-favorite(id);
-                            }
-                            song-more(id) => {
-                                root.song-more(id);
-                            }
-                            load-more => {
-                                root.load-more();
-                            }
-                        }
-                    }
-
-                    if root.queue-open : Rectangle {
-                        x: parent.width - 292px;
-                        y: 0;
-                        width: 292px;
-                        height: parent.height;
-                        QueuePanel {
-                            width: parent.width;
-                            height: parent.height;
-                            items: root.queue-items;
-                            queue-count: root.queue-count;
-                            close => {
-                                root.queue-open = false;
-                            }
-                            select-song(id) => {
-                                root.select-queue-song(id);
-                            }
-                        }
-                    }
-                }
-            }
-
-            BottomPlayer {
-                current-title: root.current-title;
-                current-artist: root.current-artist;
-                current-duration: root.current-duration;
-                current-time: root.current-time;
-                current-accent: root.current-accent;
-                current-cover: root.current-cover;
-                current-favorite: root.current-favorite;
-                playing: root.playing;
-                progress-ratio: root.progress-ratio;
-                volume-ratio: root.volume-ratio;
-                volume-text: root.volume-text;
-                mode-label: root.mode-label;
-                queue-open: root.queue-open;
-                toggle-current-favorite => {
-                    root.toggle-current-favorite();
-                }
-                toggle-play => {
-                    root.toggle-play();
-                }
-                play-prev => {
-                    root.play-prev();
-                }
-                play-next => {
-                    root.play-next();
-                }
-                seek(value) => {
-                    root.seek(value);
-                }
-                set-volume(value) => {
-                    root.set-volume(value);
-                }
-                cycle-mode => {
-                    root.cycle-mode();
-                }
-                toggle-queue => {
-                    root.queue-open = !root.queue-open;
-                }
-            }
+        AppShell {
+            x: 0; y: 0; width: parent.width; height: parent.height;
+            page-title: root.page-title;
+            page-subtitle: root.page-subtitle;
+            active-nav: root.active-nav;
+            active-playlist-id: root.active-playlist-id;
+            loading: root.loading;
+            search-text <=> root.search-text;
+            songs: root.songs;
+            playlists: root.playlists;
+            queue-items: root.queue-items;
+            queue-count: root.queue-count;
+            empty-title: root.empty-title;
+            empty-hint: root.empty-hint;
+            loading-more: root.loading-more;
+            has-more: root.has-more;
+            notice-text: root.notice-text;
+            notice-error: root.notice-error;
+            cache-enabled: root.cache-enabled;
+            current-title: root.current-title;
+            current-artist: root.current-artist;
+            current-duration: root.current-duration;
+            current-time: root.current-time;
+            current-accent: root.current-accent;
+            current-cover: root.current-cover;
+            current-favorite: root.current-favorite;
+            playing: root.playing;
+            progress-ratio: root.progress-ratio;
+            volume-ratio: root.volume-ratio;
+            volume-text: root.volume-text;
+            mode-label: root.mode-label;
+            navigate-library => { root.navigate-library(); }
+            navigate-favorites => { root.navigate-favorites(); }
+            navigate-history => { root.navigate-history(); }
+            clear-history-request => { root.clear-history-request(); }
+            open-settings => { root.open-settings(); }
+            select-playlist(id) => { root.select-playlist(id); }
+            playlist-more(id) => { root.playlist-more(id); }
+            open-create-playlist => { root.open-create-playlist(); }
+            search-changed(value) => { root.search-changed(value); }
+            search-add-open => { root.search-add-open(); }
+            add-songs-open => { root.add-songs-open(); }
+            dismiss-notice => { root.dismiss-notice(); }
+            select-song(id) => { root.select-song(id); }
+            toggle-favorite(id) => { root.toggle-favorite(id); }
+            song-more(id) => { root.song-more(id); }
+            load-more => { root.load-more(); }
+            select-queue-song(id) => { root.select-queue-song(id); }
+            toggle-current-favorite => { root.toggle-current-favorite(); }
+            toggle-play => { root.toggle-play(); }
+            play-prev => { root.play-prev(); }
+            play-next => { root.play-next(); }
+            seek(value) => { root.seek(value); }
+            set-volume(value) => { root.set-volume(value); }
+            cycle-mode => { root.cycle-mode(); }
+            open-cache-manager => { root.open-cache-manager(); }
         }
 
-        if root.playlist-dialog-open : PlaylistDialog {
-            x: 0;
-            y: 0;
-            width: root.width;
-            height: root.height;
-            title: root.playlist-dialog-title;
-            hint: root.playlist-dialog-hint;
-            confirm-label: root.playlist-dialog-confirm-label;
-            error-text: root.playlist-dialog-error;
-            allow-delete: root.playlist-dialog-allow-delete;
-            name-text <=> root.playlist-dialog-name;
-            description-text <=> root.playlist-dialog-description;
-            cancel => {
-                root.playlist-dialog-cancel();
-            }
-            confirm(name, description) => {
-                root.playlist-dialog-confirm(name, description);
-            }
-            delete-requested => {
-                root.playlist-dialog-delete();
-            }
-        }
-
-        if root.confirm-open : ConfirmDialog {
-            x: 0;
-            y: 0;
-            width: root.width;
-            height: root.height;
-            title: root.confirm-title;
-            message: root.confirm-message;
+        LibraryDialogs {
+            x: 0; y: 0; width: parent.width; height: parent.height;
+            playlist-dialog-open: root.playlist-dialog-open;
+            playlist-dialog-title: root.playlist-dialog-title;
+            playlist-dialog-hint: root.playlist-dialog-hint;
+            playlist-dialog-confirm-label: root.playlist-dialog-confirm-label;
+            playlist-dialog-error: root.playlist-dialog-error;
+            playlist-dialog-allow-delete: root.playlist-dialog-allow-delete;
+            playlist-dialog-name <=> root.playlist-dialog-name;
+            playlist-dialog-description <=> root.playlist-dialog-description;
+            confirm-open: root.confirm-open;
+            confirm-title: root.confirm-title;
+            confirm-message: root.confirm-message;
             confirm-label: root.confirm-label;
-            cancel => {
-                root.confirm-cancel();
-            }
-            confirm => {
-                root.confirm-accept();
-            }
+            song-actions-open: root.song-actions-open;
+            song-actions-title: root.song-actions-title;
+            song-actions-can-remove: root.song-actions-can-remove;
+            add-dialog-open: root.add-dialog-open;
+            add-dialog-playlist: root.add-dialog-playlist;
+            add-dialog-error: root.add-dialog-error;
+            add-dialog-loading: root.add-dialog-loading;
+            add-dialog-selected-count: root.add-dialog-selected-count;
+            add-dialog-candidates: root.add-dialog-candidates;
+            search-dialog-open: root.search-dialog-open;
+            search-dialog-query <=> root.search-dialog-query;
+            search-dialog-results: root.search-dialog-results;
+            search-dialog-searching: root.search-dialog-searching;
+            search-dialog-has-searched: root.search-dialog-has-searched;
+            search-dialog-error: root.search-dialog-error;
+            search-dialog-selected-count: root.search-dialog-selected-count;
+            search-dialog-submitting: root.search-dialog-submitting;
+            playlist-dialog-cancel => { root.playlist-dialog-cancel(); }
+            playlist-dialog-confirm(name, description) => { root.playlist-dialog-confirm(name, description); }
+            playlist-dialog-delete => { root.playlist-dialog-delete(); }
+            confirm-cancel => { root.confirm-cancel(); }
+            confirm-accept => { root.confirm-accept(); }
+            song-actions-cancel => { root.song-actions-cancel(); }
+            song-actions-remove => { root.song-actions-remove(); }
+            song-actions-delete => { root.song-actions-delete(); }
+            add-songs-close => { root.add-songs-close(); }
+            add-songs-toggle(id) => { root.add-songs-toggle(id); }
+            add-songs-confirm => { root.add-songs-confirm(); }
+            search-add-close => { root.search-add-close(); }
+            search-add-submit(text) => { root.search-add-submit(text); }
+            search-add-toggle(key) => { root.search-add-toggle(key); }
+            search-add-confirm => { root.search-add-confirm(); }
         }
 
-        if root.song-actions-open : SongActionsDialog {
-            x: 0;
-            y: 0;
-            width: root.width;
-            height: root.height;
-            song-title: root.song-actions-title;
-            can-remove-from-playlist: root.song-actions-can-remove;
-            cancel => {
-                root.song-actions-cancel();
-            }
-            remove-from-playlist => {
-                root.song-actions-remove();
-            }
-            delete-song => {
-                root.song-actions-delete();
-            }
-        }
-
-        if root.add-dialog-open : AddSongsDialog {
-            x: 0;
-            y: 0;
-            width: root.width;
-            height: root.height;
-            playlist-name: root.add-dialog-playlist;
-            candidates: root.add-dialog-candidates;
-            loading: root.add-dialog-loading;
-            error-text: root.add-dialog-error;
-            selected-count: root.add-dialog-selected-count;
-            cancel => {
-                root.add-songs-close();
-            }
-            toggle(id) => {
-                root.add-songs-toggle(id);
-            }
-            confirm => {
-                root.add-songs-confirm();
-            }
-        }
-
-        if root.search-dialog-open : SearchAddDialog {
-            x: 0;
-            y: 0;
-            width: root.width;
-            height: root.height;
-            query <=> root.search-dialog-query;
-            results: root.search-dialog-results;
-            searching: root.search-dialog-searching;
-            has-searched: root.search-dialog-has-searched;
-            error-text: root.search-dialog-error;
-            selected-count: root.search-dialog-selected-count;
-            submitting: root.search-dialog-submitting;
-            cancel => {
-                root.search-add-close();
-            }
-            submit(text) => {
-                root.search-add-submit(text);
-            }
-            toggle(key) => {
-                root.search-add-toggle(key);
-            }
-            confirm => {
-                root.search-add-confirm();
-            }
-        }
-
-        if root.cache-consent-open : CacheConsentDialog {
-            x: 0;
-            y: 0;
-            width: root.width;
-            height: root.height;
-            accept => {
-                root.cache-consent-accept();
-            }
-            decline => {
-                root.cache-consent-decline();
-            }
-        }
-
-        if root.cache-dialog-open : CacheManageDialog {
-            x: 0;
-            y: 0;
-            width: root.width;
-            height: root.height;
-            enabled: root.cache-enabled;
-            usage-text: root.cache-usage-text;
-            count-text: root.cache-count-text;
-            toggle-label: root.cache-toggle-label;
-            has-failed: root.cache-has-failed;
-            close => {
-                root.cache-dialog-close();
-            }
-            toggle => {
-                root.cache-toggle();
-            }
-            retry-failed => {
-                root.cache-retry-failed();
-            }
-            clear-request => {
-                root.cache-clear-request();
-            }
+        UtilityDialogs {
+            x: 0; y: 0; width: parent.width; height: parent.height;
+            cache-consent-open: root.cache-consent-open;
+            settings-open: root.settings-open;
+            close-to-tray: root.close-to-tray;
+            autostart: root.autostart;
+            hotkey-play-pause: root.hotkey-play-pause;
+            hotkey-previous: root.hotkey-previous;
+            hotkey-next: root.hotkey-next;
+            hotkey-toggle-window: root.hotkey-toggle-window;
+            hotkey-capturing: root.hotkey-capturing;
+            hotkey-capture-title: root.hotkey-capture-title;
+            hotkey-input <=> root.hotkey-input;
+            settings-error: root.settings-error;
+            cache-dialog-open: root.cache-dialog-open;
+            cache-enabled: root.cache-enabled;
+            cache-toggle-label: root.cache-toggle-label;
+            cache-usage-text: root.cache-usage-text;
+            cache-count-text: root.cache-count-text;
+            cache-has-failed: root.cache-has-failed;
+            cache-consent-accept => { root.cache-consent-accept(); }
+            cache-consent-decline => { root.cache-consent-decline(); }
+            settings-close => { root.settings-close(); }
+            set-close-to-tray(to-tray) => { root.set-close-to-tray(to-tray); }
+            toggle-autostart => { root.toggle-autostart(); }
+            begin-hotkey-capture(index) => { root.begin-hotkey-capture(index); }
+            cancel-hotkey-capture => { root.cancel-hotkey-capture(); }
+            confirm-hotkey-capture(text) => { root.confirm-hotkey-capture(text); }
+            pick-hotkey-key(token) => { root.pick-hotkey-key(token); }
+            reset-hotkeys => { root.reset-hotkeys(); }
+            cache-dialog-close => { root.cache-dialog-close(); }
+            cache-toggle => { root.cache-toggle(); }
+            cache-retry-failed => { root.cache-retry-failed(); }
+            cache-clear-request => { root.cache-clear-request(); }
         }
     }
 }

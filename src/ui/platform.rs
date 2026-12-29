@@ -108,6 +108,10 @@ impl AppState {
                 self.light_theme = light;
                 Vec::new()
             }
+            PlatformEvent::HotKeysUpdated { failed } => {
+                self.handle_hotkeys_updated(failed);
+                Vec::new()
+            }
         }
     }
 }
@@ -147,6 +151,10 @@ pub(crate) fn dispatch_platform_event(
         let Some(ui) = ui.upgrade() else {
             return;
         };
+        let toggle_window = matches!(
+            event,
+            PlatformEvent::GlobalHotKey(GlobalHotKey::ToggleWindow)
+        );
         let commands = {
             let mut state = lock_state(&state);
             state.handle_platform_event(event)
@@ -163,7 +171,7 @@ pub(crate) fn dispatch_platform_event(
             render::snapshot(&state)
         };
         snapshot.apply(&ui);
-        if event == PlatformEvent::GlobalHotKey(GlobalHotKey::ToggleWindow) {
+        if toggle_window {
             crate::tray::toggle_main_window(&ui);
         }
     }) {

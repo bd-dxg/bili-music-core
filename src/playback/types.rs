@@ -69,6 +69,12 @@ pub enum PlaybackCommand {
     RecoverAfterSuspend {
         position_secs: f64,
     },
+    /// 用给定队列从指定歌曲与位置开始播放（启动恢复上次会话后点击播放）。
+    PlayQueueAt {
+        items: Vec<PlaybackItem>,
+        start_index: usize,
+        position_secs: f64,
+    },
     SetVolume(f32),
     SetMode(PlayMode),
     Stop,

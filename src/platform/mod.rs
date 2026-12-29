@@ -6,12 +6,19 @@ mod smtc;
 mod theme;
 mod types;
 #[cfg(windows)]
+mod autostart;
+#[cfg(windows)]
 mod win;
 #[cfg(windows)]
 mod window;
 
-pub use types::{GlobalHotKey, MediaButton, PlatformEvent, PlatformPlaybackState};
+pub use types::{
+    GlobalHotKey, HotKeyConfig, MediaButton, PlatformEvent, PlatformPlaybackState,
+    action_from_index, action_label, parse_key_token,
+};
 
+#[cfg(windows)]
+pub use autostart::set_enabled as set_autostart;
 #[cfg(windows)]
 pub use aumid::init_app_identity;
 #[cfg(windows)]
@@ -23,22 +30,30 @@ pub use win::PlatformIntegration;
 pub fn init_app_identity() {}
 
 #[cfg(not(windows))]
+pub fn set_autostart(_enabled: bool) -> Result<(), String> {
+    Ok(())
+}
+
+#[cfg(not(windows))]
 pub fn system_uses_light_theme() -> bool {
     false
 }
 
 #[cfg(not(windows))]
 mod stub {
-    use super::{PlatformEvent, PlatformPlaybackState};
+    use super::{HotKeyConfig, PlatformEvent, PlatformPlaybackState};
 
     pub struct PlatformIntegration;
 
     impl PlatformIntegration {
         pub fn start(
+            _initial_hotkeys: HotKeyConfig,
             _on_event: impl Fn(PlatformEvent) + Send + Sync + 'static,
         ) -> Result<Self, String> {
             Ok(Self)
         }
+
+        pub fn update_hotkeys(&self, _config: HotKeyConfig) {}
 
         pub fn update_now_playing(
             &self,

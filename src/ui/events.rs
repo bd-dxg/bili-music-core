@@ -1,5 +1,6 @@
 use crate::ui::model::{
-    ActiveView, PlaylistMeta, UiPlaylist, ViewData, WorkerCommand, WorkerEvent,
+    ActiveView, PlaylistMeta, RestoredPlayback, UiPlaylist, UiSong, ViewData, WorkerCommand,
+    WorkerEvent,
 };
 use crate::ui::state::AppState;
 
@@ -15,6 +16,8 @@ impl AppState {
                 {
                     self.apply_view_data(data.view, false);
                 }
+                self.apply_preferences(&data.preferences);
+                self.apply_restore(data.restore);
                 Vec::new()
             }
             WorkerEvent::Initialized(Err(err)) | WorkerEvent::Fatal(err) => {
@@ -134,7 +137,74 @@ impl AppState {
             WorkerEvent::LibrarySongsAdded { token, result } => {
                 self.handle_library_songs_added(token, result)
             }
+            WorkerEvent::PreferencesSaved { result } => {
+                self.handle_preferences_saved(&result);
+                Vec::new()
+            }
+            WorkerEvent::PlaybackSessionSaved { result } => {
+                if let Err(err) = result {
+                    eprintln!("[bili-music] 保存播放进度失败: {}", err.message);
+                }
+                Vec::new()
+            }
+            WorkerEvent::HistoryRecorded { result } => {
+                match result {
+                    Ok(()) if self.active_view == ActiveView::History => {
+                        return self.view_loading_command().into_iter().collect();
+                    }
+                    Ok(()) => {}
+                    Err(err) => {
+                        eprintln!("[bili-music] 记录播放历史失败: {}", err.message);
+                    }
+                }
+                Vec::new()
+            }
+            WorkerEvent::HistoryCleared { result } => {
+                match result {
+                    Ok(()) => self.clear_notice(),
+                    Err(err) => self.set_error(err.message),
+                }
+                if self.active_view == ActiveView::History {
+                    self.view_loading_command().into_iter().collect()
+                } else {
+                    Vec::new()
+                }
+            }
         }
+    }
+
+    /// 恢复上次播放会话到界面状态：只更新展示与待续播位置，不启动播放。
+    pub(crate) fn apply_restore(&mut self, restore: Option<RestoredPlayback>) {
+        let Some(restore) = restore else {
+            self.restored_playback = None;
+            return;
+        };
+        let Some(item) = restore.items.get(restore.current_index).cloned() else {
+            return;
+        };
+        let duration = item.duration.max(0);
+        self.progress = if duration > 0 {
+            (restore.position_secs / duration as f64).clamp(0.0, 1.0) as f32
+        } else {
+            0.0
+        };
+        self.current_song = Some(UiSong {
+            id: item.song_id,
+            bvid: item.bvid.clone(),
+            cid: item.cid,
+            title: item.title.clone(),
+            artist: item.artist.clone(),
+            duration: item.duration,
+            favorite: item.favorite,
+            accent: item.accent,
+            cover: item.cover.clone(),
+            cache_status: None,
+        });
+        if self.songs.iter().any(|song| song.id == item.song_id) {
+            self.selected_id = Some(item.song_id);
+        }
+        self.last_saved_position_secs = restore.position_secs;
+        self.restored_playback = Some(restore);
     }
 
     pub(crate) fn apply_view_data(&mut self, data: ViewData, append: bool) {

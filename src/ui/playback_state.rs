@@ -1,11 +1,13 @@
 use std::time::Duration;
 use std::time::Instant;
 
-use crate::ui::model::UiSong;
-use crate::ui::state::{AppState, PlayMode};
-use bili_music_core::playback::{
-    PlaybackCommand, PlaybackEvent, PlaybackItem, PlaybackStatus, QueueSnapshot,
-};
+use crate::ui::model::{UiSong, WorkerCommand};
+use crate::ui::state::AppState;
+use bili_music_core::music::preferences::play_mode_key;
+use bili_music_core::playback::{PlaybackCommand, PlaybackItem, PlaybackStatus};
+
+#[path = "playback_events.rs"]
+mod events;
 
 impl AppState {
     pub(crate) fn playback_current_item(&self) -> Option<&PlaybackItem> {
@@ -49,6 +51,30 @@ impl AppState {
         {
             return Some(PlaybackCommand::TogglePlay);
         }
+        if let Some(restored) = self.restored_playback.take()
+            && !restored.items.is_empty()
+        {
+            let index = restored.current_index.min(restored.items.len() - 1);
+            let item = restored.items[index].clone();
+            let favorite = self.known_favorite(&item);
+            self.current_song = Some(UiSong {
+                id: item.song_id,
+                bvid: item.bvid,
+                cid: item.cid,
+                title: item.title,
+                artist: item.artist,
+                duration: item.duration,
+                favorite,
+                accent: item.accent,
+                cover: item.cover,
+                cache_status: None,
+            });
+            return Some(PlaybackCommand::PlayQueueAt {
+                items: restored.items,
+                start_index: index,
+                position_secs: restored.position_secs,
+            });
+        }
         if let Some(index) = self.selected_view_index() {
             return Some(PlaybackCommand::PlayQueue {
                 items: self.build_play_items(),
@@ -70,6 +96,7 @@ impl AppState {
     /// 双击列表歌曲：以当前视图歌曲重建队列并从该歌曲开始播放。
     pub(crate) fn play_song_command(&mut self, song_id: i64) -> Option<PlaybackCommand> {
         self.suspend_resume_position = None;
+        self.restored_playback = None;
         let index = self.songs.iter().position(|song| song.id == song_id)?;
         Some(PlaybackCommand::PlayQueue {
             items: self.build_play_items(),
@@ -102,6 +129,7 @@ impl AppState {
 
     pub(crate) fn play_next_command(&mut self) -> Option<PlaybackCommand> {
         self.suspend_resume_position = None;
+        self.restored_playback = None;
         if self.playback_queue.is_empty() {
             let items = self.build_play_items();
             if items.is_empty() {
@@ -115,6 +143,7 @@ impl AppState {
 
     pub(crate) fn play_prev_command(&mut self) -> Option<PlaybackCommand> {
         self.suspend_resume_position = None;
+        self.restored_playback = None;
         if self.playback_queue.is_empty() {
             let items = self.build_play_items();
             if items.is_empty() {
@@ -150,16 +179,31 @@ impl AppState {
         }
         let ratio = ratio.clamp(0.0, 1.0);
         self.volume = ratio;
+        self.pending_worker.push(WorkerCommand::SavePreferences {
+            volume: Some(ratio),
+            play_mode: None,
+            close_to_tray: None,
+            autostart: None,
+            hotkeys_json: None,
+        });
         Some(PlaybackCommand::SetVolume(ratio))
     }
 
     pub(crate) fn cycle_mode_command(&mut self) -> Option<PlaybackCommand> {
         self.mode = self.mode.next();
+        self.pending_worker.push(WorkerCommand::SavePreferences {
+            volume: None,
+            play_mode: Some(play_mode_key(self.mode.to_audio()).to_string()),
+            close_to_tray: None,
+            autostart: None,
+            hotkeys_json: None,
+        });
         Some(PlaybackCommand::SetMode(self.mode.to_audio()))
     }
 
     pub(crate) fn select_queue_song_command(&mut self, song_id: i64) -> Option<PlaybackCommand> {
         self.suspend_resume_position = None;
+        self.restored_playback = None;
         let index = self
             .playback_queue
             .iter()
@@ -167,89 +211,9 @@ impl AppState {
         Some(PlaybackCommand::PlayIndex(index))
     }
 
-    pub(crate) fn handle_playback_event(&mut self, event: PlaybackEvent) {
-        match event {
-            PlaybackEvent::Queue(snapshot) => self.apply_queue_snapshot(snapshot),
-            PlaybackEvent::State(status) => {
-                self.set_playback_status(status);
-                if status == PlaybackStatus::Stopped {
-                    self.progress = 0.0;
-                }
-            }
-            PlaybackEvent::Progress {
-                position_secs,
-                duration_secs,
-            } => {
-                self.progress = if duration_secs > 0.0 {
-                    (position_secs / duration_secs).clamp(0.0, 1.0) as f32
-                } else {
-                    0.0
-                };
-            }
-            PlaybackEvent::Error { message } => {
-                self.set_error(message);
-            }
-        }
+    /// 退出前保存当前播放会话进度。
+    pub(crate) fn queue_session_save(&mut self, position_secs: f64) {
+        self.push_session_save(position_secs);
     }
 
-    fn set_playback_status(&mut self, status: PlaybackStatus) {
-        self.playback_status = status;
-        self.playing = status == PlaybackStatus::Playing;
-    }
-
-    fn apply_queue_snapshot(&mut self, snapshot: QueueSnapshot) {
-        self.playback_queue = snapshot.items;
-        self.playback_current_index = snapshot.current_index;
-        self.mode = PlayMode::from_audio(snapshot.mode);
-        self.volume = snapshot.volume;
-        self.set_playback_status(snapshot.status);
-        let Some(item) = self.playback_current_item().cloned() else {
-            return;
-        };
-        let favorite = self.known_favorite(&item);
-        let same_song = self
-            .current_song
-            .as_ref()
-            .is_some_and(|song| song.id == item.song_id);
-        if same_song {
-            if let Some(song) = self.current_song.as_mut() {
-                song.bvid = item.bvid;
-                song.cid = item.cid;
-                song.title = item.title;
-                song.artist = item.artist;
-                song.duration = item.duration;
-                song.favorite = favorite;
-                song.accent = item.accent;
-                song.cover = item.cover;
-            }
-        } else {
-            self.current_song = Some(UiSong {
-                id: item.song_id,
-                bvid: item.bvid,
-                cid: item.cid,
-                title: item.title,
-                artist: item.artist,
-                duration: item.duration,
-                favorite,
-                accent: item.accent,
-                cover: item.cover,
-                cache_status: None,
-            });
-            self.progress = 0.0;
-        }
-    }
-
-    fn known_favorite(&self, item: &PlaybackItem) -> bool {
-        if let Some(song) = self.songs.iter().find(|song| song.id == item.song_id) {
-            return song.favorite;
-        }
-        if let Some(song) = self
-            .current_song
-            .as_ref()
-            .filter(|song| song.id == item.song_id)
-        {
-            return song.favorite;
-        }
-        item.favorite
-    }
 }

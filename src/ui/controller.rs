@@ -1,17 +1,19 @@
 use std::cell::RefCell;
 use std::rc::Rc;
+use std::sync::atomic::AtomicBool;
 use std::sync::mpsc::{self, Sender};
 use std::sync::{Arc, Mutex};
 
 use slint::{Timer, Weak};
 
 use crate::MainWindow;
-use crate::platform::PlatformIntegration;
+use crate::platform::{HotKeyConfig, PlatformIntegration};
 use crate::ui::cover_worker::{CoverWorker, start_cover_worker};
 use crate::ui::dispatch::{
     dispatch_cache_event, dispatch_from_worker, dispatch_playback_event, dispatch_search_event,
     lock_state,
 };
+use crate::ui::service::load_startup_preferences;
 use crate::ui::model::{SearchCommand, UiError, WorkerCommand};
 use crate::ui::platform::{PlatformSlot, PlaybackSenderSlot, dispatch_platform_event};
 use crate::ui::render;
@@ -20,6 +22,9 @@ use crate::ui::state::AppState;
 use crate::ui::worker::LibraryWorker;
 use bili_music_core::cache::{CacheCommand, CacheRuntime, CacheWorker};
 use bili_music_core::playback::{PlaybackCommand, PlaybackController};
+
+#[path = "controller_hooks.rs"]
+mod hooks;
 
 pub struct UiController {
     pub(crate) ui: Weak<MainWindow>,
@@ -31,10 +36,11 @@ pub struct UiController {
     playback: RefCell<Option<PlaybackController>>,
     platform_slot: PlatformSlot,
     cache_connection: RefCell<Option<(Sender<CacheCommand>, CacheWorker)>>,
+    exit_on_close: Arc<AtomicBool>,
 }
 
 impl UiController {
-    pub fn new(ui: Weak<MainWindow>) -> Rc<Self> {
+    pub fn new(ui: Weak<MainWindow>, exit_on_close: Arc<AtomicBool>) -> Rc<Self> {
         let mut state = AppState::new();
         state.light_theme = crate::platform::system_uses_light_theme();
         Rc::new(Self {
@@ -47,6 +53,7 @@ impl UiController {
             playback: RefCell::new(None),
             platform_slot: Arc::new(Mutex::new(None)),
             cache_connection: RefCell::new(None),
+            exit_on_close,
         })
     }
 
@@ -71,6 +78,9 @@ impl UiController {
         let cache_sender = cache_runtime
             .as_ref()
             .and_then(|runtime| self.start_cache(Arc::clone(runtime)));
+        let startup_prefs = load_startup_preferences();
+        self.set_exit_on_close(!startup_prefs.close_to_tray);
+        self.with_state(|state| state.apply_preferences(&startup_prefs));
         let (sender, receiver) = mpsc::channel();
         let state = Arc::clone(&self.state);
         let ui_weak = self.ui.clone();
@@ -131,6 +141,7 @@ impl UiController {
                 let playback_ui = self.ui.clone();
                 let playback_platform = Arc::clone(&self.platform_slot);
                 let playback_covers = cover_sender.clone();
+                let playback_library = sender.clone();
                 PlaybackController::spawn_with_cache(
                     move |event| {
                         dispatch_playback_event(
@@ -139,6 +150,7 @@ impl UiController {
                             playback_ui.clone(),
                             Arc::clone(&playback_platform),
                             playback_covers.clone(),
+                            playback_library.clone(),
                         );
                     },
                     runtime,
@@ -149,6 +161,7 @@ impl UiController {
                 let playback_ui = self.ui.clone();
                 let playback_platform = Arc::clone(&self.platform_slot);
                 let playback_covers = cover_sender.clone();
+                let playback_library = sender.clone();
                 PlaybackController::spawn(move |event| {
                     dispatch_playback_event(
                         event,
@@ -156,22 +169,28 @@ impl UiController {
                         playback_ui.clone(),
                         Arc::clone(&playback_platform),
                         playback_covers.clone(),
+                        playback_library.clone(),
                     );
                 })
             }
         };
+        playback.send(PlaybackCommand::SetVolume(startup_prefs.volume));
+        playback.send(PlaybackCommand::SetMode(startup_prefs.play_mode));
         let playback_sender: PlaybackSenderSlot = Arc::new(Mutex::new(playback.command_sender()));
         *self.playback.borrow_mut() = Some(playback);
         let platform_state = Arc::clone(&self.state);
         let platform_ui = self.ui.clone();
-        match PlatformIntegration::start(move |event| {
-            dispatch_platform_event(
-                event,
-                Arc::clone(&platform_state),
-                platform_ui.clone(),
-                Arc::clone(&playback_sender),
-            );
-        }) {
+        match PlatformIntegration::start(
+            HotKeyConfig::from_json(&startup_prefs.hotkeys_json),
+            move |event| {
+                dispatch_platform_event(
+                    event,
+                    Arc::clone(&platform_state),
+                    platform_ui.clone(),
+                    Arc::clone(&playback_sender),
+                );
+            },
+        ) {
             Ok(platform) => {
                 let mut slot = self
                     .platform_slot
@@ -225,8 +244,14 @@ impl UiController {
 
     pub(crate) fn apply_commands(&self, ui: &MainWindow, commands: Vec<WorkerCommand>) {
         self.send(commands);
+        self.flush_pending_worker();
         self.flush_pending_cache();
         self.sync(ui);
+    }
+
+    fn flush_pending_worker(&self) {
+        let commands = self.with_state(|state| state.take_pending_worker());
+        self.send(commands);
     }
 
     fn flush_pending_cache(&self) {
@@ -246,30 +271,6 @@ impl UiController {
         }
     }
 
-    pub(crate) fn apply_cache_command(&self, ui: &MainWindow, command: Option<CacheCommand>) {
-        if let Some(command) = command {
-            self.send_cache(vec![command]);
-        }
-        self.sync(ui);
-    }
-
-    pub(crate) fn apply_search_commands(&self, ui: &MainWindow, commands: Vec<SearchCommand>) {
-        if let Some(connection) = self.search_connection.borrow().as_ref() {
-            for command in commands {
-                let _ = connection.0.send(command);
-            }
-        }
-        self.sync(ui);
-    }
-
-    pub(crate) fn apply_playback_command(&self, ui: &MainWindow, command: Option<PlaybackCommand>) {
-        if let Some(command) = command
-            && let Some(playback) = self.playback.borrow().as_ref()
-        {
-            playback.send(command);
-        }
-        self.sync(ui);
-    }
 }
 
 impl Drop for UiController {

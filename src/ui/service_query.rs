@@ -90,6 +90,7 @@ pub(crate) fn load_view(
                 })
             }
         }
+        ActiveView::History => crate::ui::service_history::load_history_view(service, keyword, offset),
         ActiveView::Playlist(id) => {
             let detail = service.playlists().get_playlist(id)?;
             let favorites = favorite_ids(service)?;

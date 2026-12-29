@@ -122,10 +122,12 @@ export component Sidebar inherits Rectangle {
     in property <bool> cache-enabled: false;
     callback navigate-library();
     callback navigate-favorites();
+    callback navigate-history();
     callback select-playlist(int);
     callback playlist-more(int);
     callback create-playlist-requested();
     callback open-cache-manager();
+    callback open-settings();
 
     width: Theme.sidebar-width;
     background: Theme.bg-sidebar;
@@ -182,6 +184,14 @@ export component Sidebar inherits Rectangle {
             active: root.active-page == "favorites";
             clicked => {
                 root.navigate-favorites();
+            }
+        }
+        NavButton {
+            label: "最近播放";
+            glyph: "◷";
+            active: root.active-page == "history";
+            clicked => {
+                root.navigate-history();
             }
         }
         Rectangle {
@@ -251,6 +261,13 @@ export component Sidebar inherits Rectangle {
             compact: true;
             clicked => {
                 root.open-cache-manager();
+            }
+        }
+        FlatButton {
+            label: "设置";
+            compact: true;
+            clicked => {
+                root.open-settings();
             }
         }
         Rectangle {
