@@ -8,6 +8,8 @@ use super::backend::{AudioFactory, AudioSink, SourceProvider};
 use super::friendly_error;
 use super::types::{PlaybackCommand, PlaybackEvent, PlaybackItem, PlaybackStatus};
 
+#[path = "worker_control.rs"]
+mod control;
 #[path = "worker_poll.rs"]
 mod poll;
 #[path = "worker_queue.rs"]
@@ -67,11 +69,23 @@ impl PlaybackWorker {
 
     pub(crate) fn run(mut self, rx: Receiver<PlaybackCommand>) {
         loop {
-            match rx.recv_timeout(TICK) {
-                Ok(PlaybackCommand::Shutdown) => break,
-                Ok(command) => self.handle_command(command),
-                Err(RecvTimeoutError::Timeout) => {}
-                Err(RecvTimeoutError::Disconnected) => break,
+            // 空闲（无会话、无恢复任务）时阻塞等待命令，避免 100ms 定时轮询。
+            let command = if self.needs_tick() {
+                match rx.recv_timeout(TICK) {
+                    Ok(command) => Some(command),
+                    Err(RecvTimeoutError::Timeout) => None,
+                    Err(RecvTimeoutError::Disconnected) => break,
+                }
+            } else {
+                match rx.recv() {
+                    Ok(command) => Some(command),
+                    Err(_) => break,
+                }
+            };
+            match command {
+                Some(PlaybackCommand::Shutdown) => break,
+                Some(command) => self.handle_command(command),
+                None => {}
             }
             self.poll();
         }
@@ -79,6 +93,14 @@ impl PlaybackWorker {
         if let Some(engine) = self.engine.take() {
             engine.stop();
         }
+    }
+
+    fn needs_tick(&self) -> bool {
+        // 仅播放中（需要自然结束检测与进度事件）或恢复流程需要定时 tick；
+        // 空闲与暂停时阻塞等待命令，避免后台空转。
+        (self.session.is_some() && self.status == PlaybackStatus::Playing)
+            || self.pending_recovery.is_some()
+            || self.recovery_watch.is_some()
     }
 
     fn handle_command(&mut self, command: PlaybackCommand) {
@@ -191,91 +213,5 @@ impl PlaybackWorker {
             }
         }
         true
-    }
-
-    /// 幂等播放：播放中忽略，暂停时恢复，停止/错误时从当前队列项重新开始。
-    fn play(&mut self) {
-        if self.status != PlaybackStatus::Playing {
-            self.toggle_play();
-        }
-    }
-
-    /// 幂等暂停：仅在播放中暂停，其他状态忽略。
-    fn pause(&mut self) {
-        if self.status == PlaybackStatus::Playing {
-            self.toggle_play();
-        }
-    }
-
-    fn toggle_play(&mut self) {
-        match self.status {
-            PlaybackStatus::Playing => {
-                if let Some(session) = self.session.as_mut() {
-                    session.want_paused = true;
-                }
-                if let Some(engine) = self.engine.as_deref() {
-                    engine.pause();
-                }
-                self.set_status(PlaybackStatus::Paused);
-                self.emit_progress_now();
-            }
-            PlaybackStatus::Paused => {
-                if self.engine.is_none() || self.session.is_none() {
-                    if self.pending_recovery.is_some() {
-                        self.attempt_recovery();
-                    } else if !self.retry_failed_recovery() {
-                        self.start_play(0, false);
-                    }
-                    return;
-                }
-                if let Some(session) = self.session.as_mut() {
-                    session.want_paused = false;
-                }
-                if let Some(engine) = self.engine.as_deref() {
-                    engine.resume();
-                }
-                self.set_status(PlaybackStatus::Playing);
-            }
-            PlaybackStatus::Stopped | PlaybackStatus::Error => {
-                if self.queue.current().is_none() && !self.queue.is_empty() {
-                    self.queue.set_current(0);
-                }
-                if self.queue.current().is_some() && !self.retry_failed_recovery() {
-                    self.start_play(0, false);
-                }
-            }
-        }
-    }
-
-    fn stop(&mut self) {
-        self.session = None;
-        if let Some(engine) = self.engine.as_deref() {
-            engine.stop();
-        }
-        self.set_status(PlaybackStatus::Stopped);
-        self.emit_progress_now();
-    }
-
-    fn seek(&mut self, secs: f64) {
-        if !secs.is_finite() || !self.status.is_active() {
-            return;
-        }
-        let Some(item) = self.queue.current().cloned() else {
-            return;
-        };
-        let duration = item.duration.max(0) as f64;
-        if duration <= 0.0 {
-            return;
-        }
-        let target = secs.clamp(0.0, duration);
-        let rate = self
-            .engine
-            .as_deref()
-            .map(|engine| engine.sample_rate())
-            .filter(|rate| *rate > 0)
-            .unwrap_or(48_000);
-        let frame = (target * rate as f64).round().max(0.0) as u64;
-        let paused = self.status == PlaybackStatus::Paused;
-        self.start_play(frame, paused);
     }
 }

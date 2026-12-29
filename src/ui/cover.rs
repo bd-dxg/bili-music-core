@@ -13,7 +13,8 @@ use crate::ui::platform::{PlatformSlot, sync_platform};
 use crate::ui::render;
 use crate::ui::state::AppState;
 
-/// 内存中保留的解码封面图像上限（约 30MB），超出按插入顺序淘汰最旧项。
+/// 内存中保留的解码封面图像上限（单张 160×160 RGBA 约 100KB，单一缓存约 30MB），
+/// 超出按插入顺序淘汰最旧项。像素缓存与 UI 图像缓存共用同一上限，避免 UI 缓存双倍常驻。
 pub(crate) const MAX_COVER_IMAGES: usize = 300;
 
 /// 解码后的封面像素（可跨线程，slint::Image 不可跨线程）。
@@ -164,7 +165,7 @@ fn cached_image(url: &str, pixels: Arc<CoverPixels>) -> Image {
         {
             cache.order.push_back(url.to_string());
         }
-        while cache.order.len() > MAX_COVER_IMAGES * 2 {
+        while cache.order.len() > MAX_COVER_IMAGES {
             if let Some(old) = cache.order.pop_front() {
                 cache.entries.remove(&old);
             }

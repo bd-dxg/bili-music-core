@@ -1,4 +1,5 @@
 use std::sync::Arc;
+use std::sync::OnceLock;
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::thread::{self, JoinHandle};
 use std::time::Duration;
@@ -18,28 +19,29 @@ pub trait AudioUrlProvider: Send + Sync {
     fn resolve(&self, bvid: String, cid: i64) -> ResolveFuture<'static>;
 }
 
-pub struct BilibiliAudioProvider {
-    client: Arc<BilibiliClient>,
+/// 懒初始化的 B 站解析器：首次下载时才创建 HTTP 客户端（本地缓存默认关闭）。
+#[derive(Default)]
+struct LazyBilibiliProvider {
+    client: OnceLock<Result<Arc<BilibiliClient>, String>>,
 }
 
-impl AudioUrlProvider for BilibiliAudioProvider {
+impl AudioUrlProvider for LazyBilibiliProvider {
     fn resolve(&self, bvid: String, cid: i64) -> ResolveFuture<'static> {
-        let client = Arc::clone(&self.client);
+        let client = self
+            .client
+            .get_or_init(|| {
+                BilibiliClient::new(None)
+                    .map(Arc::new)
+                    .map_err(|e| e.to_string())
+            })
+            .clone();
         Box::pin(async move {
+            let client = client?;
             client
                 .resolve_audio(&bvid, Some(cid))
                 .await
                 .map_err(|e| e.to_string())
         })
-    }
-}
-
-struct FailingProvider(String);
-
-impl AudioUrlProvider for FailingProvider {
-    fn resolve(&self, _bvid: String, _cid: i64) -> ResolveFuture<'static> {
-        let message = self.0.clone();
-        Box::pin(async move { Err(message) })
     }
 }
 
@@ -51,13 +53,7 @@ pub struct CacheWorker {
 
 impl CacheWorker {
     pub fn spawn(runtime: Arc<CacheRuntime>) -> Self {
-        let provider: Arc<dyn AudioUrlProvider> = match BilibiliClient::new(None) {
-            Ok(client) => Arc::new(BilibiliAudioProvider {
-                client: Arc::new(client),
-            }),
-            Err(err) => Arc::new(FailingProvider(format!("初始化 B 站客户端失败: {err}"))),
-        };
-        Self::spawn_with(runtime, provider)
+        Self::spawn_with(runtime, Arc::new(LazyBilibiliProvider::default()))
     }
 
     pub fn spawn_with(runtime: Arc<CacheRuntime>, resolver: Arc<dyn AudioUrlProvider>) -> Self {
@@ -111,22 +107,7 @@ fn run_worker(
     runtime.set_enqueue_sender(Some(enqueue_sender.clone()));
     runtime.prune_orphans();
     runtime.emit_summary();
-    let client = match reqwest::Client::builder()
-        .connect_timeout(Duration::from_secs(8))
-        .read_timeout(Duration::from_secs(20))
-        .build()
-    {
-        Ok(client) => client,
-        Err(err) => {
-            eprintln!(
-                "[bili-music] 初始化缓存下载客户端失败: {}",
-                err.without_url()
-            );
-            runtime.set_enqueue_sender(None);
-            return;
-        }
-    };
-    let mut state = WorkerState::new(runtime, resolver, client, enqueue_sender);
+    let mut state = WorkerState::new(runtime, resolver, enqueue_sender);
     if state.runtime.is_enabled() {
         let keys = state
             .runtime
@@ -138,16 +119,26 @@ fn run_worker(
         state.enqueue(keys);
     }
     loop {
-        match receiver.recv_timeout(TICK) {
-            Ok(CacheCommand::Shutdown) => break,
-            Ok(command) => {
+        // 无排队/下载任务时阻塞等待命令，避免空闲时 100ms 定时轮询。
+        let command = if state.has_pending_work() {
+            match receiver.recv_timeout(TICK) {
+                Ok(command) => Some(command),
+                Err(RecvTimeoutError::Timeout) => None,
+                Err(RecvTimeoutError::Disconnected) => break,
+            }
+        } else {
+            match receiver.recv() {
+                Ok(command) => Some(command),
+                Err(_) => break,
+            }
+        };
+        match command {
+            Some(CacheCommand::Shutdown) => break,
+            Some(command) => {
                 state.reap();
                 handle_command(&mut state, command);
             }
-            Err(RecvTimeoutError::Timeout) => {
-                state.reap();
-            }
-            Err(RecvTimeoutError::Disconnected) => break,
+            None => state.reap(),
         }
         state.start_jobs();
     }

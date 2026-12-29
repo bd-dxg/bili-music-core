@@ -16,6 +16,11 @@ image = { version = "0.25.10", default-features = false, features = ["jpeg", "pn
 symphonia = { version = "0.6.1", default-features = false, features = ["isomp4", "aac"] }
 rusqlite = { version = "0.44.0", features = ["bundled"] }
 
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
+
 [target.'cfg(windows)'.dependencies]
 windows = { version = "0.62.2", features = [
     "Foundation",

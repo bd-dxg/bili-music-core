@@ -3,6 +3,7 @@ use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::Sender;
 use std::thread::{self, JoinHandle};
+use std::time::Duration;
 
 use crate::cache::download::run_job;
 use crate::cache::metadata;
@@ -22,7 +23,7 @@ struct Job {
 pub(super) struct WorkerState {
     pub(super) runtime: Arc<CacheRuntime>,
     resolver: Arc<dyn AudioUrlProvider>,
-    client: reqwest::Client,
+    client: Option<reqwest::Client>,
     pub(super) enqueue_sender: Sender<CacheCommand>,
     queue: VecDeque<CacheKey>,
     queued: HashSet<CacheKey>,
@@ -33,18 +34,22 @@ impl WorkerState {
     pub(super) fn new(
         runtime: Arc<CacheRuntime>,
         resolver: Arc<dyn AudioUrlProvider>,
-        client: reqwest::Client,
         enqueue_sender: Sender<CacheCommand>,
     ) -> Self {
         Self {
             runtime,
             resolver,
-            client,
+            client: None,
             enqueue_sender,
             queue: VecDeque::new(),
             queued: HashSet::new(),
             jobs: Vec::new(),
         }
+    }
+
+    /// 是否有排队或进行中的下载任务；没有时可以阻塞等待命令。
+    pub(super) fn has_pending_work(&self) -> bool {
+        !self.queue.is_empty() || !self.jobs.is_empty()
     }
 
     pub(super) fn enqueue(&mut self, keys: Vec<CacheKey>) {
@@ -91,6 +96,27 @@ impl WorkerState {
     }
 
     pub(super) fn start_jobs(&mut self) {
+        if self.queue.is_empty() || !self.runtime.is_enabled() {
+            return;
+        }
+        if self.client.is_none() {
+            match reqwest::Client::builder()
+                .connect_timeout(Duration::from_secs(8))
+                .read_timeout(Duration::from_secs(20))
+                .build()
+            {
+                Ok(client) => self.client = Some(client),
+                Err(err) => {
+                    eprintln!(
+                        "[bili-music] 初始化缓存下载客户端失败: {}",
+                        err.without_url()
+                    );
+                    self.queue.clear();
+                    self.queued.clear();
+                    return;
+                }
+            }
+        }
         while self.jobs.len() < MAX_CONCURRENT && self.runtime.is_enabled() {
             let Some(key) = self.queue.pop_front() else {
                 break;
@@ -102,7 +128,11 @@ impl WorkerState {
             let cancel = Arc::new(AtomicBool::new(false));
             let runtime = Arc::clone(&self.runtime);
             let resolver = Arc::clone(&self.resolver);
-            let client = self.client.clone();
+            let client = self
+                .client
+                .as_ref()
+                .expect("缓存下载客户端应在启动任务前创建")
+                .clone();
             let job_key = key.clone();
             let job_cancel = Arc::clone(&cancel);
             let handle = thread::Builder::new()

@@ -57,11 +57,20 @@ impl SearchWorker {
         let join = thread::Builder::new()
             .name("bili-music-search".to_string())
             .spawn(move || {
-                let source = factory();
+                // 懒初始化：首次搜索时才创建 Tokio runtime 与 B 站 HTTP 客户端。
+                let mut factory = Some(factory);
+                let mut source: Option<Result<Box<dyn SearchSource>, UiError>> = None;
                 while let Ok(command) = receiver.recv() {
                     match command {
                         SearchCommand::Search { token, input } => {
-                            let result = match &source {
+                            let source = source.get_or_insert_with(|| {
+                                factory.take().map(|create| create()).unwrap_or_else(|| {
+                                    Err(UiError {
+                                        message: "搜索服务不可用，请重启应用".to_string(),
+                                    })
+                                })
+                            });
+                            let result = match source {
                                 Ok(source) => source.search(&input),
                                 Err(err) => Err(err.clone()),
                             };

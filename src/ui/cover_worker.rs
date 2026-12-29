@@ -29,17 +29,16 @@ impl CoverWorker {
         receiver: Receiver<CoverCommand>,
         on_event: impl Fn(CoverEvent) + Send + 'static,
     ) -> Self {
-        match CoverLoader::new() {
-            Ok(loader) => {
-                Self::spawn_loader(sender, receiver, on_event, move |url| loader.load(url))
+        // 懒初始化：首次请求封面时才创建 Tokio runtime、HTTP 客户端与缓存目录。
+        let mut loader: Option<Result<CoverLoader, String>> = None;
+        Self::spawn_loader(sender, receiver, on_event, move |url| {
+            let loader =
+                loader.get_or_insert_with(|| CoverLoader::new().map_err(|e| e.to_string()));
+            match loader {
+                Ok(loader) => loader.load(url),
+                Err(message) => Err(CoverError::Io(message.clone())),
             }
-            Err(err) => {
-                let message = err.to_string();
-                Self::spawn_loader(sender, receiver, on_event, move |_| {
-                    Err(CoverError::Io(message.clone()))
-                })
-            }
-        }
+        })
     }
 
     #[cfg(test)]
