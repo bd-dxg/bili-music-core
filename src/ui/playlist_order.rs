@@ -2,16 +2,13 @@ use crate::ui::model::{ActiveView, OrderView, UiError, WorkerCommand};
 use crate::ui::state::AppState;
 
 impl AppState {
-    /// 歌曲列表拖拽重排：歌单/音乐库/我喜欢的均支持（未搜索、非批量模式、非最近播放）。
+    /// 歌曲列表拖拽重排：歌单/音乐库/我喜欢的均支持（非批量模式、非最近播放）。
     pub(crate) fn reorder_songs_command(
         &mut self,
         from: usize,
         to: usize,
     ) -> Vec<WorkerCommand> {
-        if self.blocked_by_fatal()
-            || self.bulk_mode
-            || !self.search_text.trim().is_empty()
-        {
+        if self.blocked_by_fatal() || self.bulk_mode {
             return Vec::new();
         }
         let len = self.songs.len();

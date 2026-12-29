@@ -59,19 +59,8 @@ fn fatal_error_clears_data_and_blocks_actions() {
         Some("无法打开音乐库：测试错误")
     );
     assert!(state.navigate_library().is_empty());
-    assert!(state.request_search_refresh().is_empty());
     assert!(state.request_toggle_favorite(1).is_empty());
     assert!(state.open_add_songs_dialog().is_empty());
-}
-
-#[test]
-fn search_editing_only_updates_text_until_refresh_requested() {
-    let mut state = state_with_songs(3);
-    state.edit_search("  Lemon  ");
-    assert_eq!(state.search_text, "  Lemon  ");
-    let commands = state.request_search_refresh();
-    assert_eq!(commands.len(), 1);
-    assert!(state.view_loading);
 }
 
 #[test]

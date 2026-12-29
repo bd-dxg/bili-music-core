@@ -11,7 +11,7 @@ Phase 3A 实现播放器主界面骨架、组件拆分、集中管理的模拟�
 | 自绘标题条 (36px)：应用图标 + BiliMusic | 关闭 ×             |
 +--------------------------------------------------------------+
 | 左侧 Sidebar (232px) | 中间内容区                            |
-| 音乐库               | 页面标题 + 搜索框 + 新建歌单按钮      |
+| 音乐库               | 页面标题 + 批量操作/搜索添加/新建歌单按钮 |
 | 我喜欢的             | 歌曲列表（表头 + 歌曲行 / 空状态）    |
 | 我的歌单 + 新建      | [播放队列侧栏覆盖层，可开关]          |
 | 歌单列表             |                                        |
@@ -56,7 +56,6 @@ Phase 3A 实现播放器主界面骨架、组件拆分、集中管理的模拟�
 | `ui/types.slint` | `SongItem` / `PlaylistItem` / `QueueItem` | Rust→Slint 的展示数据结构 |
 | `ui/theme.slint` | `Theme` | 统一颜色、圆角、尺寸常量 |
 | `ui/components/cover_art.slint` | `CoverArt` | 无图片依赖的封面色块占位 |
-| `ui/components/search_box.slint` | `SearchBox` | 搜索输入框、占位文字、焦点边框；文本通过双向绑定同步给父组件 |
 | `ui/components/controls.slint` | `HeartButton` / `IconButton` / `FlatButton` / `SeekBar` | 收藏按钮、图标/播放按钮、文字按钮、可点击/拖动进度条 |
 | `ui/components/sidebar.slint` | `Sidebar`（内部 `NavButton` / `PlaylistRow`） | 导航、我喜欢的、歌单列表、新建歌单入口（顶部不再显示品牌大字、副标题与“导航”标题） |
 | `ui/components/song_list.slint` | `SongList` | 表头、滚动歌曲列表、空状态提示 |
@@ -77,10 +76,10 @@ Phase 3A 实现播放器主界面骨架、组件拆分、集中管理的模拟�
 | `src/main.rs` | 创建 `MainWindow` 与 `UiController`，绑定回调、初始同步、显示窗口、创建托盘、运行事件循环；保留 `toggle-play` / `quit-app` 以兼容 `src/tray.rs` |
 | `src/ui/mod.rs` | 声明并导出 `UiController` 与内部模块；挂载单元测试 |
 | `src/ui/mock.rs` | 集中定义 `MockSong` / `MockPlaylist`、10 首模拟歌曲、3 个模拟歌单、时间格式化 |
-| `src/ui/state.rs` | `AppState`：当前视图、搜索词、选中/当前歌曲、收藏、播放状态、进度、音量、4 种播放模式、歌单创建与过滤逻辑（不直接依赖 Slint） |
+| `src/ui/state.rs` | `AppState`：当前视图、选中/当前歌曲、收藏、播放状态、进度、音量、4 种播放模式、歌单创建与过滤逻辑（不直接依赖 Slint） |
 | `src/ui/render.rs` | `AppState::sync(&MainWindow)`：把状态转换为 `SongItem` / `PlaylistItem` / `QueueItem` 模型及播放器/页头属性 |
 | `src/ui/controller.rs` | `UiController`：注册全部 Slint 回调，把操作委托给 `AppState` 并触发 `sync` |
-| `src/ui/state_tests.rs` | 纯状态单元测试：初始数据、视图/搜索过滤、收藏/选歌/新建歌单、4 种播放模式、进度/音量边界 |
+| `src/ui/state_tests.rs` | 纯状态单元测试：初始数据、视图切换、收藏/选歌/新建歌单、4 种播放模式、进度/音量边界 |
 
 ### 通信流程
 
@@ -94,7 +93,7 @@ Slint 用户操作
 ```
 
 - Rust 只通过 `slint::ModelRc` + `VecModel` 与生成的结构体类型推送数据，Slint 不直接调用 SQLite/网络/音频。
-- 搜索框/新建歌单输入框使用 Slint 双向绑定（`<=>`），清空搜索或重置表单由 Rust 设置对应属性完成。
+- 新建歌单输入框使用 Slint 双向绑定（`<=>`），重置表单由 Rust 设置对应属性完成。
 - 弹窗与队列面板的“是否显示”属于纯展示状态，保留在 `MainWindow` 的 `playlist-dialog-open` / `queue-open` 属性中；其余业务数据由 Rust 管理。
 
 ## 5. 模拟数据（Phase 3A 历史记录；Phase 3B 已删除 `src/ui/mock.rs`，正式运行不再使用模拟数据）
@@ -111,16 +110,15 @@ Slint 用户操作
 
 1. 左侧“音乐库 / 我喜欢的”导航切换，内容区标题、副标题与列表同步更新。
 2. 左侧歌单点击切换到对应歌单详情；新建歌单自动进入其详情页。
-3. 顶部“＋ 新建歌单”或侧栏“＋ 新建”打开模态框，可输入名称/描述，确认后在侧栏新增歌单（0 首）并清空搜索。
+3. 顶部“＋ 新建歌单”或侧栏“＋ 新建”打开模态框，可输入名称/描述，确认后在侧栏新增歌单（0 首）并重置输入。
 4. 点击歌曲行切换当前选中/当前歌曲，底部播放器同步歌曲信息并重置模拟进度。
 5. 点击歌曲行红心或底部红心切换模拟收藏；在“我喜欢的”视图中取消收藏后该歌曲从列表消失。
-6. 搜索框按标题/作者大小写不敏感过滤当前列表；空结果与空歌单显示不同空状态提示。
-7. 底部“播放/暂停”按钮切换模拟播放状态。
-8. 上一首/下一首按当前播放模式切换模拟当前歌曲；单曲循环保持当前曲目并重置进度，顺序播放在两端不越界，列表循环回绕，随机播放不连续重复当前曲目。
-9. 点击/拖动进度条修改模拟播放进度并换算当前时间。
-10. 点击/拖动音量条修改模拟音量并显示百分比。
-11. 播放模式按钮在顺序播放、单曲循环、列表循环、随机播放之间循环切换。
-12. 点击“队列”打开/关闭右侧模拟播放队列面板；队列显示全部 10 首、当前曲目高亮，支持点击切换当前曲目。
+6. 底部“播放/暂停”按钮切换模拟播放状态。
+7. 上一首/下一首按当前播放模式切换模拟当前歌曲；单曲循环保持当前曲目并重置进度，顺序播放在两端不越界，列表循环回绕，随机播放不连续重复当前曲目。
+8. 点击/拖动进度条修改模拟播放进度并换算当前时间。
+9. 点击/拖动音量条修改模拟音量并显示百分比。
+10. 播放模式按钮在顺序播放、单曲循环、列表循环、随机播放之间循环切换。
+11. 点击“队列”打开/关闭右侧模拟播放队列面板；队列显示全部 10 首、当前曲目高亮，支持点击切换当前曲目。
 
 删除歌曲/删除歌单等危险操作本阶段仅保留视觉入口（歌曲行末的 `···` 与歌单行末的 `···`），不执行真实删除。
 
@@ -150,7 +148,7 @@ Slint 用户操作
 - 已接入真实 B 站播放与 B 站搜索/添加歌曲（播放 URL 在播放时解析，不写入数据库）。
 - 搜索结果显示封面色块占位，不加载网络图片；封面 URL 已规范化为 HTTPS 并入库，真实图片缓存留待 Phase 5。
 - 关键词搜索仅取第一页前 20 条，逐条获取视频详情（CID）约 1.7–3.7s，无分页/加载更多；只添加视频第一 P。
-- 音乐库搜索使用 Phase 2 Service（FTS5/LIKE）；收藏页/歌单页因 Service 无 keyword 接口，由 UI 适配层对返回数据做本地过滤。
+- 主界面不再提供本地歌曲搜索框，仅保留顶部“＋ 搜索添加”用于 B 站网络搜索添加歌曲。
 - 新建歌单名称为空时由 Service 拒绝，弹窗保持打开并显示“歌单名称不能为空”。
 - 添加歌曲弹窗（歌单内本地选歌）仅加载最近 500 首歌曲，暂无弹窗内搜索/分页。
 - 媒体控制符号（如 `⏮`/`♫`）在部分字体下不出字形，底部播放器改用 `«` / `播放/暂停` / `»` 文本按钮，避免软件渲染器字体回退问题。
@@ -169,11 +167,11 @@ Slint 用户操作
 | `src/ui/error.rs` | `MusicError`/打开失败到中文短提示的映射与错误日志 |
 | `src/ui/service.rs`、`service_query.rs` | 执行 `WorkerCommand`；装载列表/歌单/候选歌曲；调用 MusicService |
 | `src/ui/worker.rs` | 单后台线程持有 MusicService，串行处理命令并回传事件 |
-| `src/ui/actions.rs`、`dialogs.rs` | 导航、搜索、收藏、弹窗与表单操作的命令构造 |
+| `src/ui/actions.rs`、`dialogs.rs` | 导航、收藏、弹窗与表单操作的命令构造 |
 | `src/ui/events.rs`、`playlist_events.rs` | 处理 worker 事件、按刷新策略更新状态并生成后续命令 |
 | `src/ui/state.rs`、`playback_state.rs` | `AppState` 与 UI 状态（Phase 3C 播放状态由 PlaybackEvent 同步，playback_state 负责播放命令/事件转换） |
 | `src/ui/render.rs`、`render_text.rs`、`render_apply.rs` | 状态快照、文案/空状态/分页信息与 Slint 属性/模型推送 |
-| `src/ui/controller.rs`、`bindings.rs`、`dialog_bindings.rs` | worker 连接、搜索防抖、Slint 回调注册 |
+| `src/ui/controller.rs`、`bindings.rs`、`dialog_bindings.rs` | worker 连接、Slint 回调注册 |
 | `src/ui/*_tests.rs`、`test_support.rs` | 使用独立数据库的 UI/Service 集成测试 |
 
 ### 9.2 数据流与线程通信
@@ -184,8 +182,7 @@ Slint 回调 → UiController/AppState → WorkerCommand → LibraryWorker 线�
   → WorkerEvent → slint::invoke_from_event_loop → AppState → UiSnapshot → Slint
 ```
 
-- 后台线程独占数据库连接；UI 线程不直接读写 SQLite。
-- 搜索输入使用 Slint 单次 Timer 防抖 200ms；不使用周期轮询。
+- 后台线程独占数据库连接；UI 线程不直接读写 SQLite，不使用周期轮询。
 - 请求携带递增 token，过期响应丢弃。
 - 数据库打开/迁移/读取失败通过 `Fatal` 事件显示“音乐库无法加载”和中文原因，不退回模拟数据。
 
@@ -328,7 +325,7 @@ Slint 回调 → UiController/AppState → PlaybackCommand → PlaybackControlle
 | `ui/components/sidebar.slint` | 新增「最近播放」导航入口与「设置」按钮 |
 | `ui/main.slint` | 窗口对外属性/回调声明与转发：挂载 AppShell 与两个弹窗层（≤300 行） |
 | `ui/components/app_shell.slint` | 主界面布局：Sidebar + 内容区（HeaderBar / 通知条 / SongList / QueuePanel）+ BottomPlayer |
-| `ui/components/header_bar.slint` | 页头区域：页面标题/副标题、加载提示、清空历史、搜索框与添加/新建按钮 |
+| `ui/components/header_bar.slint` | 页头区域：页面标题/副标题、加载提示、清空历史、批量操作与搜索添加/添加/新建按钮 |
 | `ui/components/library_dialogs.slint` | 音乐库/歌单/搜索相关模态弹窗层（Playlist/Confirm/SongActions/AddSongs/SearchAdd） |
 | `ui/components/utility_dialogs.slint` | 缓存与设置相关模态弹窗层（CacheConsent/Settings/CacheManage） |
 | `src/ui/settings.rs`、`settings_bindings.rs`、`settings_tests.rs` | 设置弹窗状态、关闭行为/开机启动/热键捕获校验与持久化、平台热键更新、失败项提示、测试 |
@@ -338,7 +335,7 @@ Slint 回调 → UiController/AppState → PlaybackCommand → PlaybackControlle
 
 ### 14.2 交互与数据流
 
-- 侧边栏「最近播放」切换到历史视图：按最近播放时间倒序展示，支持搜索过滤与清空历史（复用 ConfirmDialog 二次确认）；空状态提示“还没有播放历史”；删除歌曲后条目自动消失。
+- 侧边栏「最近播放」切换到历史视图：按最近播放时间倒序展示并支持清空历史（复用 ConfirmDialog 二次确认）；空状态提示“还没有播放历史”；删除歌曲后条目自动消失。
 - 播放开始时记录历史（重复播放更新播放时间，最多 200 条）；播放进度变化按 ≥5 秒或状态变化触发会话保存，退出前额外保存当前进度。
 - 启动时加载偏好与会话：恢复当前歌曲与进度并保持暂停，点播放通过 `PlayQueueAt` 从原位置继续；音量与播放模式变更即持久化。
 - 设置弹窗：「修改」某热键后进入捕获面板（不改变弹窗高度），输入字母/数字或点方向键；重复按键或非法输入在弹窗内显示错误并保留捕获态；保存后立即向平台线程发送 `UpdateHotKeys` 注销旧注册并按新配置注册，注册失败项通过 `HotKeysUpdated` 事件回传并在弹窗提示。
@@ -369,7 +366,7 @@ Slint 回调 → UiController/AppState → PlaybackCommand → PlaybackControlle
 - 队列面板：行内 ↑/↓ 调整顺序（保持当前歌曲播放不中断、当前索引跟随）；× 移除（移除当前项时切到下一首或停止，暂停态保持暂停）；顶部「清空」弹出确认弹窗后停止播放并清空；队列为空时写入空会话，重启不再恢复旧队列。
 - 歌曲操作菜单：新增「加入播放队列」（追加末尾）与「下一首播放」（插入当前之后，无当前项时插到开头）；只修改队列不自动切歌。
 - 全局批量：头部「批量操作」进入批量模式，歌曲行显示勾选框，点击行切换选中；操作条显示已选数量并提供入队/下一首播放/从歌单移除/清空选择；切视图、删除歌曲或视图重载时清理失效选中；歌单批量移除弹确认后由服务层事务移除。
-- 歌单拖拽排序：`app_shell` 对歌单、音乐库、「我喜欢的」计算 `reorderable`（搜索词为空时）；按下手柄或在歌曲行空白处按住并移动超过 6px 进入拖拽（普通点击保持选中），拖动中显示跟随光标的 Ghost 浮层（2px 主题色描边纯色卡片，避免软件渲染模糊阴影卡顿），松手后按视图分别发 `MovePlaylistSong` / `MoveLibrarySong` / `MoveFavoriteSong`；歌单写回 `playlist_songs.position`，音乐库与「我喜欢的」将自定义顺序存入 settings（首次拖动后生效，默认仍按添加/收藏时间倒序，新增歌曲或新收藏置前）。
+- 歌单拖拽排序：`app_shell` 对歌单、音乐库、「我喜欢的」计算 `reorderable`；按下手柄或在歌曲行空白处按住并移动超过 6px 进入拖拽（普通点击保持选中），拖动中显示跟随光标的 Ghost 浮层（2px 主题色描边纯色卡片，避免软件渲染模糊阴影卡顿），松手后按视图分别发 `MovePlaylistSong` / `MoveLibrarySong` / `MoveFavoriteSong`；歌单写回 `playlist_songs.position`，音乐库与「我喜欢的」将自定义顺序存入 settings（首次拖动后生效，默认仍按添加/收藏时间倒序，新增歌曲或新收藏置前）。
 
 ### 15.3 验证与已知限制
 

@@ -1,27 +1,11 @@
 use std::rc::Rc;
-use std::time::Duration;
 
-use slint::{ComponentHandle, TimerMode};
+use slint::ComponentHandle;
 
 use crate::MainWindow;
 use crate::ui::controller::UiController;
 
 impl UiController {
-    fn schedule_search(self: &Rc<Self>) {
-        let weak_ctrl = Rc::downgrade(self);
-        let weak_ui = self.ui.clone();
-        self.search_timer.start(
-            TimerMode::SingleShot,
-            Duration::from_millis(200),
-            move || {
-                if let (Some(ctrl), Some(ui)) = (weak_ctrl.upgrade(), weak_ui.upgrade()) {
-                    let commands = ctrl.with_state(|state| state.request_search_refresh());
-                    ctrl.apply_commands(&ui, commands);
-                }
-            },
-        );
-    }
-
     pub fn bind(self: &Rc<Self>, ui: &MainWindow) {
         self.bind_dialogs(ui);
         self.bind_bulk(ui);
@@ -30,7 +14,6 @@ impl UiController {
             let ctrl = Rc::clone(self);
             ui.on_navigate_library(move || {
                 if let Some(ui) = ctrl.ui.upgrade() {
-                    ctrl.search_timer.stop();
                     let commands = ctrl.with_state(|state| state.navigate_library());
                     ctrl.apply_commands(&ui, commands);
                 }
@@ -40,7 +23,6 @@ impl UiController {
             let ctrl = Rc::clone(self);
             ui.on_navigate_favorites(move || {
                 if let Some(ui) = ctrl.ui.upgrade() {
-                    ctrl.search_timer.stop();
                     let commands = ctrl.with_state(|state| state.navigate_favorites());
                     ctrl.apply_commands(&ui, commands);
                 }
@@ -50,7 +32,6 @@ impl UiController {
             let ctrl = Rc::clone(self);
             ui.on_navigate_history(move || {
                 if let Some(ui) = ctrl.ui.upgrade() {
-                    ctrl.search_timer.stop();
                     let commands = ctrl.with_state(|state| state.navigate_history());
                     ctrl.apply_commands(&ui, commands);
                 }
@@ -69,20 +50,9 @@ impl UiController {
             let ctrl = Rc::clone(self);
             ui.on_select_playlist(move |playlist_id| {
                 if let Some(ui) = ctrl.ui.upgrade() {
-                    ctrl.search_timer.stop();
                     let id = i64::from(playlist_id);
                     let commands = ctrl.with_state(|state| state.select_playlist(id));
                     ctrl.apply_commands(&ui, commands);
-                }
-            });
-        }
-        {
-            let ctrl = Rc::clone(self);
-            ui.on_search_changed(move |query| {
-                if let Some(ui) = ctrl.ui.upgrade() {
-                    ctrl.with_state(|state| state.edit_search(query.as_str()));
-                    ctrl.sync(&ui);
-                    ctrl.schedule_search();
                 }
             });
         }

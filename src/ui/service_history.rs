@@ -4,25 +4,19 @@ use bili_music_core::playback::PlaybackItem;
 
 use crate::ui::cache::cache_statuses;
 use crate::ui::model::{RestoredPlayback, ViewData};
-use crate::ui::service_query::{favorite_ids, filter_songs, page_songs, ui_song};
+use crate::ui::service_query::{favorite_ids, page_songs, ui_song};
 
-/// 加载「最近播放」视图：按播放时间倒序，支持关键词过滤。
+/// 加载「最近播放」视图：按播放时间倒序。
 pub(crate) fn load_history_view(
     service: &MusicService,
-    keyword: &str,
     offset: u32,
 ) -> Result<ViewData, MusicError> {
     let favorites = favorite_ids(service)?;
     let entries = service.history().list_all()?;
     let songs: Vec<Song> = entries.into_iter().map(|entry| entry.song).collect();
-    let matched = if keyword.is_empty() {
-        songs
-    } else {
-        filter_songs(songs, keyword)
-    };
-    let total = matched.len() as u64;
-    let statuses = cache_statuses(service, &matched);
-    let items = page_songs(matched, offset, |song| {
+    let total = songs.len() as u64;
+    let statuses = cache_statuses(service, &songs);
+    let items = page_songs(songs, offset, |song| {
         ui_song(
             song,
             favorites.contains(&song.id),

@@ -62,8 +62,8 @@ component DragGhost inherits Rectangle {
 
 export component SongList inherits Rectangle {
     in property <[SongItem]> songs;
-    in property <string> empty-title: "没有找到匹配的歌曲";
-    in property <string> empty-hint: "试试其他关键词，或切换到「音乐库」";
+    in property <string> empty-title: "暂无歌曲";
+    in property <string> empty-hint: "";
     in property <bool> has-more: false;
     in property <bool> loading-more: false;
     in property <bool> bulk-mode: false;

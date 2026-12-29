@@ -1,5 +1,4 @@
 import { Theme } from "../theme.slint";
-import { SearchBox } from "search_box.slint";
 import { FlatButton } from "controls.slint";
 
 export component HeaderBar inherits HorizontalLayout {
@@ -9,10 +8,8 @@ export component HeaderBar inherits HorizontalLayout {
     in property <int> active-playlist-id;
     in property <bool> loading;
     in property <bool> bulk-mode;
-    in-out property <string> search-text;
     callback clear-history-request();
     callback toggle-bulk-mode();
-    callback search-changed(string);
     callback search-add-open();
     callback add-songs-open();
     callback open-create-playlist();
@@ -60,14 +57,6 @@ export component HeaderBar inherits HorizontalLayout {
         active: root.bulk-mode;
         clicked => {
             root.toggle-bulk-mode();
-        }
-    }
-
-    SearchBox {
-        width: 180px;
-        text <=> root.search-text;
-        edited(value) => {
-            root.search-changed(value);
         }
     }
 

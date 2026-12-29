@@ -22,7 +22,6 @@ export component MainWindow inherits Window {
     in-out property <string> page-title: "音乐库"; in-out property <string> page-subtitle: "正在加载音乐库…";
     in-out property <string> active-nav: "library";
     in-out property <int> active-playlist-id: -1;
-    in-out property <string> search-text: "";
     in-out property <[SongItem]> songs: [];
     in-out property <[PlaylistItem]> playlists: [];
     in-out property <[QueueItem]> queue-items: [];
@@ -90,7 +89,6 @@ export component MainWindow inherits Window {
     callback playlist-dialog-cancel();
     callback playlist-dialog-confirm(string, string);
     callback playlist-dialog-delete();
-    callback search-changed(string);
     callback select-song(int);
     callback toggle-favorite(int);
     callback toggle-current-favorite();
@@ -141,7 +139,6 @@ export component MainWindow inherits Window {
             active-nav: root.active-nav;
             active-playlist-id: root.active-playlist-id;
             loading: root.loading;
-            search-text <=> root.search-text;
             songs: root.songs;
             playlists: root.playlists;
             queue-items: root.queue-items;
@@ -175,7 +172,6 @@ export component MainWindow inherits Window {
             select-playlist(id) => { root.select-playlist(id); }
             playlist-more(id) => { root.playlist-more(id); }
             open-create-playlist => { root.open-create-playlist(); }
-            search-changed(value) => { root.search-changed(value); }
             search-add-open => { root.search-add-open(); }
             add-songs-open => { root.add-songs-open(); }
             dismiss-notice => { root.dismiss-notice(); }

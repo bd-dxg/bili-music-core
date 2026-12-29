@@ -153,10 +153,14 @@ fn view_reload_prunes_hidden_bulk_selection() {
     harness.state.toggle_bulk_song(ids[0]);
     harness.state.toggle_bulk_song(ids[1]);
 
-    harness.state.edit_search("Lemon");
-    let commands = harness.state.request_search_refresh();
+    harness.service.library().delete_song(ids[0]).unwrap();
+    let commands = harness
+        .state
+        .view_loading_command()
+        .into_iter()
+        .collect();
     harness.drive(commands);
-    assert_eq!(harness.state.songs.len(), 1);
+    assert_eq!(harness.state.songs.len(), 2);
     assert_eq!(
         harness.state.bulk_selected.iter().copied().collect::<Vec<_>>(),
         vec![ids[1]]

@@ -15,7 +15,7 @@ pub(crate) fn initial_event(service: &MusicService) -> WorkerEvent {
 }
 
 fn bootstrap(service: &MusicService) -> Result<InitialData, MusicError> {
-    let view = load_view(service, ActiveView::Library, "", 0)?;
+    let view = load_view(service, ActiveView::Library, 0)?;
     let playlists = load_playlists(service)?;
     let preferences = service.preferences().load().unwrap_or_default();
     let restore = load_restore_session(service).unwrap_or(None);
@@ -77,11 +77,10 @@ pub(crate) fn execute(service: &MusicService, command: WorkerCommand) -> WorkerE
         WorkerCommand::LoadView {
             token,
             view,
-            query,
             offset,
             append,
         } => {
-            let result = load_view(service, view, &query, offset)
+            let result = load_view(service, view, offset)
                 .map_err(|err| music_error(err, "加载列表"));
             WorkerEvent::ViewLoaded {
                 token,

@@ -18,9 +18,6 @@ impl UiSnapshot {
         ui.set_page_subtitle(self.page_subtitle.into());
         ui.set_active_nav(self.active_nav.into());
         ui.set_active_playlist_id(self.active_playlist_id);
-        if ui.get_search_text().as_str() != self.search_text {
-            ui.set_search_text(self.search_text.into());
-        }
         ui.set_empty_title(self.empty_title.into());
         ui.set_empty_hint(self.empty_hint.into());
         ui.set_loading(self.loading);

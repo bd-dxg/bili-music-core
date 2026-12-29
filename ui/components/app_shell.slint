@@ -11,7 +11,7 @@ import { FlatButton } from "controls.slint";
 export component AppShell inherits Rectangle {
     in property <string> page-title; in property <string> page-subtitle;
     in property <string> active-nav; in property <int> active-playlist-id;
-    in property <bool> loading; in-out property <string> search-text;
+    in property <bool> loading;
     in property <[SongItem]> songs; in property <[PlaylistItem]> playlists;
     in property <[QueueItem]> queue-items; in property <int> queue-count;
     in property <string> empty-title; in property <string> empty-hint;
@@ -35,7 +35,6 @@ export component AppShell inherits Rectangle {
     callback select-playlist(int);
     callback playlist-more(int);
     callback open-create-playlist();
-    callback search-changed(string);
     callback search-add-open();
     callback add-songs-open();
     callback dismiss-notice();
@@ -128,15 +127,11 @@ export component AppShell inherits Rectangle {
                         active-playlist-id: root.active-playlist-id;
                         loading: root.loading;
                         bulk-mode: root.bulk-mode;
-                        search-text <=> root.search-text;
                         clear-history-request => {
                             root.clear-history-request();
                         }
                         toggle-bulk-mode => {
                             root.toggle-bulk-mode();
-                        }
-                        search-changed(value) => {
-                            root.search-changed(value);
                         }
                         search-add-open => {
                             root.search-add-open();
@@ -203,7 +198,7 @@ export component AppShell inherits Rectangle {
                         vertical-stretch: 1;
                         songs: root.songs;
                         bulk-mode: root.bulk-mode;
-                        reorderable: (root.active-nav == "playlist" || root.active-nav == "library" || root.active-nav == "favorites") && root.search-text == "";
+                        reorderable: (root.active-nav == "playlist" || root.active-nav == "library" || root.active-nav == "favorites");
                         empty-title: root.empty-title;
                         empty-hint: root.empty-hint;
                         has-more: root.has-more;

@@ -39,23 +39,11 @@ impl AppState {
         }
         self.active_view = view;
         self.exit_bulk_mode();
-        self.search_text.clear();
         self.songs.clear();
         self.total_songs = 0;
         self.selected_id = None;
         self.last_song_click = None;
         self.loading_more = false;
-        self.view_loading_command().into_iter().collect()
-    }
-
-    pub(crate) fn edit_search(&mut self, query: &str) {
-        self.search_text = query.to_string();
-    }
-
-    pub(crate) fn request_search_refresh(&mut self) -> Vec<WorkerCommand> {
-        if self.blocked_by_fatal() {
-            return Vec::new();
-        }
         self.view_loading_command().into_iter().collect()
     }
 

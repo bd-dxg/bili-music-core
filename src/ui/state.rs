@@ -18,7 +18,6 @@ pub(crate) struct Notice {
 
 pub(crate) struct AppState {
     pub(crate) active_view: ActiveView,
-    pub(crate) search_text: String,
     pub(crate) songs: Vec<UiSong>,
     pub(crate) total_songs: u64,
     pub(crate) playlists: Vec<UiPlaylist>,
@@ -78,7 +77,6 @@ impl AppState {
     pub(crate) fn new() -> Self {
         Self {
             active_view: ActiveView::Library,
-            search_text: String::new(),
             songs: Vec::new(),
             total_songs: 0,
             playlists: Vec::new(),
@@ -227,7 +225,6 @@ impl AppState {
         Some(WorkerCommand::LoadView {
             token,
             view: self.active_view,
-            query: self.search_text.clone(),
             offset: 0,
             append: false,
         })
@@ -245,7 +242,6 @@ impl AppState {
         Some(WorkerCommand::LoadView {
             token,
             view: self.active_view,
-            query: self.search_text.clone(),
             offset,
             append: true,
         })

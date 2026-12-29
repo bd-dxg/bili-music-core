@@ -67,35 +67,6 @@ fn multi_songs_display_title_artist_duration_favorite_and_count() {
 }
 
 #[test]
-fn search_uses_service_results_and_clearing_restores_full_list() {
-    let service = MusicService::in_memory().unwrap();
-    add_song(&service, "BVsearch001", "晴天", "周杰伦", 269);
-    add_song(&service, "BVsearch002", "Lemon", "米津玄師", 255);
-    add_song(&service, "BVsearch003", "夜航星", "不才", 256);
-    let mut harness = Harness::from_service(service);
-
-    harness.state.edit_search("周杰伦");
-    let commands = harness.state.request_search_refresh();
-    harness.drive(commands);
-    assert_eq!(harness.state.songs.len(), 1);
-    assert_eq!(harness.state.songs[0].title, "晴天");
-    assert_eq!(harness.state.total_songs, 1);
-    assert_eq!(harness.snapshot().page_subtitle, "1 首歌曲");
-
-    harness.state.edit_search("");
-    let commands = harness.state.request_search_refresh();
-    harness.drive(commands);
-    assert_eq!(harness.state.songs.len(), 3);
-    assert_eq!(harness.state.total_songs, 3);
-
-    harness.state.edit_search("不存在");
-    let commands = harness.state.request_search_refresh();
-    harness.drive(commands);
-    assert!(harness.state.songs.is_empty());
-    assert_eq!(harness.snapshot().empty_title, "没有找到匹配的歌曲");
-}
-
-#[test]
 fn library_pagination_append_loads_more_songs() {
     let service = MusicService::in_memory().unwrap();
     for index in 0..105 {

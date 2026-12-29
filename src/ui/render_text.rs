@@ -72,12 +72,6 @@ pub(crate) fn empty_state(state: &AppState) -> (String, String) {
     if state.view_loading && state.songs.is_empty() {
         return ("正在加载音乐库…".to_string(), "请稍候".to_string());
     }
-    if !state.search_text.trim().is_empty() && state.songs.is_empty() {
-        return (
-            "没有找到匹配的歌曲".to_string(),
-            "试试其他关键词，或清空搜索恢复完整列表".to_string(),
-        );
-    }
     match state.active_view {
         ActiveView::Library => (
             "音乐库还是空的".to_string(),

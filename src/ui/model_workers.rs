@@ -46,7 +46,6 @@ pub(crate) enum WorkerCommand {
     LoadView {
         token: u64,
         view: ActiveView,
-        query: String,
         offset: u32,
         append: bool,
     },

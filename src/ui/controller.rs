@@ -4,7 +4,7 @@ use std::sync::atomic::AtomicBool;
 use std::sync::mpsc::{self, Sender};
 use std::sync::{Arc, Mutex};
 
-use slint::{Timer, Weak};
+use slint::Weak;
 
 use crate::MainWindow;
 use crate::platform::{HotKeyConfig, PlatformIntegration};
@@ -29,7 +29,6 @@ mod hooks;
 pub struct UiController {
     pub(crate) ui: Weak<MainWindow>,
     state: Arc<Mutex<AppState>>,
-    pub(crate) search_timer: Timer,
     connection: RefCell<Option<(Sender<WorkerCommand>, LibraryWorker)>>,
     search_connection: RefCell<Option<(Sender<SearchCommand>, SearchWorker)>>,
     cover_worker: RefCell<Option<CoverWorker>>,
@@ -46,7 +45,6 @@ impl UiController {
         Rc::new(Self {
             ui,
             state: Arc::new(Mutex::new(state)),
-            search_timer: Timer::default(),
             connection: RefCell::new(None),
             search_connection: RefCell::new(None),
             cover_worker: RefCell::new(None),

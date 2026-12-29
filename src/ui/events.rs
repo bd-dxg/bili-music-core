@@ -10,10 +10,7 @@ impl AppState {
             WorkerEvent::Initialized(Ok(data)) => {
                 self.fatal_error = None;
                 self.playlists = data.playlists;
-                if self.view_token() == 0
-                    && self.active_view == ActiveView::Library
-                    && self.search_text.is_empty()
-                {
+                if self.view_token() == 0 && self.active_view == ActiveView::Library {
                     self.apply_view_data(data.view, false);
                 }
                 self.apply_preferences(&data.preferences);
@@ -51,7 +48,6 @@ impl AppState {
                             && !self.playlists.iter().any(|playlist| playlist.id == id)
                         {
                             self.active_view = ActiveView::Library;
-                            self.search_text.clear();
                             self.songs.clear();
                             self.total_songs = 0;
                             self.selected_id = None;

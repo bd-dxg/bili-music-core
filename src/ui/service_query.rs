@@ -16,27 +16,19 @@ use crate::ui::service_order::{all_library_songs, custom_ordered_view};
 pub(crate) fn load_view(
     service: &MusicService,
     view: ActiveView,
-    query: &str,
     offset: u32,
 ) -> Result<ViewData, MusicError> {
-    let keyword = query.trim();
     match view {
         ActiveView::Library => {
-            if keyword.is_empty()
-                && let Some(custom) = service
-                    .preferences()
-                    .load_custom_order(SETTING_LIBRARY_ORDER)?
+            if let Some(custom) = service
+                .preferences()
+                .load_custom_order(SETTING_LIBRARY_ORDER)?
             {
                 let songs = all_library_songs(service)?;
                 return custom_ordered_view(service, songs, &custom, offset, false);
             }
-            let filter = if keyword.is_empty() {
-                None
-            } else {
-                Some(keyword)
-            };
             let page = service.library().list_songs(
-                filter,
+                None,
                 SongSort::CreatedAtDesc,
                 PageRequest::new(PAGE_SIZE, offset),
             )?;
@@ -60,64 +52,39 @@ pub(crate) fn load_view(
             })
         }
         ActiveView::Favorites => {
-            if keyword.is_empty()
-                && let Some(custom) = service
-                    .preferences()
-                    .load_custom_order(SETTING_FAVORITES_ORDER)?
+            if let Some(custom) = service
+                .preferences()
+                .load_custom_order(SETTING_FAVORITES_ORDER)?
             {
                 let songs = all_favorites(service)?;
                 return custom_ordered_view(service, songs, &custom, offset, true);
             }
-            if keyword.is_empty() {
-                let page = service
-                    .favorites()
-                    .list(PageRequest::new(PAGE_SIZE, offset))?;
-                let statuses = cache_statuses(service, &page.items);
-                Ok(ViewData {
-                    items: page
-                        .items
-                        .iter()
-                        .map(|song| {
-                            ui_song(
-                                song,
-                                true,
-                                statuses.get(&(song.bvid.clone(), song.cid)).copied(),
-                            )
-                        })
-                        .collect(),
-                    total: page.total,
-                    playlist: None,
-                })
-            } else {
-                let all = all_favorites(service)?;
-                let matched = filter_songs(all, keyword);
-                let statuses = cache_statuses(service, &matched);
-                let total = matched.len() as u64;
-                let items = page_songs(matched, offset, |song| {
-                    ui_song(
-                        song,
-                        true,
-                        statuses.get(&(song.bvid.clone(), song.cid)).copied(),
-                    )
-                });
-                Ok(ViewData {
-                    items,
-                    total,
-                    playlist: None,
-                })
-            }
+            let page = service
+                .favorites()
+                .list(PageRequest::new(PAGE_SIZE, offset))?;
+            let statuses = cache_statuses(service, &page.items);
+            Ok(ViewData {
+                items: page
+                    .items
+                    .iter()
+                    .map(|song| {
+                        ui_song(
+                            song,
+                            true,
+                            statuses.get(&(song.bvid.clone(), song.cid)).copied(),
+                        )
+                    })
+                    .collect(),
+                total: page.total,
+                playlist: None,
+            })
         }
-        ActiveView::History => crate::ui::service_history::load_history_view(service, keyword, offset),
+        ActiveView::History => crate::ui::service_history::load_history_view(service, offset),
         ActiveView::Playlist(id) => {
             let detail = service.playlists().get_playlist(id)?;
             let favorites = favorite_ids(service)?;
             let meta = playlist_meta(detail.playlist);
-            let all: Vec<Song> = detail.songs.into_iter().map(|item| item.song).collect();
-            let matched = if keyword.is_empty() {
-                all
-            } else {
-                filter_songs(all, keyword)
-            };
+            let matched: Vec<Song> = detail.songs.into_iter().map(|item| item.song).collect();
             let total = matched.len() as u64;
             let statuses = cache_statuses(service, &matched);
             let items = page_songs(matched, offset, |song| {
@@ -199,18 +166,6 @@ pub(crate) fn all_favorites(service: &MusicService) -> Result<Vec<Song>, MusicEr
         }
     }
     Ok(result)
-}
-
-pub(crate) fn filter_songs(songs: Vec<Song>, keyword: &str) -> Vec<Song> {
-    let needle = keyword.to_lowercase();
-    songs
-        .into_iter()
-        .filter(|song| {
-            song.title.to_lowercase().contains(&needle)
-                || song.artist.to_lowercase().contains(&needle)
-                || song.bvid.to_lowercase().contains(&needle)
-        })
-        .collect()
 }
 
 pub(crate) fn page_songs(

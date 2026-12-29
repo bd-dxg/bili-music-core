@@ -67,10 +67,6 @@ fn move_playlist_song_rejects_invalid_context() {
     assert!(harness.state.reorder_songs_command(0, 9).is_empty());
     assert!(harness.state.reorder_songs_command(9, 0).is_empty());
 
-    harness.state.edit_search("一");
-    assert!(harness.state.reorder_songs_command(0, 1).is_empty());
-    harness.state.edit_search("");
-
     harness.state.toggle_bulk_mode();
     assert!(harness.state.reorder_songs_command(0, 1).is_empty());
     harness.state.toggle_bulk_mode();
@@ -178,14 +174,11 @@ fn favorites_move_persists_custom_order() {
 }
 
 #[test]
-fn library_move_rejected_while_searching_or_bulk() {
+fn library_move_rejected_while_bulk() {
     let service = MusicService::in_memory().unwrap();
     add_song(&service, "BVlibr000001", "甲", "作者", 100);
     add_song(&service, "BVlibr000002", "乙", "作者", 100);
     let mut harness = Harness::from_service(service);
-    harness.state.edit_search("甲");
-    assert!(harness.state.reorder_songs_command(0, 1).is_empty());
-    harness.state.edit_search("");
     harness.state.toggle_bulk_mode();
     assert!(harness.state.reorder_songs_command(0, 1).is_empty());
 }

@@ -42,13 +42,6 @@ fn history_view_loads_newest_first_with_header_and_search() {
     assert_eq!(snapshot.page_title, "最近播放");
     assert_eq!(snapshot.active_nav, "history");
     assert_eq!(snapshot.page_subtitle, "3 首历史记录");
-
-    harness.state.edit_search("lemon");
-    let commands = harness.state.request_search_refresh();
-    harness.drive(commands);
-    assert_eq!(harness.state.songs.len(), 1);
-    assert_eq!(harness.state.songs[0].id, ids[1]);
-    assert_eq!(harness.state.total_songs, 1);
 }
 
 #[test]
@@ -88,7 +81,11 @@ fn deleting_song_removes_it_from_history_view() {
     let commands = harness.state.navigate_history();
     harness.drive(commands);
     harness.service.library().delete_song(ids[1]).unwrap();
-    let commands = harness.state.request_search_refresh();
+    let commands = harness
+        .state
+        .view_loading_command()
+        .into_iter()
+        .collect();
     harness.drive(commands);
     assert_eq!(harness.state.songs.len(), 2);
     assert!(harness.state.songs.iter().all(|song| song.id != ids[1]));
