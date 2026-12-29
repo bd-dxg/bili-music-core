@@ -81,7 +81,7 @@
 
 ## 当前仓库状态与下一步（给新会话）
 
-- 当前分支 `feat/playback-history-settings`（基于 `feat/cover-cache` 提交 `a8841c0`）；Phase 4、Phase 5A 本地音频缓存、AppUserModelID 小修、系统主题自适应、应用图标、全局快捷键（Phase 5C）、封面缓存与封面显示（Phase 5D）、播放历史与设置页（Phase 5E）均已完成并提交，工作区干净；仓库未配置远端，尚未 push/PR。
+- 当前分支 `main`（最新提交 `46ff8f7`，Phase 5E 已合并；基于 `a8841c0`）；Phase 4、Phase 5A 本地音频缓存、AppUserModelID 小修、系统主题自适应、应用图标、全局快捷键（Phase 5C）、封面缓存与封面显示（Phase 5D）、播放历史与设置页（Phase 5E）均已完成并合并到 `main`，工作区干净；仓库未配置远端，尚未 push/PR。
 - Phase 3D 已完成“B 站搜索与添加歌曲”：界面“＋ 搜索添加”支持关键词、BV 号、B 站视频链接/短链解析，展示标题/UP 主/封面色块/时长，识别已在音乐库歌曲，支持单首/批量添加，添加后音乐库刷新并可双击播放；详见 `docs/PHASE3D_VERIFICATION.md`。
 - Phase 4 Windows 集成代码已完成并接入：SMTC（标题/艺术家/状态/进度 + 媒体键/按钮）、托盘上一首/下一首与 tooltip、休眠挂起暂停并恢复原位播放（含设备瞬时不可用重试）、退出释放平台线程；详见 `docs/PHASE4_VERIFICATION.md`。
 - 验证：Phase 3D 基线 `cargo test` 132 passed / 9 ignored；接入 Phase 4 后 `cargo test` 146 passed / 9 ignored，`cargo clippy --all-targets -- -D warnings` 通过，`cargo build --release` 通过（21,104,128 字节）；睡眠唤醒网络重试修复待用户复测。
