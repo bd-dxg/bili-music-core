@@ -81,13 +81,13 @@
 
 ## 当前仓库状态与下一步（给新会话）
 
-- 当前分支 `feat/memory-stability`（基于 `main` 最新提交 `e20f68f`，Phase 6 已快进合并）；Phase 4、Phase 5A 本地音频缓存、AppUserModelID 小修、系统主题自适应、应用图标、全局快捷键（Phase 5C）、封面缓存与封面显示（Phase 5D）、播放历史与设置页（Phase 5E）、队列编辑/拖拽排序/批量操作（Phase 6）均已完成并合并到 `main`；仓库未配置远端，尚未 push/PR。
-- Phase 7 内存优化与 1 小时快速浸泡已完成、最终 release 冒烟通过，改动尚在工作区等待用户确认后提交（详见 `docs/PHASE7_VERIFICATION.md`）；**8 小时长测尚未执行**，等待用户后续安排（可复用 `scripts/soak.ps1` / Dagu `bili-soak`）。
+- 当前分支 `main`（最新提交 `170496f`，Phase 7 已快进合并）；Phase 4、Phase 5A 本地音频缓存、AppUserModelID 小修、系统主题自适应、应用图标、全局快捷键（Phase 5C）、封面缓存与封面显示（Phase 5D）、播放历史与设置页（Phase 5E）、队列编辑/拖拽排序/批量操作（Phase 6）、内存优化与 1 小时快速浸泡（Phase 7）均已完成并合并到 `main`，工作区干净；仓库未配置远端，尚未 push/PR。
+- Phase 7 内存优化与 1 小时快速浸泡已完成、最终 release 冒烟通过并合并到 `main`（`170496f`，详见 `docs/PHASE7_VERIFICATION.md`）；**8 小时长测尚未执行**，等待用户后续安排（可复用 `scripts/soak.ps1` / Dagu `bili-soak`）。
 - Phase 3D 已完成“B 站搜索与添加歌曲”：界面“＋ 搜索添加”支持关键词、BV 号、B 站视频链接/短链解析，展示标题/UP 主/封面色块/时长，识别已在音乐库歌曲，支持单首/批量添加，添加后音乐库刷新并可双击播放；详见 `docs/PHASE3D_VERIFICATION.md`。
 - Phase 4 Windows 集成代码已完成并接入：SMTC（标题/艺术家/状态/进度 + 媒体键/按钮）、托盘上一首/下一首与 tooltip、休眠挂起暂停并恢复原位播放（含设备瞬时不可用重试）、退出释放平台线程；详见 `docs/PHASE4_VERIFICATION.md`。
 - 验证：Phase 3D 基线 `cargo test` 132 passed / 9 ignored；接入 Phase 4 后 `cargo test` 146 passed / 9 ignored，`cargo clippy --all-targets -- -D warnings` 通过，`cargo build --release` 通过（21,104,128 字节）；睡眠唤醒网络重试修复待用户复测。
 - 当前仓库状态：Phase 4（`0e022c4`）、Phase 5A 本地音频缓存（`8634abe`）、Windows 11 媒体卡片 AppUserModelID 小修（`8b9ee72`）均已提交；系统深浅色主题自适应在 `feat/theme-adaptive` 完成并由用户实机确认通过。
-- 下一步：用户确认 Phase 7 改动后提交合并；之后按用户安排执行 8 小时稳定性长测并回填验证。用户已明确：不做歌词；不做软件内快捷键，只做全局快捷键；保留 SMTC 启动即初始化（接受空闲 WS 约 47～49MB，其中约 39MB 为 Windows 共享系统模块页；Private 约 9.8MB）。
+- 下一步：按用户安排执行 8 小时稳定性长测并回填验证。用户已明确：不做歌词；不做软件内快捷键，只做全局快捷键；保留 SMTC 启动即初始化（接受空闲 WS 约 47～49MB，其中约 39MB 为 Windows 共享系统模块页；Private 约 9.8MB）。
 - Phase 5C 全局快捷键已完成并经用户实机确认：默认固定 `Ctrl+Alt+P` 播放/暂停、`Ctrl+Alt+←/→` 上一首/下一首、`Ctrl+Alt+H` 显示/隐藏主窗口；热键冲突仅记录日志并降级；后续准备在 UI 上支持自定义；详见 `docs/PHASE5C_VERIFICATION.md`。
 - Phase 5D 封面缓存与封面显示已完成并经用户实机确认：封面始终启用、按需下载，160×160 缩略图缓存于 `%LOCALAPPDATA%\BiliMusicNative\covers`（200MB LRU），音乐库/收藏/歌单歌曲行、底部播放器、搜索结果行与系统媒体卡片显示真实封面；详见 `docs/PHASE5D_VERIFICATION.md`。
 - Phase 5E 播放历史、播放位置恢复与设置页已完成并经用户实机确认：侧边栏「最近播放」保留最近 200 条并可清空；启动恢复上次歌曲与位置并保持暂停；设置弹窗包含关闭行为、开机启动、音量/播放模式持久化与全局热键自定义；开机启动由助手验证注册表写入/删除，用户未测试重启自启；详见 `docs/PHASE5E_VERIFICATION.md`。
@@ -181,11 +181,12 @@
 - 验证：`cargo test` lib 117 + bin 109 及集成测试全部通过，`cargo clippy --all-targets -- -D warnings` 通过，`cargo build --release` 通过（23,926,272 字节）；临时 `LOCALAPPDATA` + cua-driver 验证队列编辑与清空会话、歌曲菜单入队、歌单/音乐库/我喜欢的拖拽与重启持久化、全局批量入队与歌单批量移除；用户实机确认通过；详见 `docs/PHASE6_VERIFICATION.md`。
 - 计划记录：`.planning/2026-12-29-queue-playlist-editing/`。
 
-## Phase 7：内存优化与 1 小时快速浸泡（优化完成、待用户确认提交；8 小时长测待后续）
+## Phase 7：内存优化与 1 小时快速浸泡（已完成并快进合并 main 170496f；8 小时长测待后续）
 
 - 用户决策（2026-12-29）：保留 SMTC 启动即初始化（实测延迟初始化可让空闲 WS 降约 8MB，但首次播放前媒体键/媒体卡片不可用）；先执行 1 小时快速浸泡，8 小时长测后续另行执行。
 - 优化：`Cargo.toml` 新增 `[profile.release]`（`lto = true`、`codegen-units = 1`、`strip = true`，可执行文件 23,926,272 → 20,678,656 字节）；搜索/封面/缓存 worker 的 runtime 与 HTTP 客户端懒初始化；播放与缓存 worker 空闲/暂停时阻塞等待命令、去掉 100ms 轮询；封面 UI 图像缓存上限由 600 收敛为 300（与像素缓存一致，最坏约 90MB → 60MB）；`src/playback/worker.rs` 按职责拆出 `src/playback/worker_control.rs`（217 + 91 行）；新增 `scripts/soak.ps1` 浸泡脚本与 Dagu 工作流 `bili-soak`。
 - 验证：`cargo test` lib 117 + bin 109 及集成测试全部通过，`cargo clippy --all-targets -- -D warnings` 通过，`cargo build --release` 通过（20,678,656 字节，2026-12-30 01:02:45）；临时 `LOCALAPPDATA` 实测启动空闲 WS 47.94MB / Private 9.80MB、播放 WS 58.08MB / Private 14.21MB；1 小时快速浸泡（Dagu run `035NAklGYG9yVYg8Axhkkb`，60 个样本）仍在播放结束，WS 57.78～59.26MB（末5较首5 +1.10MB）、Private 13.68～15.17MB（+1.19MB）、线程 19～30（稳定 19～24）、CPU 约 2.28%；最终 release 1 分钟冒烟通过（run `035NCQwDeqrYXeQKvMWntm`）；详见 `docs/PHASE7_VERIFICATION.md`。
+- 提交：`170496f ⚡ 优化内存占用与空闲轮询并完成 1 小时浸泡验证`，已快进合并到 `main`（本仓库无远端，未推送）。
 - 未完成：8 小时连续播放长测（用户要求后续另行执行；复用 `scripts/soak.ps1` 或 Dagu `bili-soak`，`duration_minutes=480 interval_seconds=300`）。
 - 计划记录：`.planning/2026-12-29-memory-stability/`。
 
