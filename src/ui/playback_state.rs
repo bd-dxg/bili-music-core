@@ -34,6 +34,7 @@ impl AppState {
                 duration: song.duration,
                 favorite: song.favorite,
                 accent: song.accent,
+                cover: song.cover.clone(),
             })
             .collect()
     }
@@ -219,6 +220,7 @@ impl AppState {
                 song.duration = item.duration;
                 song.favorite = favorite;
                 song.accent = item.accent;
+                song.cover = item.cover;
             }
         } else {
             self.current_song = Some(UiSong {
@@ -230,6 +232,7 @@ impl AppState {
                 duration: item.duration,
                 favorite,
                 accent: item.accent,
+                cover: item.cover,
                 cache_status: None,
             });
             self.progress = 0.0;

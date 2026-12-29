@@ -7,6 +7,7 @@ use slint::{Timer, Weak};
 
 use crate::MainWindow;
 use crate::platform::PlatformIntegration;
+use crate::ui::cover_worker::{CoverWorker, start_cover_worker};
 use crate::ui::dispatch::{
     dispatch_cache_event, dispatch_from_worker, dispatch_playback_event, dispatch_search_event,
     lock_state,
@@ -20,30 +21,16 @@ use crate::ui::worker::LibraryWorker;
 use bili_music_core::cache::{CacheCommand, CacheRuntime, CacheWorker};
 use bili_music_core::playback::{PlaybackCommand, PlaybackController};
 
-struct WorkerConnection {
-    sender: Sender<WorkerCommand>,
-    _worker: LibraryWorker,
-}
-
-struct CacheConnection {
-    sender: Sender<CacheCommand>,
-    _worker: CacheWorker,
-}
-
-struct SearchConnection {
-    sender: Sender<SearchCommand>,
-    _worker: SearchWorker,
-}
-
 pub struct UiController {
     pub(crate) ui: Weak<MainWindow>,
     state: Arc<Mutex<AppState>>,
     pub(crate) search_timer: Timer,
-    connection: RefCell<Option<WorkerConnection>>,
-    search_connection: RefCell<Option<SearchConnection>>,
+    connection: RefCell<Option<(Sender<WorkerCommand>, LibraryWorker)>>,
+    search_connection: RefCell<Option<(Sender<SearchCommand>, SearchWorker)>>,
+    cover_worker: RefCell<Option<CoverWorker>>,
     playback: RefCell<Option<PlaybackController>>,
     platform_slot: PlatformSlot,
-    cache_connection: RefCell<Option<CacheConnection>>,
+    cache_connection: RefCell<Option<(Sender<CacheCommand>, CacheWorker)>>,
 }
 
 impl UiController {
@@ -56,6 +43,7 @@ impl UiController {
             search_timer: Timer::default(),
             connection: RefCell::new(None),
             search_connection: RefCell::new(None),
+            cover_worker: RefCell::new(None),
             playback: RefCell::new(None),
             platform_slot: Arc::new(Mutex::new(None)),
             cache_connection: RefCell::new(None),
@@ -67,6 +55,12 @@ impl UiController {
         if self.connection.borrow().is_some() {
             return;
         }
+        let cover_sender = start_cover_worker(
+            &self.cover_worker,
+            Arc::clone(&self.state),
+            self.ui.clone(),
+            Arc::clone(&self.platform_slot),
+        );
         let cache_runtime = match CacheRuntime::open_default() {
             Ok(runtime) => Some(runtime),
             Err(err) => {
@@ -82,6 +76,7 @@ impl UiController {
         let ui_weak = self.ui.clone();
         let event_sender = sender.clone();
         let cache_event_sender = cache_sender.clone();
+        let cover_event_sender = cover_sender.clone();
         let worker = LibraryWorker::spawn_default(sender.clone(), receiver, move |event| {
             dispatch_from_worker(
                 event,
@@ -89,6 +84,7 @@ impl UiController {
                 ui_weak.clone(),
                 event_sender.clone(),
                 cache_event_sender.clone(),
+                cover_event_sender.clone(),
             );
         });
         if !worker.is_alive() {
@@ -103,14 +99,12 @@ impl UiController {
             }
             return;
         }
-        *self.connection.borrow_mut() = Some(WorkerConnection {
-            sender: sender.clone(),
-            _worker: worker,
-        });
+        *self.connection.borrow_mut() = Some((sender.clone(), worker));
         let (search_sender, search_receiver) = mpsc::channel();
         let search_state = Arc::clone(&self.state);
         let search_ui = self.ui.clone();
         let library_sender = sender.clone();
+        let search_cover_sender = cover_sender.clone();
         let search_worker =
             SearchWorker::spawn_default(search_sender.clone(), search_receiver, move |event| {
                 dispatch_search_event(
@@ -118,6 +112,7 @@ impl UiController {
                     Arc::clone(&search_state),
                     search_ui.clone(),
                     library_sender.clone(),
+                    search_cover_sender.clone(),
                 );
             });
         if !search_worker.is_alive() {
@@ -128,16 +123,14 @@ impl UiController {
                 self.sync(&ui);
             }
         } else {
-            *self.search_connection.borrow_mut() = Some(SearchConnection {
-                sender: search_sender,
-                _worker: search_worker,
-            });
+            *self.search_connection.borrow_mut() = Some((search_sender, search_worker));
         }
         let playback = match cache_runtime.clone() {
             Some(runtime) => {
                 let playback_state = Arc::clone(&self.state);
                 let playback_ui = self.ui.clone();
                 let playback_platform = Arc::clone(&self.platform_slot);
+                let playback_covers = cover_sender.clone();
                 PlaybackController::spawn_with_cache(
                     move |event| {
                         dispatch_playback_event(
@@ -145,6 +138,7 @@ impl UiController {
                             Arc::clone(&playback_state),
                             playback_ui.clone(),
                             Arc::clone(&playback_platform),
+                            playback_covers.clone(),
                         );
                     },
                     runtime,
@@ -154,12 +148,14 @@ impl UiController {
                 let playback_state = Arc::clone(&self.state);
                 let playback_ui = self.ui.clone();
                 let playback_platform = Arc::clone(&self.platform_slot);
+                let playback_covers = cover_sender.clone();
                 PlaybackController::spawn(move |event| {
                     dispatch_playback_event(
                         event,
                         Arc::clone(&playback_state),
                         playback_ui.clone(),
                         Arc::clone(&playback_platform),
+                        playback_covers.clone(),
                     );
                 })
             }
@@ -206,7 +202,7 @@ impl UiController {
         let connection = self.connection.borrow();
         if let Some(connection) = connection.as_ref() {
             for command in commands {
-                let _ = connection.sender.send(command);
+                let _ = connection.0.send(command);
             }
         }
     }
@@ -223,10 +219,7 @@ impl UiController {
             return None;
         }
         let sender = worker.command_sender();
-        *self.cache_connection.borrow_mut() = Some(CacheConnection {
-            sender: sender.clone(),
-            _worker: worker,
-        });
+        *self.cache_connection.borrow_mut() = Some((sender.clone(), worker));
         Some(sender)
     }
 
@@ -248,7 +241,7 @@ impl UiController {
         let connection = self.cache_connection.borrow();
         if let Some(connection) = connection.as_ref() {
             for command in commands {
-                let _ = connection.sender.send(command);
+                let _ = connection.0.send(command);
             }
         }
     }
@@ -263,7 +256,7 @@ impl UiController {
     pub(crate) fn apply_search_commands(&self, ui: &MainWindow, commands: Vec<SearchCommand>) {
         if let Some(connection) = self.search_connection.borrow().as_ref() {
             for command in commands {
-                let _ = connection.sender.send(command);
+                let _ = connection.0.send(command);
             }
         }
         self.sync(ui);

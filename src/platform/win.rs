@@ -1,3 +1,4 @@
+use std::path::Path;
 use std::sync::mpsc::{self, Receiver, Sender, TryRecvError};
 use std::sync::{Arc, Mutex};
 use std::thread::{self, JoinHandle};
@@ -28,7 +29,12 @@ unsafe impl Sync for SendHandle {}
 
 #[derive(Default)]
 struct LastSent {
-    now_playing: Option<(String, String, PlatformPlaybackState)>,
+    now_playing: Option<(
+        String,
+        String,
+        PlatformPlaybackState,
+        Option<std::path::PathBuf>,
+    )>,
     progress: Option<(i64, i64)>,
 }
 
@@ -84,8 +90,15 @@ impl PlatformIntegration {
         }
     }
 
-    pub fn update_now_playing(&self, title: &str, artist: &str, state: PlatformPlaybackState) {
-        let key = (title.to_string(), artist.to_string(), state);
+    pub fn update_now_playing(
+        &self,
+        title: &str,
+        artist: &str,
+        state: PlatformPlaybackState,
+        cover: Option<&Path>,
+    ) {
+        let cover = cover.map(Path::to_path_buf);
+        let key = (title.to_string(), artist.to_string(), state, cover.clone());
         {
             let Ok(mut last) = self.last.lock() else {
                 return;
@@ -99,6 +112,7 @@ impl PlatformIntegration {
             title: title.to_string(),
             artist: artist.to_string(),
             state,
+            cover,
         });
     }
 

@@ -45,6 +45,7 @@ mod stub {
             _title: &str,
             _artist: &str,
             _state: PlatformPlaybackState,
+            _cover: Option<&std::path::Path>,
         ) {
         }
 

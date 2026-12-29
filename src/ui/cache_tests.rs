@@ -17,6 +17,7 @@ fn song() -> UiSong {
         duration: 180,
         favorite: false,
         accent: 0,
+        cover: String::new(),
         cache_status: None,
     }
 }

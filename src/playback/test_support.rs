@@ -176,6 +176,7 @@ pub(crate) fn item(id: i64) -> PlaybackItem {
         duration: 100,
         favorite: false,
         accent: 0,
+        cover: String::new(),
     }
 }
 

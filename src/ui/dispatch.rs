@@ -4,7 +4,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use slint::Weak;
 
 use crate::MainWindow;
-use crate::ui::model::{SearchEvent, WorkerCommand, WorkerEvent};
+use crate::ui::model::{CoverCommand, SearchEvent, WorkerCommand, WorkerEvent};
 use crate::ui::platform::{PlatformSlot, sync_platform};
 use crate::ui::render;
 use crate::ui::render_text;
@@ -19,6 +19,7 @@ pub(super) fn dispatch_from_worker(
     ui: Weak<MainWindow>,
     sender: Sender<WorkerCommand>,
     cache_sender: Option<Sender<CacheCommand>>,
+    cover_sender: Option<Sender<CoverCommand>>,
 ) {
     if let Err(err) = slint::invoke_from_event_loop(move || {
         let Some(ui) = ui.upgrade() else {
@@ -36,6 +37,9 @@ pub(super) fn dispatch_from_worker(
             for command in cache_commands {
                 let _ = cache_sender.send(command);
             }
+        }
+        if let Some(cover_sender) = &cover_sender {
+            lock_state(&state).request_missing_covers(cover_sender);
         }
         let snapshot = {
             let state = lock_state(&state);
@@ -75,6 +79,7 @@ pub(super) fn dispatch_search_event(
     state: Arc<Mutex<AppState>>,
     ui: Weak<MainWindow>,
     library_sender: Sender<WorkerCommand>,
+    cover_sender: Option<Sender<CoverCommand>>,
 ) {
     if let Err(err) = slint::invoke_from_event_loop(move || {
         let Some(ui) = ui.upgrade() else {
@@ -86,6 +91,9 @@ pub(super) fn dispatch_search_event(
         };
         for command in follow_ups {
             let _ = library_sender.send(command);
+        }
+        if let Some(cover_sender) = &cover_sender {
+            lock_state(&state).request_missing_covers(cover_sender);
         }
         let snapshot = {
             let state = lock_state(&state);
@@ -102,6 +110,7 @@ pub(super) fn dispatch_playback_event(
     state: Arc<Mutex<AppState>>,
     ui: Weak<MainWindow>,
     platform: PlatformSlot,
+    cover_sender: Option<Sender<CoverCommand>>,
 ) {
     let progress_only = matches!(event, PlaybackEvent::Progress { .. });
     if let Err(err) = slint::invoke_from_event_loop(move || {
@@ -133,6 +142,9 @@ pub(super) fn dispatch_playback_event(
             ui.set_progress_ratio(progress_ratio);
             ui.set_current_time(current_time.into());
             return;
+        }
+        if let Some(cover_sender) = &cover_sender {
+            lock_state(&state).request_missing_covers(cover_sender);
         }
         let snapshot = {
             let state = lock_state(&state);

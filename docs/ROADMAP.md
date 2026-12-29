@@ -81,13 +81,14 @@
 
 ## 当前仓库状态与下一步（给新会话）
 
-- 当前分支 `feat/global-hotkeys`（基于 `feat/app-icon` 提交 `b2f8c45`）；Phase 4、Phase 5A 本地音频缓存、AppUserModelID 小修、系统主题自适应、应用图标、全局快捷键（Phase 5C）均已提交，工作区干净；仓库未配置远端，尚未 push/PR。
+- 当前分支 `feat/cover-cache`（基于 `feat/global-hotkeys` 提交 `28fcfb3`）；Phase 4、Phase 5A 本地音频缓存、AppUserModelID 小修、系统主题自适应、应用图标、全局快捷键（Phase 5C）、封面缓存与封面显示（Phase 5D）均已提交，工作区干净；仓库未配置远端，尚未 push/PR。
 - Phase 3D 已完成“B 站搜索与添加歌曲”：界面“＋ 搜索添加”支持关键词、BV 号、B 站视频链接/短链解析，展示标题/UP 主/封面色块/时长，识别已在音乐库歌曲，支持单首/批量添加，添加后音乐库刷新并可双击播放；详见 `docs/PHASE3D_VERIFICATION.md`。
 - Phase 4 Windows 集成代码已完成并接入：SMTC（标题/艺术家/状态/进度 + 媒体键/按钮）、托盘上一首/下一首与 tooltip、休眠挂起暂停并恢复原位播放（含设备瞬时不可用重试）、退出释放平台线程；详见 `docs/PHASE4_VERIFICATION.md`。
 - 验证：Phase 3D 基线 `cargo test` 132 passed / 9 ignored；接入 Phase 4 后 `cargo test` 146 passed / 9 ignored，`cargo clippy --all-targets -- -D warnings` 通过，`cargo build --release` 通过（21,104,128 字节）；睡眠唤醒网络重试修复待用户复测。
 - 当前仓库状态：Phase 4（`0e022c4`）、Phase 5A 本地音频缓存（`8634abe`）、Windows 11 媒体卡片 AppUserModelID 小修（`8b9ee72`）均已提交；系统深浅色主题自适应在 `feat/theme-adaptive` 完成并由用户实机确认通过。
-- 下一步：按 Phase 5～6 顺序进入封面缓存（含 SMTC 封面）→ 播放历史/播放位置恢复与设置页（含 UI 自定义全局热键）→ 队列编辑/歌单排序 → 内存与 8 小时稳定性。用户已明确：不做歌词；不做软件内快捷键，只做全局快捷键。
+- 下一步：按 Phase 5～6 顺序进入播放历史/播放位置恢复与设置页（含 UI 自定义全局热键）→ 队列编辑/歌单排序 → 内存与 8 小时稳定性。用户已明确：不做歌词；不做软件内快捷键，只做全局快捷键。
 - Phase 5C 全局快捷键已完成并经用户实机确认：默认固定 `Ctrl+Alt+P` 播放/暂停、`Ctrl+Alt+←/→` 上一首/下一首、`Ctrl+Alt+H` 显示/隐藏主窗口；热键冲突仅记录日志并降级；后续准备在 UI 上支持自定义；详见 `docs/PHASE5C_VERIFICATION.md`。
+- Phase 5D 封面缓存与封面显示已完成并经用户实机确认：封面始终启用、按需下载，160×160 缩略图缓存于 `%LOCALAPPDATA%\BiliMusicNative\covers`（200MB LRU），音乐库/收藏/歌单歌曲行、底部播放器、搜索结果行与系统媒体卡片显示真实封面；详见 `docs/PHASE5D_VERIFICATION.md`。
 
 ## Phase 3D：B 站搜索与添加歌曲（已完成，已包含在基线提交）
 
@@ -127,6 +128,7 @@
 - [x] **Phase 5A 本地音频缓存**：已在分支 `feat/audio-cache` 完成实现、验证与用户实机确认并提交，详见上方 Phase 5A 与 `docs/PHASE5A_VERIFICATION.md`。
 - [x] **系统深浅色主题自适应**：已完成；启动时读取 Windows `AppsUseLightTheme` 应用深/浅色调色板，运行时监听 `WM_SETTINGCHANGE` 自动切换；用户实机确认系统主题切换时界面跟随；详见下方 Phase 5B。
 - [x] **Phase 5C 全局快捷键**：已完成并经用户实机确认；默认 `Ctrl+Alt+P` 播放/暂停、`Ctrl+Alt+←/→` 上一首/下一首、`Ctrl+Alt+H` 显示/隐藏主窗口；热键冲突仅记录日志并降级；后续准备在 UI 上支持自定义热键；详见 `docs/PHASE5C_VERIFICATION.md`。
+- [x] **Phase 5D 封面缓存与封面显示**：已完成并经用户实机确认；封面始终启用、按需下载，160×160 缩略图缓存（200MB LRU），显示于歌曲行/底部播放器/搜索结果行与系统媒体卡片；详见 `docs/PHASE5D_VERIFICATION.md`。
 
 ## Phase 5B：系统深浅色主题自适应（已完成、用户实机确认通过并提交）
 
@@ -143,6 +145,13 @@
 - 验证：`cargo test` 172 passed / 9 ignored（新增 5 项：热键 id 映射、默认组合断言、绑定唯一性、热键播放命令、空状态边界），`cargo clippy --all-targets -- -D warnings` 通过，`cargo build --release` 通过（22,064,128 字节）；临时 `LOCALAPPDATA` 下验证 `Ctrl+Alt+H` 隐藏/恢复主窗口、第二实例 4 个热键冲突逐个记录日志并降级运行、新键位启动无注册失败日志；用户实机确认全局快捷键可用。
 - 计划记录：`.planning/2026-12-29-global-hotkeys/`；详见 `docs/PHASE5C_VERIFICATION.md`。
 
+## Phase 5D：封面缓存与封面显示（含 SMTC 封面）（已完成、用户实机确认通过并提交）
+
+- 用户决策（2026-12-29）：封面缓存始终启用、按需下载（独立于音频缓存开关）；默认缓存 160×160 中心裁切缩略图，磁盘上限 200MB 自动 LRU；显示范围为音乐库/收藏/歌单歌曲行、底部播放器、搜索结果行；选歌弹窗与队列面板本次不做。
+- 实现：新增 `src/cover/`（URL 仅允许无凭据 HTTPS 的 `hdslb.com`/`biliimg.com` 域名、重定向白名单、响应 6MB 上限、解码尺寸上限、160×160 JPEG 缩略图、哈希文件名与 `.part` 原子写入、按修改时间 LRU）；`UiSong`/`PlaybackItem` 携带封面 URL；独立封面 worker 按需去重下载并回投 UI 线程；UI 线程按需构建 `slint::Image`（内存上限 300 张）；`CoverArt` 支持真实图像并保留无封面占位；`PlatformEvent` 链路把当前歌曲封面路径传给 SMTC，系统媒体卡片显示/切换/清空缩略图。
+- 验证：`cargo test` 186 passed / 9 ignored（新增 19 项测试），`cargo clippy --all-targets -- -D warnings` 通过，`cargo build --release` 通过（22,840,320 字节）；临时 `LOCALAPPDATA` 实机验证搜索封面下载 20 张（170,368 字节）、音乐库/底部播放器/搜索结果真实封面与 `Win+A` 媒体卡片封面均正常，用户实机确认通过；详见 `docs/PHASE5D_VERIFICATION.md`。
+- 计划记录：`.planning/2026-12-29-cover-cache/`。
+
 ## 应用图标（已完成、用户实机确认通过并提交）
 
 - 裁剪用户提供的白底图标（去除四周留白，圆角外侧透明），生成 `assets/icon.png`、`assets/icon.ico`、`assets/icon-32.rgba`、`assets/icon-64.rgba`。
@@ -156,8 +165,8 @@
 - 不做软件内快捷键；全局快捷键见上方 Phase 5C。
 - 后续经验项按步骤推进：
   1. ~~全局快捷键（Phase 5C）~~（已完成）
-  2. 封面缓存与封面显示（含 SMTC 封面，下一步）
-  3. 播放历史与播放位置恢复、设置页/本地配置（音量/播放模式持久化、关闭行为/开机启动等按需）
+  2. ~~封面缓存与封面显示（含 SMTC 封面，Phase 5D）~~（已完成）
+  3. 播放历史与播放位置恢复、设置页/本地配置（音量/播放模式持久化、关闭行为/开机启动等按需，下一步）
   4. 队列编辑、歌单歌曲排序/批量操作等交互补齐
   5. 内存优化与 8 小时稳定性/性能测试
 - 后续待补：UI 自定义全局热键（用户 2026-12-29 提出，待后续设置/配置阶段实现）。

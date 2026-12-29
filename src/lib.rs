@@ -1,6 +1,7 @@
 pub mod audio_core;
 pub mod bilibili;
 pub mod cache;
+pub mod cover;
 pub mod music;
 pub mod playback;
 pub mod queue;

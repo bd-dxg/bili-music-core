@@ -46,6 +46,7 @@ export component MainWindow inherits Window {
     in-out property <string> current-duration: "0:00";
     in-out property <string> current-time: "0:00";
     in-out property <int> current-accent: 0;
+    in-out property <image> current-cover;
     in-out property <bool> current-favorite: false;
     in-out property <bool> playing: false;
     in-out property <float> progress-ratio: 0.0;
@@ -338,6 +339,7 @@ export component MainWindow inherits Window {
                 current-duration: root.current-duration;
                 current-time: root.current-time;
                 current-accent: root.current-accent;
+                current-cover: root.current-cover;
                 current-favorite: root.current-favorite;
                 playing: root.playing;
                 progress-ratio: root.progress-ratio;

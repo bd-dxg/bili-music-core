@@ -28,6 +28,7 @@ pub(crate) struct UiSong {
     pub duration: i64,
     pub favorite: bool,
     pub accent: i32,
+    pub cover: String,
     pub cache_status: Option<CacheEntryStatus>,
 }
 
@@ -107,6 +108,26 @@ pub(crate) enum SearchEvent {
     Results {
         token: u64,
         result: Result<Vec<VideoCard>, UiError>,
+    },
+}
+
+#[derive(Clone, Debug)]
+pub(crate) enum CoverCommand {
+    Request { url: String },
+    Shutdown,
+}
+
+#[derive(Clone, Debug)]
+pub(crate) enum CoverEvent {
+    Ready {
+        url: String,
+        path: std::path::PathBuf,
+        width: u32,
+        height: u32,
+        pixels: Vec<u8>,
+    },
+    Failed {
+        url: String,
     },
 }
 

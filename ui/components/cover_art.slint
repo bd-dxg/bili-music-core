@@ -1,5 +1,6 @@
 export component CoverArt inherits Rectangle {
     in property <int> accent: 0;
+    in property <image> art;
     in property <length> art-size: 44px;
     in property <length> glyph-size: 20px;
     property <color> art-color: root.accent == 1 ? #8b5cf6 : root.accent == 2 ? #ec4899 : root.accent == 3 ? #10b981 : root.accent == 4 ? #f59e0b : root.accent == 5 ? #06b6d4 : #4c8dff;
@@ -8,6 +9,17 @@ export component CoverArt inherits Rectangle {
     height: root.art-size;
     border-radius: 8px;
     background: root.art-color;
+    clip: true;
+
+    Image {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        height: parent.height;
+        source: root.art;
+        image-fit: cover;
+        visible: root.art.width > 0;
+    }
 
     Text {
         width: parent.width;
@@ -17,5 +29,6 @@ export component CoverArt inherits Rectangle {
         font-size: root.glyph-size;
         horizontal-alignment: center;
         vertical-alignment: center;
+        visible: root.art.width <= 0;
     }
 }

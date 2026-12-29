@@ -15,6 +15,7 @@ fn song(id: i64, title: &str) -> UiSong {
         duration: 180,
         favorite: false,
         accent: ((id - 1).rem_euclid(6)) as i32,
+        cover: String::new(),
         cache_status: None,
     }
 }
@@ -184,6 +185,7 @@ fn current_song_context_keeps_favorite_from_known_song() {
         duration: 180,
         favorite: false,
         accent: 0,
+        cover: String::new(),
     };
     state.handle_playback_event(PlaybackEvent::Queue(QueueSnapshot {
         items: vec![item],

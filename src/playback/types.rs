@@ -11,6 +11,7 @@ pub struct PlaybackItem {
     pub duration: i64,
     pub favorite: bool,
     pub accent: i32,
+    pub cover: String,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

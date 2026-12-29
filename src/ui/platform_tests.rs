@@ -159,26 +159,28 @@ fn theme_changed_event_updates_state_and_has_no_playback_commands() {
 fn platform_now_playing_reflects_current_track_and_state() {
     let mut harness = platform_harness_with_songs();
     set_platform_playing(&mut harness, 1);
-    let (title, artist, state) = harness.state.platform_now_playing();
+    let (title, artist, state, cover) = harness.state.platform_now_playing();
     assert_eq!(title, "Lemon");
     assert_eq!(artist, "米津玄師");
     assert_eq!(state, crate::platform::PlatformPlaybackState::Playing);
+    assert!(cover.is_none());
 
     harness
         .state
         .handle_playback_event(PlaybackEvent::State(PlaybackStatus::Paused));
-    let (_, _, state) = harness.state.platform_now_playing();
+    let (_, _, state, _) = harness.state.platform_now_playing();
     assert_eq!(state, crate::platform::PlatformPlaybackState::Paused);
 
     harness
         .state
         .handle_playback_event(PlaybackEvent::State(PlaybackStatus::Error));
-    let (_, _, state) = harness.state.platform_now_playing();
+    let (_, _, state, _) = harness.state.platform_now_playing();
     assert_eq!(state, crate::platform::PlatformPlaybackState::Stopped);
 
     let idle = Harness::in_memory();
-    let (title, artist, state) = idle.state.platform_now_playing();
+    let (title, artist, state, cover) = idle.state.platform_now_playing();
     assert!(title.is_empty());
     assert!(artist.is_empty());
     assert_eq!(state, crate::platform::PlatformPlaybackState::Stopped);
+    assert!(cover.is_none());
 }

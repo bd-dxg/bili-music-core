@@ -71,6 +71,7 @@ fn ready_cache_prefers_local_file_source() {
         duration: 100,
         favorite: false,
         accent: 0,
+        cover: String::new(),
     };
     let source = provider.source_for(&item);
     let resolved = block_on(source.resolve()).unwrap();

@@ -8,6 +8,7 @@ export component BottomPlayer inherits Rectangle {
     in property <string> current-duration;
     in property <string> current-time;
     in property <int> current-accent: 0;
+    in property <image> current-cover;
     in property <bool> current-favorite: false;
     in property <bool> playing: false;
     in property <float> progress-ratio: 0.0;
@@ -58,6 +59,7 @@ export component BottomPlayer inherits Rectangle {
                     art-size: 44px;
                     glyph-size: 19px;
                     accent: root.current-accent;
+                    art: root.current-cover;
                 }
                 VerticalLayout {
                     horizontal-stretch: 1;

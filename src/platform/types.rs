@@ -37,6 +37,7 @@ pub(crate) enum PlatformCommand {
         title: String,
         artist: String,
         state: PlatformPlaybackState,
+        cover: Option<std::path::PathBuf>,
     },
     Progress {
         position_secs: f64,

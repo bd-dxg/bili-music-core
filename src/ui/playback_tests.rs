@@ -30,6 +30,7 @@ fn items(harness: &Harness) -> Vec<PlaybackItem> {
             duration: song.duration,
             favorite: song.favorite,
             accent: song.accent,
+            cover: song.cover.clone(),
         })
         .collect()
 }

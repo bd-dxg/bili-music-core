@@ -1,11 +1,14 @@
+use std::path::Path;
 use std::sync::Arc;
 
 use windows::Foundation::{TimeSpan, TypedEventHandler};
 use windows::Media::{
     MediaPlaybackStatus, MediaPlaybackType, SystemMediaTransportControls,
     SystemMediaTransportControlsButton, SystemMediaTransportControlsButtonPressedEventArgs,
-    SystemMediaTransportControlsTimelineProperties,
+    SystemMediaTransportControlsDisplayUpdater, SystemMediaTransportControlsTimelineProperties,
 };
+use windows::Storage::StorageFile;
+use windows::Storage::Streams::RandomAccessStreamReference;
 use windows::Win32::Foundation::HWND;
 use windows::Win32::System::WinRT::ISystemMediaTransportControlsInterop;
 use windows::core::{HSTRING, factory};
@@ -69,7 +72,8 @@ pub(super) fn apply(controls: Option<&SystemMediaTransportControls>, command: &P
             title,
             artist,
             state,
-        } => update_now_playing(controls, title, artist, *state),
+            cover,
+        } => update_now_playing(controls, title, artist, *state, cover.as_deref()),
         PlatformCommand::Progress {
             position_secs,
             duration_secs,
@@ -86,6 +90,7 @@ fn update_now_playing(
     title: &str,
     artist: &str,
     state: PlatformPlaybackState,
+    cover: Option<&Path>,
 ) -> windows::core::Result<()> {
     let status = match state {
         PlatformPlaybackState::Playing => MediaPlaybackStatus::Playing,
@@ -98,7 +103,25 @@ fn update_now_playing(
     let properties = updater.MusicProperties()?;
     properties.SetTitle(&HSTRING::from(title))?;
     properties.SetArtist(&HSTRING::from(artist))?;
+    if let Err(err) = set_thumbnail(&updater, cover) {
+        eprintln!("[bili-music] 设置系统媒体卡片封面失败: {err}");
+        let _ = updater.SetThumbnail(None::<&RandomAccessStreamReference>);
+    }
     updater.Update()
+}
+
+/// 设置当前播放歌曲的本地封面缩略图；无封面时清空旧的封面。
+fn set_thumbnail(
+    updater: &SystemMediaTransportControlsDisplayUpdater,
+    cover: Option<&Path>,
+) -> windows::core::Result<()> {
+    let Some(path) = cover else {
+        return updater.SetThumbnail(None::<&RandomAccessStreamReference>);
+    };
+    let path = HSTRING::from(path.to_string_lossy().as_ref());
+    let file = StorageFile::GetFileFromPathAsync(&path)?.join()?;
+    let stream = RandomAccessStreamReference::CreateFromFile(&file)?;
+    updater.SetThumbnail(&stream)
 }
 
 fn update_timeline(

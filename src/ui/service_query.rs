@@ -223,6 +223,7 @@ pub(crate) fn ui_song(
         duration: song.duration,
         favorite,
         accent: (song.id - 1).rem_euclid(6) as i32,
+        cover: song.cover.clone(),
         cache_status,
     }
 }

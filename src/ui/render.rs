@@ -26,6 +26,7 @@ pub(crate) struct UiSnapshot {
     pub(crate) current_duration: String,
     pub(crate) current_time: String,
     pub(crate) current_accent: i32,
+    pub(crate) current_cover: slint::Image,
     pub(crate) current_favorite: bool,
     pub(crate) playing: bool,
     pub(crate) progress_ratio: f32,
@@ -74,6 +75,11 @@ pub(crate) fn snapshot(state: &AppState) -> UiSnapshot {
     let queue_items = render_models::queue_items(state);
     let add_candidates = render_models::add_candidates(state);
     let search_results = render_models::search_results(state);
+    let current_cover = state
+        .current_song
+        .as_ref()
+        .map(|song| state.cover_image(&song.cover))
+        .unwrap_or_default();
 
     let (page_title, page_subtitle, active_nav) = page_header(state);
     let (empty_title, empty_hint) = empty_state(state);
@@ -126,6 +132,7 @@ pub(crate) fn snapshot(state: &AppState) -> UiSnapshot {
         current_duration,
         current_time,
         current_accent,
+        current_cover,
         current_favorite,
         playing: state.playing,
         progress_ratio: state.progress,

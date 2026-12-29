@@ -33,6 +33,7 @@ impl UiSnapshot {
         ui.set_current_duration(self.current_duration.into());
         ui.set_current_time(self.current_time.into());
         ui.set_current_accent(self.current_accent);
+        ui.set_current_cover(self.current_cover);
         ui.set_current_favorite(self.current_favorite);
         ui.set_playing(self.playing);
         ui.set_progress_ratio(self.progress_ratio);

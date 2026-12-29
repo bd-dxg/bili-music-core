@@ -32,20 +32,31 @@ impl AppState {
         (f64::from(self.progress.clamp(0.0, 1.0)) * duration).clamp(0.0, duration)
     }
 
-    /// 供 SMTC 同步的当前曲目信息与播放状态。
-    pub(crate) fn platform_now_playing(&self) -> (String, String, PlatformPlaybackState) {
+    /// 供 SMTC 同步的当前曲目信息、播放状态与本地封面缩略图路径。
+    pub(crate) fn platform_now_playing(
+        &self,
+    ) -> (
+        String,
+        String,
+        PlatformPlaybackState,
+        Option<std::path::PathBuf>,
+    ) {
         let state = match self.playback_status {
             PlaybackStatus::Playing => PlatformPlaybackState::Playing,
             PlaybackStatus::Paused => PlatformPlaybackState::Paused,
             PlaybackStatus::Stopped | PlaybackStatus::Error => PlatformPlaybackState::Stopped,
         };
+        let cover = self
+            .current_song
+            .as_ref()
+            .and_then(|song| self.cover_path(&song.cover));
         if let Some(item) = self.playback_current_item() {
-            return (item.title.clone(), item.artist.clone(), state);
+            return (item.title.clone(), item.artist.clone(), state, cover);
         }
         if let Some(song) = &self.current_song {
-            return (song.title.clone(), song.artist.clone(), state);
+            return (song.title.clone(), song.artist.clone(), state, cover);
         }
-        (String::new(), String::new(), state)
+        (String::new(), String::new(), state, None)
     }
 
     /// 处理平台事件（媒体键/休眠恢复），返回需要发送给播放控制器的命令。
@@ -118,11 +129,11 @@ pub(crate) fn sync_platform(
         platform.update_progress(position_secs, duration_secs);
         return;
     }
-    let (title, artist, playback_state) = {
+    let (title, artist, playback_state, cover) = {
         let state = lock_state(state);
         state.platform_now_playing()
     };
-    platform.update_now_playing(&title, &artist, playback_state);
+    platform.update_now_playing(&title, &artist, playback_state, cover.as_deref());
 }
 
 /// 平台线程事件 → UI 线程：更新 AppState、发送播放命令并刷新界面。

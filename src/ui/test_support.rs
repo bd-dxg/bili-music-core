@@ -137,6 +137,7 @@ pub(crate) fn set_platform_playing(harness: &mut Harness, current_index: usize) 
             duration: song.duration,
             favorite: song.favorite,
             accent: song.accent,
+            cover: song.cover.clone(),
         })
         .collect();
     harness

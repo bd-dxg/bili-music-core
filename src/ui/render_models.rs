@@ -30,6 +30,7 @@ pub(crate) fn song_items(state: &AppState) -> Vec<SongItem> {
                 duration: format_time(song.duration).into(),
                 favorite: song.favorite,
                 accent: song.accent,
+                cover: state.cover_image(&song.cover),
                 selected: state.selected_id == Some(song.id),
                 current: current_id == Some(song.id),
                 cache_text: cache_text.into(),
@@ -114,6 +115,7 @@ pub(crate) fn search_results(state: &AppState) -> Vec<SearchResultItem> {
                     bvid: candidate.card.bvid.clone().into(),
                     duration: format_time(candidate.card.duration).into(),
                     accent: (index % 6) as i32,
+                    cover: state.cover_image(&candidate.card.cover),
                     in_library: candidate.in_library,
                     selected: candidate.selected && !candidate.in_library,
                 })
