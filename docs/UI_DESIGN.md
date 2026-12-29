@@ -8,6 +8,8 @@ Phase 3A 实现播放器主界面骨架、组件拆分、集中管理的模拟�
 
 ```
 +--------------------------------------------------------------+
+| 自绘标题条 (36px)：应用图标 + BiliMusic | 关闭 ×             |
++--------------------------------------------------------------+
 | 左侧 Sidebar (232px) | 中间内容区                            |
 | 音乐库               | 页面标题 + 搜索框 + 新建歌单按钮      |
 | 我喜欢的             | 歌曲列表（表头 + 歌曲行 / 空状态）    |
@@ -21,7 +23,10 @@ Phase 3A 实现播放器主界面骨架、组件拆分、集中管理的模拟�
 ```
 
 - 默认窗口：1040×700；`min-width: 760px`、`min-height: 520px`。
-- 视觉风格：深/浅色自适应桌面应用（跟随 Windows 应用主题），低装饰、无图片加载、无动画、无阴影。
+- 无边框窗口：`no-frame: true`、`resize-border-width: 8px`；主窗口启用 Windows 11 DWM 原生圆角（`src/platform/chrome.rs`），最外圈 1px `Theme.border` 自绘 8px 圆角边框与之贴合，无系统阴影；标题条可拖动窗口，四边/四角可缩放，不提供最小化/最大化按钮与双击最大化。
+- 视觉风格：深/浅色自适应桌面应用（跟随 Windows 应用主题），低装饰、无动画、无系统阴影。
+- 标题条：36px 高、`Theme.bg-app` 背景、无底部分隔线；左侧 16px 应用图标 + “BiliMusic” 14px/600 `Theme.text-primary`；右侧仅一个 46×36px 关闭按钮（× 为 `Theme.text-secondary`，悬停红底 `Theme.danger-solid` + 白叉；无障碍角色为“关闭”按钮），点击走现有 `close()` 请求并受“关闭到托盘”设置控制。
+- 侧栏顶部不再显示品牌大字、副标题与“导航”标题，直接从导航按钮开始。
 - 封面占位：`CoverArt` 使用圆角纯色块 + ♪ 字符，颜色按歌曲 `accent` 索引从 6 种主题色中选择。
 - 运行截图：`docs/screenshots/phase3a-main.png`。
 
@@ -36,23 +41,24 @@ Phase 3A 实现播放器主界面骨架、组件拆分、集中管理的模拟�
 | `border` / `border-strong` | `#232c3c` / `#34425a` | `#d9e0ec` / `#b9c4d6` | 分隔线、输入框/按钮边框 |
 | `text-primary` / `text-secondary` / `text-muted` / `text-error` | `#e9eef7` / `#9aa7bd` / `#6f7c93` / `#ffc4c4` | `#17202e` / `#4d5a70` / `#7b879c` / `#b42318` | 文字层级与错误文字 |
 | `accent` / `accent-hover` / `accent-soft` / `accent-text` | `#4c8dff` / `#6aa1ff` / `#263b63` / `#a9c8ff` | `#3b82f6` / `#2563eb` / `#dbe8ff` / `#1d4ed8` | 主色、悬停、选中背景、选中文字 |
-| `heart` / `danger` | `#ff6b81` / `#ff7b7b` | `#e03152` / `#d92d20` | 收藏红心、危险/错误强调 |
+| `heart` / `danger` / `danger-solid` | `#ff6b81` / `#ff7b7b` / `#d92d20` | `#e03152` / `#d92d20` / `#d92d20` | 收藏红心、危险/错误强调、关闭悬停红底 |
 | `radius-sm` / `radius-md` | 6px / 10px | 6px / 10px | 控件/面板圆角 |
 | `sidebar-width` / `player-height` | 232px / 96px | 232px / 96px | 布局固定尺寸 |
 
-字体使用 Slint 默认系统字体；全产品最小字号 14px，按层级放大：页面标题 26px、品牌标题 23px、弹窗标题 20px、区块标题 18px、正文 15~16px、辅助信息 14px，空状态装饰图标 34px。间距以 4/6/8/10/12/14/16/20px 为主。
+字体使用 Slint 默认系统字体；全产品最小字号 14px，按层级放大：页面标题 26px、标题条应用名 14px/600、弹窗标题 20px、区块标题 18px、正文 15~16px、辅助信息 14px，空状态装饰图标 34px。间距以 4/6/8/10/12/14/16/20px 为主。
 
 ## 3. Slint 组件划分
 
 | 文件 | 组件 | 职责 |
 | --- | --- | --- |
-| `ui/main.slint` | `MainWindow` | 窗口尺寸/标题、全局属性与回调声明、三区域组合、队列覆盖层与新建歌单弹窗挂载 |
+| `ui/main.slint` | `MainWindow` | 无边框窗口与 1px 圆角外框、自绘标题条挂载、窗口尺寸/标题、全局属性与回调声明、三区域组合、队列覆盖层与新建歌单弹窗挂载 |
+| `ui/components/title_bar.slint` | `TitleBar` | 无边框自绘标题条：应用图标/应用名、`WindowMoveArea` 拖动区、关闭按钮（悬停红底） |
 | `ui/types.slint` | `SongItem` / `PlaylistItem` / `QueueItem` | Rust→Slint 的展示数据结构 |
 | `ui/theme.slint` | `Theme` | 统一颜色、圆角、尺寸常量 |
 | `ui/components/cover_art.slint` | `CoverArt` | 无图片依赖的封面色块占位 |
 | `ui/components/search_box.slint` | `SearchBox` | 搜索输入框、占位文字、焦点边框；文本通过双向绑定同步给父组件 |
 | `ui/components/controls.slint` | `HeartButton` / `IconButton` / `FlatButton` / `SeekBar` | 收藏按钮、图标/播放按钮、文字按钮、可点击/拖动进度条 |
-| `ui/components/sidebar.slint` | `Sidebar`（内部 `NavButton` / `PlaylistRow`） | 导航、我喜欢的、歌单列表、新建歌单入口 |
+| `ui/components/sidebar.slint` | `Sidebar`（内部 `NavButton` / `PlaylistRow`） | 导航、我喜欢的、歌单列表、新建歌单入口（顶部不再显示品牌大字、副标题与“导航”标题） |
 | `ui/components/song_list.slint` | `SongList` | 表头、滚动歌曲列表、空状态提示 |
 | `ui/components/song_row.slint` | `SongRow` | 单首歌曲：序号、封面、标题/作者、时长、红心、更多入口、选中/当前/悬停态 |
 | `ui/components/bottom_player.slint` | `BottomPlayer` | 当前歌曲信息、播放控制、收藏、音量、进度、播放模式、队列入口 |

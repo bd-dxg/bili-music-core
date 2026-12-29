@@ -8,6 +8,8 @@ mod types;
 #[cfg(windows)]
 mod autostart;
 #[cfg(windows)]
+mod chrome;
+#[cfg(windows)]
 mod win;
 #[cfg(windows)]
 mod window;
@@ -22,12 +24,21 @@ pub use autostart::set_enabled as set_autostart;
 #[cfg(windows)]
 pub use aumid::init_app_identity;
 #[cfg(windows)]
+pub use chrome::apply_rounded_corners;
+#[cfg(windows)]
+pub(crate) use chrome::find_main_window;
+#[cfg(windows)]
 pub use theme::system_uses_light_theme;
 #[cfg(windows)]
 pub use win::PlatformIntegration;
 
 #[cfg(not(windows))]
 pub fn init_app_identity() {}
+
+#[cfg(not(windows))]
+pub fn apply_rounded_corners() -> bool {
+    true
+}
 
 #[cfg(not(windows))]
 pub fn set_autostart(_enabled: bool) -> Result<(), String> {

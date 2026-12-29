@@ -2,8 +2,6 @@ use std::path::PathBuf;
 use std::sync::OnceLock;
 
 #[cfg(windows)]
-use std::cell::Cell;
-#[cfg(windows)]
 use std::os::windows::ffi::OsStrExt;
 
 const WINDOW_ICON_SIZE: u32 = 64;
@@ -62,31 +60,11 @@ static SHORTCUT_ICON_PATH: OnceLock<Result<PathBuf, String>> = OnceLock::new();
 /// 返回 true 表示处理完成（已设置或无需重试），false 表示窗口尚未就绪。
 #[cfg(windows)]
 pub fn apply_taskbar_icon() -> bool {
-    use windows::Win32::Foundation::{HWND, LPARAM, WPARAM};
-    use windows::Win32::System::Threading::GetCurrentProcessId;
+    use windows::Win32::Foundation::{LPARAM, WPARAM};
     use windows::Win32::UI::WindowsAndMessaging::{
-        EnumWindows, GetWindowTextW, GetWindowThreadProcessId, ICON_BIG, IMAGE_ICON, IsWindowVisible,
-        LR_DEFAULTSIZE, LR_LOADFROMFILE, LoadImageW, SendMessageW, WM_SETICON,
+        ICON_BIG, IMAGE_ICON, LR_DEFAULTSIZE, LR_LOADFROMFILE, LoadImageW, SendMessageW, WM_SETICON,
     };
-    use windows::core::{BOOL, PCWSTR};
-
-    thread_local! {
-        static FOUND_WINDOW: Cell<Option<HWND>> = const { Cell::new(None) };
-    }
-    unsafe extern "system" fn find_visible_window(hwnd: HWND, lparam: LPARAM) -> BOOL {
-        let mut pid = 0u32;
-        unsafe { GetWindowThreadProcessId(hwnd, Some(&mut pid)) };
-        if pid as isize != lparam.0 || !unsafe { IsWindowVisible(hwnd) }.as_bool() {
-            return BOOL(1);
-        }
-        let mut title = [0u16; 64];
-        let len = unsafe { GetWindowTextW(hwnd, &mut title) };
-        if len <= 0 {
-            return BOOL(1);
-        }
-        FOUND_WINDOW.with(|cell| cell.set(Some(hwnd)));
-        BOOL(0)
-    }
+    use windows::core::PCWSTR;
 
     let path = match write_shortcut_icon() {
         Ok(path) => path,
@@ -96,9 +74,7 @@ pub fn apply_taskbar_icon() -> bool {
         }
     };
     let mut path_wide: Vec<u16> = path.as_os_str().encode_wide().chain(Some(0)).collect();
-    let pid = unsafe { GetCurrentProcessId() };
-    let _ = unsafe { EnumWindows(Some(find_visible_window), LPARAM(pid as isize)) };
-    let Some(hwnd) = FOUND_WINDOW.with(|cell| cell.take()) else {
+    let Some(hwnd) = crate::platform::find_main_window() else {
         return false;
     };
     let hicon = match unsafe {

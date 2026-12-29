@@ -3,6 +3,7 @@ import { Theme } from "theme.slint";
 export { Theme } from "theme.slint";
 import { SongItem, PlaylistItem, QueueItem, SelectableSong, SearchResultItem } from "types.slint";
 import { AppShell } from "components/app_shell.slint";
+import { TitleBar } from "components/title_bar.slint";
 import { LibraryDialogs } from "components/library_dialogs.slint";
 import { UtilityDialogs } from "components/utility_dialogs.slint";
 
@@ -10,6 +11,8 @@ export component MainWindow inherits Window {
     title: "BiliMusic Native";
     in property <image> app-icon;
     icon: root.app-icon;
+    no-frame: true;
+    resize-border-width: 8px;
     preferred-width: 1040px;
     preferred-height: 700px;
     min-width: 760px;
@@ -129,8 +132,10 @@ export component MainWindow inherits Window {
     Rectangle {
         x: 0; y: 0; width: root.width; height: root.height; background: Theme.bg-app;
 
+        title-bar := TitleBar { x: 0; y: 0; width: parent.width; app-icon: root.app-icon; close-requested => { root.close(); } }
+
         AppShell {
-            x: 0; y: 0; width: parent.width; height: parent.height;
+            x: 0; y: title-bar.height; width: parent.width; height: parent.height - title-bar.height;
             page-title: root.page-title;
             page-subtitle: root.page-subtitle;
             active-nav: root.active-nav;
@@ -284,5 +289,8 @@ export component MainWindow inherits Window {
             cache-retry-failed => { root.cache-retry-failed(); }
             cache-clear-request => { root.cache-clear-request(); }
         }
+
+        // 无边框窗口的 1px 圆角外框，配合 DWM 原生圆角。
+        Rectangle { x: 0; y: 0; width: parent.width; height: parent.height; background: #00000000; border-width: 1px; border-color: Theme.border; border-radius: 8px; }
     }
 }
