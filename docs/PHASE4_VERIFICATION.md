@@ -59,7 +59,9 @@
 
 ## 后续发现（不阻塞 Phase 4）
 
-- Windows 11 快捷设置/系统媒体卡片顶部显示“未知应用”：未打包 Win32 应用未设置 AppUserModelID 导致 Windows 查不到应用显示名；不影响播放、媒体键与 SMTC 按钮。修复思路与待办见 `docs/ROADMAP.md` “后续待办”（设置 `SetCurrentProcessExplicitAppUserModelID` 及窗口 AppUserModelID 属性，必要时配合带 AUMID 的快捷方式/安装包）；待后续单独处理。
+- Windows 11 快捷设置/系统媒体卡片顶部显示“未知应用”（已修复，2026-12-29）：未打包 Win32 应用只设置进程 AUMID 仍无法解析友好名称；已在 `src/platform/aumid.rs` 中同时创建带 `PKEY_AppUserModel_ID` 属性的开始菜单快捷方式 `%APPDATA%\Microsoft\Windows\Start Menu\Programs\BiliMusic Native.lnk`。验证：临时 `LOCALAPPDATA` 启动 release 构建并播放歌曲后，Windows 11 快速设置媒体卡片的应用名显示为 `BiliMusic Native`。
+  - 实现注意：`IPropertyStore::SetValue` 写入 `VT_LPWSTR` 的 `PROPVARIANT` 时，字符串指针必须由 `CoTaskMemAlloc` 分配；使用 Rust `Vec` 指针会在 release 构建触发堆损坏（0xC0000374）。
+  - 影响范围：仅新增 `windows` crate 的 Shell/COM/属性相关 feature 与启动时应用身份初始化；不改播放、媒体键、托盘与数据。
 
 ## 已知限制
 

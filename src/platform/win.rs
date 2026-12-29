@@ -173,6 +173,7 @@ fn run_thread(
         let _ = ready.send(Err(format!("初始化 COM 失败: {err}")));
         return;
     }
+    super::aumid::ensure_start_menu_shortcut();
     let init = || -> Result<(HWND, Option<SystemMediaTransportControls>), String> {
         let hwnd = window::create_window(Arc::clone(&on_event))?;
         let smtc = match smtc::init(hwnd, Arc::clone(&on_event)) {

@@ -85,8 +85,8 @@
 - Phase 3D 已完成“B 站搜索与添加歌曲”：界面“＋ 搜索添加”支持关键词、BV 号、B 站视频链接/短链解析，展示标题/UP 主/封面色块/时长，识别已在音乐库歌曲，支持单首/批量添加，添加后音乐库刷新并可双击播放；详见 `docs/PHASE3D_VERIFICATION.md`。
 - Phase 4 Windows 集成代码已完成并接入：SMTC（标题/艺术家/状态/进度 + 媒体键/按钮）、托盘上一首/下一首与 tooltip、休眠挂起暂停并恢复原位播放（含设备瞬时不可用重试）、退出释放平台线程；详见 `docs/PHASE4_VERIFICATION.md`。
 - 验证：Phase 3D 基线 `cargo test` 132 passed / 9 ignored；接入 Phase 4 后 `cargo test` 146 passed / 9 ignored，`cargo clippy --all-targets -- -D warnings` 通过，`cargo build --release` 通过（21,104,128 字节）；睡眠唤醒网络重试修复待用户复测。
-- 当前仓库状态：Phase 4 已完成实机验证并提交（commit `0e022c4`），新分支 `feat/audio-cache` 上 Phase 5A 本地音频缓存已实现、通过自动化/临时 `LOCALAPPDATA` 验证与用户实机确认，并已按 gencom 提交；另有一项后续小修复：Windows 11 媒体卡片显示“未知应用”（设置 AppUserModelID，见下方后续待办）。
-- 下一步：处理 Phase 4 后续 AppUserModelID 小修复，或进入 Phase 5～6 其他体验项（封面缓存、歌词、播放历史、内存优化等）；如需新分支请从 `feat/audio-cache` 当前提交切出。
+- 当前仓库状态：Phase 4 已完成实机验证并提交（commit `0e022c4`），Phase 5A 本地音频缓存已在 `feat/audio-cache` 实现、验证、用户实机确认并提交（commit `8634abe`）；分支 `fix/app-user-model-id` 上 Windows 11 媒体卡片 AppUserModelID 小修复已完成实现、验证与用户实机确认并提交。
+- 下一步：进入 Phase 5～6 其他体验项（系统主题自适应、封面缓存、歌词、播放历史、内存优化等）；系统浅色/深色主题自适应已记录到下方后续待办。
 
 ## Phase 3D：B 站搜索与添加歌曲（已完成，已包含在基线提交）
 
@@ -122,8 +122,9 @@
 
 ## 后续待办
 
-- [ ] **Phase 4 后续小修（不着急）**：Windows 11 系统媒体卡片顶部显示“未知应用”。原因：程序是未打包 Win32 应用，未设置 AppUserModelID，媒体卡片查不到应用显示名。修复思路：启动时调用 `SetCurrentProcessExplicitAppUserModelID`（如 `BiliMusic.Native`，需 `windows` crate 增加 `Win32_UI_Shell` feature）并给隐藏/主窗口设置 AppUserModelID 属性；若系统仍不解析友好名称，再考虑带 AUMID 的开始菜单快捷方式/安装包注册；实机确认媒体卡片显示名。不影响播放、媒体键与托盘。
+- [x] **Phase 4 后续小修**：Windows 11 系统媒体卡片顶部显示“未知应用”。已修复：启动时调用 `SetCurrentProcessExplicitAppUserModelID("BiliMusic.Native")`，并在 `%APPDATA%\Microsoft\Windows\Start Menu\Programs\BiliMusic Native.lnk` 动态创建带同一 AUMID 属性的开始菜单快捷方式（`src/platform/aumid.rs`）；Windows 11 快速设置媒体卡片显示名已由「未知应用」变为 `BiliMusic Native`，release 构建复测通过；不影响播放、媒体键与托盘。
 - [x] **Phase 5A 本地音频缓存**：已在分支 `feat/audio-cache` 完成实现、验证与用户实机确认并提交，详见上方 Phase 5A 与 `docs/PHASE5A_VERIFICATION.md`。
+- [ ] **系统主题自适应（后续）**：当前 `ui/theme.slint` 固定为深色调色板，未读取 Windows 浅色/深色模式；后续接入系统主题检测（读取系统深浅色设置并监听变化）与浅色调色板，启动及系统切换时自动更新 UI。
 
 ## Phase 5～6
 

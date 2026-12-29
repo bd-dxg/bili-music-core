@@ -1,4 +1,6 @@
 #[cfg(windows)]
+mod aumid;
+#[cfg(windows)]
 mod smtc;
 mod types;
 #[cfg(windows)]
@@ -9,7 +11,12 @@ mod window;
 pub use types::{MediaButton, PlatformEvent, PlatformPlaybackState};
 
 #[cfg(windows)]
+pub use aumid::init_app_identity;
+#[cfg(windows)]
 pub use win::PlatformIntegration;
+
+#[cfg(not(windows))]
+pub fn init_app_identity() {}
 
 #[cfg(not(windows))]
 mod stub {

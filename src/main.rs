@@ -14,6 +14,7 @@ use slint::{CloseRequestResponse, ComponentHandle};
 use ui::UiController;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
+    platform::init_app_identity();
     let ui = MainWindow::new()?;
     let controller = UiController::new(ui.as_weak());
     controller.bind(&ui);
