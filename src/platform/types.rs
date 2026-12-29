@@ -6,9 +6,19 @@ pub enum MediaButton {
     Previous,
 }
 
+/// 全局快捷键：应用隐藏/托盘/未聚焦时由平台线程触发。
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub enum GlobalHotKey {
+    PlayPause,
+    Previous,
+    Next,
+    ToggleWindow,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub enum PlatformEvent {
     MediaButton(MediaButton),
+    GlobalHotKey(GlobalHotKey),
     Suspend,
     Resume,
     ThemeChanged(bool),

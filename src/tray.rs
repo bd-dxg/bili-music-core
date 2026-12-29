@@ -106,3 +106,13 @@ fn show_main_window(ui: &MainWindow) {
     ui.window().set_minimized(false);
     let _ = ui.show();
 }
+
+/// 全局热键切换主窗口：可见且未最小化时隐藏，否则恢复并显示。
+pub(crate) fn toggle_main_window(ui: &MainWindow) {
+    let window = ui.window();
+    if window.is_visible() && !window.is_minimized() {
+        let _ = ui.hide();
+    } else {
+        show_main_window(ui);
+    }
+}

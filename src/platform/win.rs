@@ -174,8 +174,9 @@ fn run_thread(
         return;
     }
     super::aumid::ensure_start_menu_shortcut();
-    let init = || -> Result<(HWND, Option<SystemMediaTransportControls>), String> {
+    let init = || -> Result<(HWND, Option<SystemMediaTransportControls>, Vec<i32>), String> {
         let hwnd = window::create_window(Arc::clone(&on_event))?;
+        let hotkeys = window::register_hotkeys(hwnd);
         let smtc = match smtc::init(hwnd, Arc::clone(&on_event)) {
             Ok(controls) => Some(controls),
             Err(err) => {
@@ -183,9 +184,9 @@ fn run_thread(
                 None
             }
         };
-        Ok((hwnd, smtc))
+        Ok((hwnd, smtc, hotkeys))
     };
-    let (hwnd, controls) = match init() {
+    let (hwnd, controls, registered_hotkeys) = match init() {
         Ok(value) => {
             let _ = ready.send(Ok(()));
             value
@@ -227,6 +228,7 @@ fn run_thread(
         }
     }
 
+    window::unregister_hotkeys(hwnd, &registered_hotkeys);
     unsafe {
         let _ = windows::Win32::UI::WindowsAndMessaging::DestroyWindow(hwnd);
     }

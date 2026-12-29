@@ -81,12 +81,13 @@
 
 ## 当前仓库状态与下一步（给新会话）
 
-- 当前分支 `feat/app-icon`（基于 `feat/theme-adaptive` 提交 `5f14923`）；Phase 4、Phase 5A 本地音频缓存、AppUserModelID 小修、系统主题自适应、应用图标裁剪与应用均已提交，工作区干净；仓库未配置远端，尚未 push/PR。
+- 当前分支 `feat/global-hotkeys`（基于 `feat/app-icon` 提交 `b2f8c45`）；Phase 4、Phase 5A 本地音频缓存、AppUserModelID 小修、系统主题自适应、应用图标、全局快捷键（Phase 5C）均已提交，工作区干净；仓库未配置远端，尚未 push/PR。
 - Phase 3D 已完成“B 站搜索与添加歌曲”：界面“＋ 搜索添加”支持关键词、BV 号、B 站视频链接/短链解析，展示标题/UP 主/封面色块/时长，识别已在音乐库歌曲，支持单首/批量添加，添加后音乐库刷新并可双击播放；详见 `docs/PHASE3D_VERIFICATION.md`。
 - Phase 4 Windows 集成代码已完成并接入：SMTC（标题/艺术家/状态/进度 + 媒体键/按钮）、托盘上一首/下一首与 tooltip、休眠挂起暂停并恢复原位播放（含设备瞬时不可用重试）、退出释放平台线程；详见 `docs/PHASE4_VERIFICATION.md`。
 - 验证：Phase 3D 基线 `cargo test` 132 passed / 9 ignored；接入 Phase 4 后 `cargo test` 146 passed / 9 ignored，`cargo clippy --all-targets -- -D warnings` 通过，`cargo build --release` 通过（21,104,128 字节）；睡眠唤醒网络重试修复待用户复测。
 - 当前仓库状态：Phase 4（`0e022c4`）、Phase 5A 本地音频缓存（`8634abe`）、Windows 11 媒体卡片 AppUserModelID 小修（`8b9ee72`）均已提交；系统深浅色主题自适应在 `feat/theme-adaptive` 完成并由用户实机确认通过。
-- 下一步：按 Phase 5～6 顺序进入全局快捷键（Phase 5C）→ 封面缓存（含 SMTC 封面）→ 播放历史/播放位置恢复与设置页 → 队列编辑/歌单排序 → 内存与 8 小时稳定性。用户已明确：不做歌词；不做软件内快捷键，只做全局快捷键。
+- 下一步：按 Phase 5～6 顺序进入封面缓存（含 SMTC 封面）→ 播放历史/播放位置恢复与设置页（含 UI 自定义全局热键）→ 队列编辑/歌单排序 → 内存与 8 小时稳定性。用户已明确：不做歌词；不做软件内快捷键，只做全局快捷键。
+- Phase 5C 全局快捷键已完成并经用户实机确认：默认固定 `Ctrl+Alt+P` 播放/暂停、`Ctrl+Alt+←/→` 上一首/下一首、`Ctrl+Alt+H` 显示/隐藏主窗口；热键冲突仅记录日志并降级；后续准备在 UI 上支持自定义；详见 `docs/PHASE5C_VERIFICATION.md`。
 
 ## Phase 3D：B 站搜索与添加歌曲（已完成，已包含在基线提交）
 
@@ -125,6 +126,7 @@
 - [x] **Phase 4 后续小修**：Windows 11 系统媒体卡片顶部显示“未知应用”。已修复：启动时调用 `SetCurrentProcessExplicitAppUserModelID("BiliMusic.Native")`，并在 `%APPDATA%\Microsoft\Windows\Start Menu\Programs\BiliMusic Native.lnk` 动态创建带同一 AUMID 属性的开始菜单快捷方式（`src/platform/aumid.rs`）；Windows 11 快速设置媒体卡片显示名已由「未知应用」变为 `BiliMusic Native`，release 构建复测通过；不影响播放、媒体键与托盘。
 - [x] **Phase 5A 本地音频缓存**：已在分支 `feat/audio-cache` 完成实现、验证与用户实机确认并提交，详见上方 Phase 5A 与 `docs/PHASE5A_VERIFICATION.md`。
 - [x] **系统深浅色主题自适应**：已完成；启动时读取 Windows `AppsUseLightTheme` 应用深/浅色调色板，运行时监听 `WM_SETTINGCHANGE` 自动切换；用户实机确认系统主题切换时界面跟随；详见下方 Phase 5B。
+- [x] **Phase 5C 全局快捷键**：已完成并经用户实机确认；默认 `Ctrl+Alt+P` 播放/暂停、`Ctrl+Alt+←/→` 上一首/下一首、`Ctrl+Alt+H` 显示/隐藏主窗口；热键冲突仅记录日志并降级；后续准备在 UI 上支持自定义热键；详见 `docs/PHASE5C_VERIFICATION.md`。
 
 ## Phase 5B：系统深浅色主题自适应（已完成、用户实机确认通过并提交）
 
@@ -133,13 +135,13 @@
 - 启动与切换：`UiController::new` 在首帧前读取系统主题；系统切换深浅色时无需重启即时刷新，保持默认深色兼容既有外观。
 - 验证：`cargo test` 167 passed / 9 ignored，`cargo clippy --all-targets -- -D warnings` 通过，`cargo build --release` 通过（21,832,704 字节）；临时 `LOCALAPPDATA` 下浅色/深色启动与运行中浅↔深切换均验证，用户实机确认系统主题切换时程序跟随；计划记录 `.planning/2026-12-29-theme-adaptive/`。
 
-## Phase 5C：全局快捷键（计划，下一步）
+## Phase 5C：全局快捷键（已完成、用户实机确认通过并提交）
 
-- 用户决策（2026-12-29）：快捷键只做全局快捷键，不做软件内快捷键。
-- 目标：应用在后台/托盘/未聚焦时仍可通过全局热键控制播放；首批建议覆盖播放/暂停、上一首、下一首，是否包含显示/隐藏主窗口与退出待确认。
-- 实现方向：复用现有 `src/platform` 隐藏平台窗口线程，使用 `RegisterHotKey` 注册并在窗口过程处理 `WM_HOTKEY`，通过 `PlatformEvent` 通道触发已有播放命令；退出时 `UnregisterHotKey`；占位/冲突时降级并记录日志，不影响正常功能；需按实际 API 核对并补充 `windows` crate feature（如 `Win32_UI_Input_KeyboardAndMouse` 与现有 `Win32_UI_WindowsAndMessaging`）。
-- 待用户确认：默认热键组合、是否支持自定义热键/设置入口、是否包含窗口显隐或退出热键。
-- 计划记录：`.planning/2026-12-29-global-hotkeys/`。
+- 用户决策（2026-12-29）：只做全局快捷键，不做软件内快捷键；范围覆盖播放/暂停、上一首、下一首、显示/隐藏主窗口，不含退出热键；暂固定默认组合，后续准备在 UI 上支持自定义；热键冲突仅记录日志并降级运行。
+- 默认组合：`Ctrl+Alt+P` 播放/暂停（用户反馈 `Ctrl+Alt+空格` 与其他软件冲突后改为 `Ctrl+Alt+P`）、`Ctrl+Alt+←` 上一首、`Ctrl+Alt+→` 下一首、`Ctrl+Alt+H` 显示/隐藏主窗口（整体修饰键为 Ctrl+Alt+NOREPEAT）。
+- 实现：复用现有 `src/platform` 隐藏平台窗口线程，`windows` crate 新增 `Win32_UI_Input_KeyboardAndMouse` feature；隐藏窗口创建后 `RegisterHotKey` 注册热键，窗口过程处理 `WM_HOTKEY` 并映射为 `PlatformEvent::GlobalHotKey`，经既有平台事件通道回 UI 线程；`AppState::handle_platform_event` 复用 `toggle_play_command` / `play_prev_command` / `play_next_command`，`tray::toggle_main_window` 处理主窗口显隐；退出销毁窗口前仅注销实际注册成功的热键；注册失败/占用记录 stderr 日志并继续运行。
+- 验证：`cargo test` 172 passed / 9 ignored（新增 5 项：热键 id 映射、默认组合断言、绑定唯一性、热键播放命令、空状态边界），`cargo clippy --all-targets -- -D warnings` 通过，`cargo build --release` 通过（22,064,128 字节）；临时 `LOCALAPPDATA` 下验证 `Ctrl+Alt+H` 隐藏/恢复主窗口、第二实例 4 个热键冲突逐个记录日志并降级运行、新键位启动无注册失败日志；用户实机确认全局快捷键可用。
+- 计划记录：`.planning/2026-12-29-global-hotkeys/`；详见 `docs/PHASE5C_VERIFICATION.md`。
 
 ## 应用图标（已完成、用户实机确认通过并提交）
 
@@ -153,9 +155,10 @@
 - 不做歌词：B 站唱歌类视频歌词普遍对不上，逐首调整成本高，明确不实现 PRD 3.8 歌词功能。
 - 不做软件内快捷键；全局快捷键见上方 Phase 5C。
 - 后续经验项按步骤推进：
-  1. 全局快捷键（Phase 5C，下一步）
-  2. 封面缓存与封面显示（含 SMTC 封面）
+  1. ~~全局快捷键（Phase 5C）~~（已完成）
+  2. 封面缓存与封面显示（含 SMTC 封面，下一步）
   3. 播放历史与播放位置恢复、设置页/本地配置（音量/播放模式持久化、关闭行为/开机启动等按需）
   4. 队列编辑、歌单歌曲排序/批量操作等交互补齐
   5. 内存优化与 8 小时稳定性/性能测试
+- 后续待补：UI 自定义全局热键（用户 2026-12-29 提出，待后续设置/配置阶段实现）。
 - 其余 PRD 体验与优化项见 `prd.md`。

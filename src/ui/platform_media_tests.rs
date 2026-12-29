@@ -1,4 +1,4 @@
-use crate::platform::{MediaButton, PlatformEvent};
+use crate::platform::{GlobalHotKey, MediaButton, PlatformEvent};
 use crate::ui::test_support::{Harness, platform_harness_with_songs, set_platform_playing};
 use bili_music_core::playback::{PlaybackCommand, PlaybackEvent, PlaybackStatus};
 
@@ -88,4 +88,55 @@ fn media_play_without_queue_starts_selected_song() {
         commands.as_slice(),
         [PlaybackCommand::PlayQueue { start_index, .. }] if *start_index == 1
     ));
+}
+
+#[test]
+fn global_hotkeys_reuse_playback_commands() {
+    let mut harness = platform_harness_with_songs();
+    set_platform_playing(&mut harness, 0);
+
+    assert_eq!(
+        harness
+            .state
+            .handle_platform_event(PlatformEvent::GlobalHotKey(GlobalHotKey::PlayPause)),
+        vec![PlaybackCommand::TogglePlay]
+    );
+    assert_eq!(
+        harness
+            .state
+            .handle_platform_event(PlatformEvent::GlobalHotKey(GlobalHotKey::Next)),
+        vec![PlaybackCommand::Next]
+    );
+    assert_eq!(
+        harness
+            .state
+            .handle_platform_event(PlatformEvent::GlobalHotKey(GlobalHotKey::Previous)),
+        vec![PlaybackCommand::Previous]
+    );
+    assert_eq!(
+        harness
+            .state
+            .handle_platform_event(PlatformEvent::GlobalHotKey(GlobalHotKey::ToggleWindow)),
+        Vec::new()
+    );
+}
+
+#[test]
+fn global_hotkeys_on_empty_state_are_noop() {
+    let mut idle = Harness::in_memory();
+    assert_eq!(
+        idle.state
+            .handle_platform_event(PlatformEvent::GlobalHotKey(GlobalHotKey::PlayPause)),
+        Vec::new()
+    );
+    assert_eq!(
+        idle.state
+            .handle_platform_event(PlatformEvent::GlobalHotKey(GlobalHotKey::Next)),
+        Vec::new()
+    );
+    assert_eq!(
+        idle.state
+            .handle_platform_event(PlatformEvent::GlobalHotKey(GlobalHotKey::Previous)),
+        Vec::new()
+    );
 }

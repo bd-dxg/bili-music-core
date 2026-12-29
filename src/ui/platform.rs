@@ -4,7 +4,9 @@ use std::sync::{Arc, Mutex};
 use slint::Weak;
 
 use crate::MainWindow;
-use crate::platform::{MediaButton, PlatformEvent, PlatformIntegration, PlatformPlaybackState};
+use crate::platform::{
+    GlobalHotKey, MediaButton, PlatformEvent, PlatformIntegration, PlatformPlaybackState,
+};
 use crate::ui::dispatch::lock_state;
 use crate::ui::render;
 use crate::ui::state::AppState;
@@ -68,6 +70,13 @@ impl AppState {
                 MediaButton::Pause => vec![PlaybackCommand::Pause],
                 MediaButton::Next => self.play_next_command().into_iter().collect(),
                 MediaButton::Previous => self.play_prev_command().into_iter().collect(),
+            },
+            PlatformEvent::GlobalHotKey(hotkey) => match hotkey {
+                // 与界面/托盘的播放按钮一致：复用现有切换语义并清除挂起待恢复位置。
+                GlobalHotKey::PlayPause => self.toggle_play_command().into_iter().collect(),
+                GlobalHotKey::Previous => self.play_prev_command().into_iter().collect(),
+                GlobalHotKey::Next => self.play_next_command().into_iter().collect(),
+                GlobalHotKey::ToggleWindow => Vec::new(),
             },
             PlatformEvent::Suspend => {
                 if self.playback_status == PlaybackStatus::Playing {
@@ -143,6 +152,9 @@ pub(crate) fn dispatch_platform_event(
             render::snapshot(&state)
         };
         snapshot.apply(&ui);
+        if event == PlatformEvent::GlobalHotKey(GlobalHotKey::ToggleWindow) {
+            crate::tray::toggle_main_window(&ui);
+        }
     }) {
         eprintln!("[bili-music] 无法投递平台事件: {err}");
     }

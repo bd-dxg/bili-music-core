@@ -10,7 +10,7 @@ mod win;
 #[cfg(windows)]
 mod window;
 
-pub use types::{MediaButton, PlatformEvent, PlatformPlaybackState};
+pub use types::{GlobalHotKey, MediaButton, PlatformEvent, PlatformPlaybackState};
 
 #[cfg(windows)]
 pub use aumid::init_app_identity;
