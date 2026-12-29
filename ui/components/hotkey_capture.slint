@@ -23,7 +23,7 @@ export component HotkeyCapture inherits Rectangle {
         Text {
             text: root.capture-title;
             color: Theme.text-primary;
-            font-size: 12px;
+            font-size: 15px;
             font-weight: 600;
         }
         HorizontalLayout {
@@ -44,7 +44,7 @@ export component HotkeyCapture inherits Rectangle {
                     height: parent.height;
                     text <=> root.hotkey-input;
                     color: Theme.text-primary;
-                    font-size: 13px;
+                    font-size: 16px;
                     horizontal-alignment: center;
                     vertical-alignment: center;
                 }
@@ -73,7 +73,7 @@ export component HotkeyCapture inherits Rectangle {
             Text {
                 text: "输入单个字母/数字，或点方向键：";
                 color: Theme.text-muted;
-                font-size: 10px;
+                font-size: 14px;
                 vertical-alignment: center;
             }
             FlatButton {

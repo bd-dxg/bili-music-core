@@ -26,13 +26,13 @@ component NavButton inherits Rectangle {
             horizontal-alignment: center;
             vertical-alignment: center;
             color: root.active ? Theme.accent-text : Theme.text-secondary;
-            font-size: 14px;
+            font-size: 16px;
         }
         Text {
             text: root.label;
             vertical-alignment: center;
             color: root.active ? Theme.accent-text : Theme.text-primary;
-            font-size: 13px;
+            font-size: 16px;
             font-weight: root.active ? 600 : 400;
         }
     }
@@ -76,24 +76,24 @@ component PlaylistRow inherits Rectangle {
         Text {
             text: "♪";
             color: root.item.selected ? Theme.accent-text : Theme.text-muted;
-            font-size: 12px;
+            font-size: 15px;
         }
         Text {
             text: root.item.name;
             horizontal-stretch: 1;
             overflow: elide;
             color: root.item.selected ? Theme.accent-text : Theme.text-primary;
-            font-size: 12px;
+            font-size: 15px;
             vertical-alignment: center;
         }
         Text {
             text: root.item.count_text;
             color: Theme.text-muted;
-            font-size: 10px;
+            font-size: 14px;
             vertical-alignment: center;
         }
         Rectangle {
-            width: 24px;
+            width: 26px;
             height: 28px;
             border-radius: 5px;
             background: more-touch.has-hover ? Theme.bg-row-hover : #00000000;
@@ -102,7 +102,7 @@ component PlaylistRow inherits Rectangle {
                 height: parent.height;
                 text: "···";
                 color: Theme.text-muted;
-                font-size: 13px;
+                font-size: 16px;
                 horizontal-alignment: center;
                 vertical-alignment: center;
             }
@@ -152,13 +152,13 @@ export component Sidebar inherits Rectangle {
         Text {
             text: "BiliMusic";
             color: Theme.text-primary;
-            font-size: 20px;
+            font-size: 23px;
             font-weight: 700;
         }
         Text {
             text: "本地音乐库 · 桌面播放器";
             color: Theme.text-muted;
-            font-size: 10px;
+            font-size: 14px;
         }
         Rectangle {
             height: 1px;
@@ -167,7 +167,7 @@ export component Sidebar inherits Rectangle {
         Text {
             text: "导航";
             color: Theme.text-muted;
-            font-size: 10px;
+            font-size: 14px;
             font-weight: 600;
         }
         NavButton {
@@ -205,7 +205,7 @@ export component Sidebar inherits Rectangle {
                 text: "我的歌单";
                 horizontal-stretch: 1;
                 color: Theme.text-muted;
-                font-size: 10px;
+                font-size: 14px;
                 font-weight: 600;
                 vertical-alignment: center;
             }
@@ -246,13 +246,13 @@ export component Sidebar inherits Rectangle {
                 text: "本地缓存";
                 horizontal-stretch: 1;
                 color: Theme.text-muted;
-                font-size: 10px;
+                font-size: 14px;
                 vertical-alignment: center;
             }
             Text {
                 text: root.cache-enabled ? "已启用" : "未启用";
                 color: root.cache-enabled ? Theme.accent-text : Theme.text-muted;
-                font-size: 10px;
+                font-size: 14px;
                 vertical-alignment: center;
             }
         }
@@ -277,7 +277,7 @@ export component Sidebar inherits Rectangle {
         Text {
             text: "关闭窗口后继续在系统托盘运行";
             color: Theme.text-muted;
-            font-size: 10px;
+            font-size: 14px;
             wrap: word-wrap;
         }
     }

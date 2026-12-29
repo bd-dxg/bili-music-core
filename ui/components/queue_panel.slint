@@ -12,7 +12,7 @@ component QueueRow inherits Rectangle {
     callback move-up();
     callback move-down();
 
-    height: 44px;
+    height: 52px;
     border-radius: 7px;
     background: root.item.current ? Theme.accent-soft : (touch.has-hover ? Theme.bg-row-hover : #00000000);
 
@@ -31,10 +31,10 @@ component QueueRow inherits Rectangle {
 
         Text {
             text: root.item.index_text;
-            width: 18px;
+            width: 24px;
             horizontal-alignment: right;
             color: Theme.text-muted;
-            font-size: 10px;
+            font-size: 14px;
         }
         VerticalLayout {
             horizontal-stretch: 1;
@@ -43,25 +43,25 @@ component QueueRow inherits Rectangle {
             Text {
                 text: root.item.title;
                 color: root.item.current ? Theme.accent-text : Theme.text-primary;
-                font-size: 12px;
+                font-size: 15px;
                 overflow: elide;
             }
             Text {
                 text: root.item.artist;
                 color: Theme.text-secondary;
-                font-size: 10px;
+                font-size: 14px;
                 overflow: elide;
             }
         }
         if (root.item.cache_text != "") : Text {
             text: root.item.cache_text;
             color: Theme.text-muted;
-            font-size: 9px;
+            font-size: 14px;
         }
         if (root.can-move-up) : IconButton {
             glyph: "↑";
             button-size: 22px;
-            glyph-size: 11px;
+            glyph-size: 14px;
             clicked => {
                 root.move-up();
             }
@@ -69,7 +69,7 @@ component QueueRow inherits Rectangle {
         if (root.can-move-down) : IconButton {
             glyph: "↓";
             button-size: 22px;
-            glyph-size: 11px;
+            glyph-size: 14px;
             clicked => {
                 root.move-down();
             }
@@ -77,7 +77,7 @@ component QueueRow inherits Rectangle {
         IconButton {
             glyph: "×";
             button-size: 22px;
-            glyph-size: 13px;
+            glyph-size: 15px;
             clicked => {
                 root.remove();
             }
@@ -123,7 +123,7 @@ export component QueuePanel inherits Rectangle {
                 Text {
                     text: "播放队列";
                     color: Theme.text-primary;
-                    font-size: 16px;
+                    font-size: 18px;
                     font-weight: 700;
                 }
                 HorizontalLayout {
@@ -131,12 +131,12 @@ export component QueuePanel inherits Rectangle {
                     Text {
                         text: root.queue-count;
                         color: Theme.text-muted;
-                        font-size: 10px;
+                        font-size: 14px;
                     }
                     Text {
                         text: "首歌曲 · 播放队列";
                         color: Theme.text-muted;
-                        font-size: 10px;
+                        font-size: 14px;
                     }
                 }
             }

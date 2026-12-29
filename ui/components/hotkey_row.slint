@@ -7,7 +7,7 @@ export component HotkeyRow inherits HorizontalLayout {
     in property <int> action-index;
     callback edit(int);
 
-    height: 32px;
+    height: 34px;
     spacing: 8px;
     cross-axis-alignment: center;
 
@@ -15,14 +15,14 @@ export component HotkeyRow inherits HorizontalLayout {
         text: root.action-label;
         horizontal-stretch: 1;
         color: Theme.text-primary;
-        font-size: 12px;
+        font-size: 15px;
         vertical-alignment: center;
     }
     Text {
         text: root.combo-label;
         min-width: 96px;
         color: Theme.accent-text;
-        font-size: 12px;
+        font-size: 15px;
         horizontal-alignment: center;
         vertical-alignment: center;
     }

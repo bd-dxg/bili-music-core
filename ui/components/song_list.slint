@@ -27,7 +27,7 @@ component DragGhost inherits Rectangle {
 
         CoverArt {
             art-size: 38px;
-            glyph-size: 16px;
+            glyph-size: 18px;
             accent: root.accent;
             art: root.cover;
         }
@@ -38,14 +38,14 @@ component DragGhost inherits Rectangle {
             Text {
                 text: root.title;
                 color: Theme.text-primary;
-                font-size: 13px;
+                font-size: 16px;
                 font-weight: 600;
                 overflow: elide;
             }
             Text {
                 text: root.artist;
                 color: Theme.text-secondary;
-                font-size: 11px;
+                font-size: 14px;
                 overflow: elide;
             }
         }
@@ -54,7 +54,7 @@ component DragGhost inherits Rectangle {
             width: 48px;
             horizontal-alignment: right;
             color: Theme.text-secondary;
-            font-size: 12px;
+            font-size: 15px;
             vertical-alignment: center;
         }
     }
@@ -92,7 +92,7 @@ export component SongList inherits Rectangle {
         spacing: 8px;
 
         Rectangle {
-            height: 30px;
+            height: 34px;
             background: Theme.bg-panel;
             border-radius: 6px;
             HorizontalLayout {
@@ -102,16 +102,16 @@ export component SongList inherits Rectangle {
                 cross-axis-alignment: center;
                 Text {
                     text: "#";
-                    width: 26px;
+                    width: 28px;
                     horizontal-alignment: right;
                     color: Theme.text-muted;
-                    font-size: 10px;
+                    font-size: 14px;
                 }
                 Text {
                     text: "歌曲";
                     horizontal-stretch: 1;
                     color: Theme.text-muted;
-                    font-size: 10px;
+                    font-size: 14px;
                     font-weight: 600;
                 }
                 Text {
@@ -119,21 +119,21 @@ export component SongList inherits Rectangle {
                     width: 48px;
                     horizontal-alignment: right;
                     color: Theme.text-muted;
-                    font-size: 10px;
+                    font-size: 14px;
                 }
                 Text {
                     text: "收藏";
-                    width: 30px;
+                    width: 34px;
                     horizontal-alignment: center;
                     color: Theme.text-muted;
-                    font-size: 10px;
+                    font-size: 14px;
                 }
                 Text {
                     text: "更多";
-                    width: 28px;
+                    width: 34px;
                     horizontal-alignment: center;
                     color: Theme.text-muted;
-                    font-size: 10px;
+                    font-size: 14px;
                 }
             }
         }
@@ -147,19 +147,19 @@ export component SongList inherits Rectangle {
                 Text {
                     text: "♪";
                     color: Theme.text-muted;
-                    font-size: 30px;
+                    font-size: 34px;
                     horizontal-alignment: center;
                 }
                 Text {
                     text: root.empty-title;
                     color: Theme.text-secondary;
-                    font-size: 13px;
+                    font-size: 16px;
                     horizontal-alignment: center;
                 }
                 Text {
                     text: root.empty-hint;
                     color: Theme.text-muted;
-                    font-size: 11px;
+                    font-size: 14px;
                     horizontal-alignment: center;
                 }
             }

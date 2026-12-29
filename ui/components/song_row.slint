@@ -150,14 +150,14 @@ export component SongRow inherits Rectangle {
         } 
         if (!root.bulk-mode) : Text {
             text: root.item.index_text;
-            width: 26px;
+            width: 30px;
             horizontal-alignment: right;
             color: Theme.text-muted;
-            font-size: 11px;
+            font-size: 14px;
         }
         CoverArt {
             art-size: 38px;
-            glyph-size: 16px;
+            glyph-size: 18px;
             accent: root.item.accent;
             art: root.item.cover;
         }
@@ -168,29 +168,29 @@ export component SongRow inherits Rectangle {
             Text {
                 text: root.item.title;
                 color: root.item.selected ? Theme.accent-text : Theme.text-primary;
-                font-size: 13px;
+                font-size: 16px;
                 font-weight: root.item.selected ? 600 : 400;
                 overflow: elide;
             }
             Text {
                 text: root.item.artist;
                 color: Theme.text-secondary;
-                font-size: 11px;
+                font-size: 14px;
                 overflow: elide;
             }
         }
         if (root.item.cache_text != "") : Text {
             text: root.item.cache_text;
             color: root.item.cache_state == 4 ? Theme.danger : (root.item.cache_state == 3 ? Theme.accent-text : Theme.text-muted);
-            font-size: 10px;
+            font-size: 14px;
             vertical-alignment: center;
         }
         Text {
             text: root.item.duration;
-            width: 48px;
+            width: 50px;
             horizontal-alignment: right;
             color: Theme.text-secondary;
-            font-size: 12px;
+            font-size: 15px;
             vertical-alignment: center;
         }
         HeartButton {
@@ -209,7 +209,7 @@ export component SongRow inherits Rectangle {
                 height: parent.height;
                 text: "···";
                 color: Theme.text-muted;
-                font-size: 14px;
+                font-size: 16px;
                 horizontal-alignment: center;
                 vertical-alignment: center;
             }

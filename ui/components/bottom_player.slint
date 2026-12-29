@@ -57,7 +57,7 @@ export component BottomPlayer inherits Rectangle {
                 cross-axis-alignment: center;
                 CoverArt {
                     art-size: 44px;
-                    glyph-size: 19px;
+                    glyph-size: 20px;
                     accent: root.current-accent;
                     art: root.current-cover;
                 }
@@ -68,14 +68,14 @@ export component BottomPlayer inherits Rectangle {
                     Text {
                         text: root.current-title;
                         color: Theme.text-primary;
-                        font-size: 13px;
+                        font-size: 16px;
                         font-weight: 600;
                         overflow: elide;
                     }
                     Text {
                         text: root.current-artist;
                         color: Theme.text-secondary;
-                        font-size: 11px;
+                        font-size: 14px;
                         overflow: elide;
                     }
                 }
@@ -88,7 +88,7 @@ export component BottomPlayer inherits Rectangle {
                 cross-axis-alignment: center;
                 IconButton {
                     glyph: "«";
-                    glyph-size: 18px;
+                    glyph-size: 20px;
                     clicked => {
                         root.play-prev();
                     }
@@ -97,14 +97,14 @@ export component BottomPlayer inherits Rectangle {
                     glyph: root.playing ? "暂停" : "播放";
                     accent: true;
                     button-size: 40px;
-                    glyph-size: 11px;
+                    glyph-size: 14px;
                     clicked => {
                         root.toggle-play();
                     }
                 }
                 IconButton {
                     glyph: "»";
-                    glyph-size: 18px;
+                    glyph-size: 20px;
                     clicked => {
                         root.play-next();
                     }
@@ -125,7 +125,7 @@ export component BottomPlayer inherits Rectangle {
                 Text {
                     text: "音量";
                     color: Theme.text-muted;
-                    font-size: 11px;
+                    font-size: 14px;
                     vertical-alignment: center;
                 }
                 SeekBar {
@@ -137,9 +137,9 @@ export component BottomPlayer inherits Rectangle {
                 }
                 Text {
                     text: root.volume-text;
-                    width: 34px;
+                    width: 42px;
                     color: Theme.text-secondary;
-                    font-size: 10px;
+                    font-size: 14px;
                     horizontal-alignment: right;
                     vertical-alignment: center;
                 }
@@ -153,9 +153,9 @@ export component BottomPlayer inherits Rectangle {
             cross-axis-alignment: center;
             Text {
                 text: root.current-time;
-                width: 40px;
+                width: 52px;
                 color: Theme.text-secondary;
-                font-size: 10px;
+                font-size: 14px;
                 horizontal-alignment: right;
                 vertical-alignment: center;
             }
@@ -168,9 +168,9 @@ export component BottomPlayer inherits Rectangle {
             }
             Text {
                 text: root.current-duration;
-                width: 40px;
+                width: 52px;
                 color: Theme.text-secondary;
-                font-size: 10px;
+                font-size: 14px;
                 vertical-alignment: center;
             }
             FlatButton {

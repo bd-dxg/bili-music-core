@@ -7,7 +7,7 @@ component CandidateRow inherits Rectangle {
     in property <SelectableSong> item;
     callback clicked();
 
-    height: 44px;
+    height: 50px;
     border-radius: 6px;
     background: root.item.selected ? Theme.accent-soft : (row-touch.has-hover && !root.item.in_playlist ? Theme.bg-row-hover : #00000000);
 
@@ -56,13 +56,13 @@ component CandidateRow inherits Rectangle {
             Text {
                 text: root.item.title;
                 color: root.item.in_playlist ? Theme.text-muted : Theme.text-primary;
-                font-size: 12px;
+                font-size: 15px;
                 overflow: elide;
             }
             Text {
                 text: root.item.artist;
                 color: Theme.text-secondary;
-                font-size: 10px;
+                font-size: 14px;
                 overflow: elide;
             }
         }
@@ -71,13 +71,13 @@ component CandidateRow inherits Rectangle {
             width: 44px;
             horizontal-alignment: right;
             color: Theme.text-secondary;
-            font-size: 11px;
+            font-size: 14px;
             vertical-alignment: center;
         }
         if (root.item.in_playlist) : Text {
             text: "已在歌单";
             color: Theme.text-muted;
-            font-size: 10px;
+            font-size: 14px;
             vertical-alignment: center;
         }
     }
@@ -112,7 +112,7 @@ export component AddSongsDialog inherits Rectangle {
 
             Rectangle {
                 width: 540px;
-                height: 470px;
+                height: 480px;
                 border-radius: Theme.radius-md;
                 background: Theme.bg-panel;
                 border-width: 1px;
@@ -127,20 +127,20 @@ export component AddSongsDialog inherits Rectangle {
                     Text {
                         text: "添加歌曲到「" + root.playlist-name + "」";
                         color: Theme.text-primary;
-                        font-size: 17px;
+                        font-size: 20px;
                         font-weight: 700;
                         overflow: elide;
                     }
                     Text {
                         text: "可多选歌曲，添加后顺序按歌曲列表顺序追加；已加入歌单的歌曲不可重复选择。";
                         color: Theme.text-muted;
-                        font-size: 11px;
+                        font-size: 14px;
                         wrap: word-wrap;
                     }
                     if (root.error-text != "") : Text {
                         text: root.error-text;
                         color: Theme.danger;
-                        font-size: 11px;
+                        font-size: 14px;
                         wrap: word-wrap;
                     }
                     Rectangle {
@@ -154,7 +154,7 @@ export component AddSongsDialog inherits Rectangle {
                             height: parent.height;
                             text: "正在加载可选歌曲…";
                             color: Theme.text-secondary;
-                            font-size: 12px;
+                            font-size: 15px;
                             horizontal-alignment: center;
                             vertical-alignment: center;
                         }
@@ -163,7 +163,7 @@ export component AddSongsDialog inherits Rectangle {
                             height: parent.height;
                             text: "音乐库中没有可添加的歌曲";
                             color: Theme.text-secondary;
-                            font-size: 12px;
+                            font-size: 15px;
                             horizontal-alignment: center;
                             vertical-alignment: center;
                         }
@@ -191,7 +191,7 @@ export component AddSongsDialog inherits Rectangle {
                             text: "已选择 " + root.selected-count + " 首";
                             horizontal-stretch: 1;
                             color: Theme.text-secondary;
-                            font-size: 11px;
+                            font-size: 14px;
                             vertical-alignment: center;
                         }
                         FlatButton {

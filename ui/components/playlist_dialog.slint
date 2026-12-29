@@ -32,7 +32,7 @@ export component PlaylistDialog inherits Rectangle {
 
             Rectangle {
                 width: 420px;
-                height: 326px;
+                height: 360px;
                 border-radius: Theme.radius-md;
                 background: Theme.bg-panel;
                 border-width: 1px;
@@ -47,19 +47,19 @@ export component PlaylistDialog inherits Rectangle {
                     Text {
                         text: root.title;
                         color: Theme.text-primary;
-                        font-size: 17px;
+                        font-size: 20px;
                         font-weight: 700;
                     }
                     Text {
                         text: root.hint;
                         color: Theme.text-muted;
-                        font-size: 11px;
+                        font-size: 14px;
                         wrap: word-wrap;
                     }
                     Text {
                         text: "歌单名称";
                         color: Theme.text-secondary;
-                        font-size: 11px;
+                        font-size: 14px;
                     }
                     Rectangle {
                         height: 34px;
@@ -75,7 +75,7 @@ export component PlaylistDialog inherits Rectangle {
                             vertical-alignment: center;
                             text: root.name-text == "" ? "例如：夜间循环" : "";
                             color: Theme.text-muted;
-                            font-size: 13px;
+                            font-size: 16px;
                         }
                         name-input := TextInput {
                             x: 10px;
@@ -85,13 +85,13 @@ export component PlaylistDialog inherits Rectangle {
                             vertical-alignment: center;
                             text <=> root.name-text;
                             color: Theme.text-primary;
-                            font-size: 13px;
+                            font-size: 16px;
                         }
                     }
                     Text {
                         text: "描述（可选）";
                         color: Theme.text-secondary;
-                        font-size: 11px;
+                        font-size: 14px;
                     }
                     Rectangle {
                         height: 34px;
@@ -107,7 +107,7 @@ export component PlaylistDialog inherits Rectangle {
                             vertical-alignment: center;
                             text: root.description-text == "" ? "一句话描述这个歌单" : "";
                             color: Theme.text-muted;
-                            font-size: 13px;
+                            font-size: 16px;
                         }
                         desc-input := TextInput {
                             x: 10px;
@@ -117,13 +117,13 @@ export component PlaylistDialog inherits Rectangle {
                             vertical-alignment: center;
                             text <=> root.description-text;
                             color: Theme.text-primary;
-                            font-size: 13px;
+                            font-size: 16px;
                         }
                     }
                     if (root.error-text != "") : Text {
                         text: root.error-text;
                         color: Theme.danger;
-                        font-size: 11px;
+                        font-size: 14px;
                         wrap: word-wrap;
                     }
                     Rectangle {

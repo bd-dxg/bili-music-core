@@ -24,7 +24,7 @@ export component CacheConsentDialog inherits Rectangle {
 
             Rectangle {
                 width: 430px;
-                height: 300px;
+                height: 380px;
                 border-radius: Theme.radius-md;
                 background: Theme.bg-panel;
                 border-width: 1px;
@@ -39,26 +39,26 @@ export component CacheConsentDialog inherits Rectangle {
                     Text {
                         text: "启用本地音频缓存";
                         color: Theme.text-primary;
-                        font-size: 17px;
+                        font-size: 20px;
                         font-weight: 700;
                     }
                     Text {
                         text: "开启后，添加到音乐库的歌曲会自动缓存完整音频到本机，已缓存歌曲可离线播放；未缓存完成时仍会边下边播并写入缓存。";
                         color: Theme.text-secondary;
-                        font-size: 12px;
+                        font-size: 15px;
                         wrap: word-wrap;
                     }
                     Text {
                         text: "缓存仅存于本机用户目录，仅供个人本地使用；不提供导出或分享，不绕过会员、付费或地区限制。默认上限 5GB，超出按最久未播放自动清理，可随时在缓存管理中关闭并清空。";
                         color: Theme.text-secondary;
-                        font-size: 12px;
+                        font-size: 15px;
                         wrap: word-wrap;
                         vertical-stretch: 1;
                     }
                     Text {
                         text: "如果暂不启用，将继续使用在线流式播放。";
                         color: Theme.text-muted;
-                        font-size: 11px;
+                        font-size: 14px;
                         wrap: word-wrap;
                     }
                     HorizontalLayout {
@@ -116,7 +116,7 @@ export component CacheManageDialog inherits Rectangle {
 
             Rectangle {
                 width: 410px;
-                height: 264px;
+                height: 300px;
                 border-radius: Theme.radius-md;
                 background: Theme.bg-panel;
                 border-width: 1px;
@@ -131,7 +131,7 @@ export component CacheManageDialog inherits Rectangle {
                     Text {
                         text: "缓存管理";
                         color: Theme.text-primary;
-                        font-size: 17px;
+                        font-size: 20px;
                         font-weight: 700;
                     }
                     Rectangle {
@@ -145,13 +145,13 @@ export component CacheManageDialog inherits Rectangle {
                             text: "本地缓存状态";
                             horizontal-stretch: 1;
                             color: Theme.text-secondary;
-                            font-size: 12px;
+                            font-size: 15px;
                             vertical-alignment: center;
                         }
                         Text {
                             text: root.enabled ? "已启用" : "未启用";
                             color: root.enabled ? Theme.accent-text : Theme.text-muted;
-                            font-size: 12px;
+                            font-size: 15px;
                         }
                     }
                     HorizontalLayout {
@@ -161,24 +161,24 @@ export component CacheManageDialog inherits Rectangle {
                             text: "占用 / 上限";
                             horizontal-stretch: 1;
                             color: Theme.text-secondary;
-                            font-size: 12px;
+                            font-size: 15px;
                             vertical-alignment: center;
                         }
                         Text {
                             text: root.usage-text;
                             color: Theme.text-primary;
-                            font-size: 12px;
+                            font-size: 15px;
                         }
                     }
                     Text {
                         text: root.count-text;
                         color: Theme.text-secondary;
-                        font-size: 12px;
+                        font-size: 15px;
                     }
                     Text {
                         text: "仅保存在本机，仅供个人使用；不提供导出或分享，不绕过会员、付费或地区限制。";
                         color: Theme.text-muted;
-                        font-size: 10px;
+                        font-size: 14px;
                         wrap: word-wrap;
                         vertical-stretch: 1;
                     }

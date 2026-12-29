@@ -43,7 +43,7 @@ export component SettingsDialog inherits Rectangle {
 
             Rectangle {
                 width: 480px;
-                height: 500px;
+                height: 540px;
                 border-radius: Theme.radius-md;
                 background: Theme.bg-panel;
                 border-width: 1px;
@@ -58,7 +58,7 @@ export component SettingsDialog inherits Rectangle {
                     Text {
                         text: "设置";
                         color: Theme.text-primary;
-                        font-size: 17px;
+                        font-size: 20px;
                         font-weight: 700;
                     }
                     Rectangle {
@@ -73,7 +73,7 @@ export component SettingsDialog inherits Rectangle {
                             text: "关闭窗口时";
                             horizontal-stretch: 1;
                             color: Theme.text-primary;
-                            font-size: 12px;
+                            font-size: 15px;
                             vertical-alignment: center;
                         }
                         FlatButton {
@@ -103,13 +103,13 @@ export component SettingsDialog inherits Rectangle {
                             text: "开机启动";
                             horizontal-stretch: 1;
                             color: Theme.text-primary;
-                            font-size: 12px;
+                            font-size: 15px;
                             vertical-alignment: center;
                         }
                         FlatButton {
                             label: root.autostart ? "已开启（点击关闭）" : "已关闭（点击开启）";
                             compact: true;
-                            min-width: 132px;
+                            min-width: 152px;
                             active: root.autostart;
                             clicked => {
                                 root.toggle-autostart();
@@ -120,7 +120,7 @@ export component SettingsDialog inherits Rectangle {
                     Text {
                         text: "音量与播放模式会自动保存，下次启动恢复上次播放位置（暂停状态）。";
                         color: Theme.text-muted;
-                        font-size: 10px;
+                        font-size: 14px;
                         wrap: word-wrap;
                     }
 
@@ -131,7 +131,7 @@ export component SettingsDialog inherits Rectangle {
                     Text {
                         text: "全局快捷键（固定 Ctrl+Alt 修饰键）";
                         color: Theme.text-secondary;
-                        font-size: 11px;
+                        font-size: 14px;
                         font-weight: 600;
                     }
 
@@ -188,7 +188,7 @@ export component SettingsDialog inherits Rectangle {
                     if (root.error-text != "") : Text {
                         text: root.error-text;
                         color: Theme.text-error;
-                        font-size: 11px;
+                        font-size: 14px;
                         wrap: word-wrap;
                         max-height: 34px;
                     }
