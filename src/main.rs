@@ -55,12 +55,13 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     Ok(())
 }
 
-/// 主窗口创建/显示是异步的：短暂等待后设置任务栏大图标与 DWM 圆角，最多重试约 1 秒。
+/// 主窗口创建/显示是异步的：首次立即尝试，之后短暂等待重试任务栏大图标、启动居中与 DWM 圆角，最多约 1 秒。
 fn apply_window_chrome_when_ready(attempt: u8) {
-    slint::Timer::single_shot(Duration::from_millis(100), move || {
+    let delay_ms = if attempt == 0 { 0 } else { 100 };
+    slint::Timer::single_shot(Duration::from_millis(delay_ms), move || {
         let icon_done = app_icon::apply_taskbar_icon();
-        let corners_done = platform::apply_rounded_corners();
-        if !(icon_done && corners_done) && attempt < 10 {
+        let chrome_done = platform::apply_window_chrome();
+        if !(icon_done && chrome_done) && attempt < 10 {
             apply_window_chrome_when_ready(attempt + 1);
         }
     });

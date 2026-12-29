@@ -24,7 +24,7 @@ pub use autostart::set_enabled as set_autostart;
 #[cfg(windows)]
 pub use aumid::init_app_identity;
 #[cfg(windows)]
-pub use chrome::apply_rounded_corners;
+pub use chrome::apply_window_chrome;
 #[cfg(windows)]
 pub(crate) use chrome::find_main_window;
 #[cfg(windows)]
@@ -36,7 +36,7 @@ pub use win::PlatformIntegration;
 pub fn init_app_identity() {}
 
 #[cfg(not(windows))]
-pub fn apply_rounded_corners() -> bool {
+pub fn apply_window_chrome() -> bool {
     true
 }
 

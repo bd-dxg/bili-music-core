@@ -23,7 +23,7 @@ Phase 3A 实现播放器主界面骨架、组件拆分、集中管理的模拟�
 ```
 
 - 默认窗口：1040×700；`min-width: 760px`、`min-height: 520px`。
-- 无边框窗口：`no-frame: true`、`resize-border-width: 8px`；主窗口启用 Windows 11 DWM 原生圆角（`src/platform/chrome.rs`），最外圈 1px `Theme.border` 自绘 8px 圆角边框与之贴合，无系统阴影；标题条可拖动窗口，四边/四角可缩放，不提供最小化/最大化按钮与双击最大化。
+- 无边框窗口：`no-frame: true`、`resize-border-width: 8px`；主窗口启用 Windows 11 DWM 原生圆角并在启动时按显示器工作区居中（`src/platform/chrome.rs`），最外圈 1px `Theme.border` 自绘 8px 圆角边框与之贴合，无系统阴影；标题条可拖动窗口，四边/四角可缩放，不提供最小化/最大化按钮与双击最大化。
 - 视觉风格：深/浅色自适应桌面应用（跟随 Windows 应用主题），低装饰、无动画、无系统阴影。
 - 标题条：36px 高、`Theme.bg-app` 背景、无底部分隔线；左侧 16px 应用图标 + “BiliMusic” 14px/600 `Theme.text-primary`；右侧仅一个 46×36px 关闭按钮（× 为 `Theme.text-secondary`，悬停红底 `Theme.danger-solid` + 白叉；无障碍角色为“关闭”按钮），点击走现有 `close()` 请求并受“关闭到托盘”设置控制。
 - 侧栏顶部不再显示品牌大字、副标题与“导航”标题，直接从导航按钮开始。
