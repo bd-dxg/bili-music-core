@@ -7,8 +7,10 @@ use crate::ui::model::{
 };
 pub(crate) use crate::ui::play_mode::PlayMode;
 use crate::platform::HotKeyConfig;
+use crate::ui::update::UpdateStatus;
 use bili_music_core::cache::{CacheCommand, CacheEntryStatus, CacheKey, DEFAULT_LIMIT_BYTES};
 use bili_music_core::playback::{PlaybackCommand, PlaybackItem, PlaybackStatus};
+use bili_music_core::update::UpdateMode;
 
 #[derive(Clone, Debug, PartialEq, Eq)]
 pub(crate) struct Notice {
@@ -66,6 +68,8 @@ pub(crate) struct AppState {
     pub(crate) hotkey_capturing: i32,
     pub(crate) hotkey_input: String,
     pub(crate) settings_error: String,
+    pub(crate) update_mode: UpdateMode,
+    pub(crate) update_status: UpdateStatus,
     token_counter: u64,
     view_token: u64,
     playlists_token: u64,
@@ -123,6 +127,8 @@ impl AppState {
             hotkey_capturing: 0,
             hotkey_input: String::new(),
             settings_error: String::new(),
+            update_mode: UpdateMode::default(),
+            update_status: UpdateStatus::Idle,
             token_counter: 0,
             view_token: 0,
             playlists_token: 0,

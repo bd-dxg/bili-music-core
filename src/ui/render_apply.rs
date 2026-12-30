@@ -80,6 +80,11 @@ impl UiSnapshot {
         ui.set_hotkey_capture_title(self.hotkey_capture_title.into());
         ui.set_hotkey_input(self.hotkey_input.into());
         ui.set_settings_error(self.settings_error.into());
+        ui.set_update_mode(self.update_mode);
+        ui.set_current_version(self.current_version.into());
+        ui.set_update_status(self.update_status.into());
+        ui.set_update_check_enabled(self.update_check_enabled);
+        ui.set_update_check_label(self.update_check_label.into());
     }
 }
 

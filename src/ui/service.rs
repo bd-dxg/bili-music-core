@@ -1,5 +1,6 @@
 use bili_music_core::music::preferences::parse_play_mode;
 use bili_music_core::music::{AppPreferences, MusicError, MusicService, PlaybackSession};
+use bili_music_core::update::UpdateMode;
 
 use crate::ui::error::music_error;
 use crate::ui::model::{ActiveView, InitialData, OrderView, WorkerCommand, WorkerEvent};
@@ -41,6 +42,7 @@ fn save_preferences(
     play_mode: Option<String>,
     close_to_tray: Option<bool>,
     hotkeys_json: Option<String>,
+    update_mode: Option<UpdateMode>,
 ) -> Result<(), crate::ui::model::UiError> {
     let prefs = service.preferences();
     let result = (|| -> Result<(), MusicError> {
@@ -58,6 +60,9 @@ fn save_preferences(
         }
         if let Some(hotkeys_json) = hotkeys_json {
             prefs.set_hotkeys_json(&hotkeys_json)?;
+        }
+        if let Some(update_mode) = update_mode {
+            prefs.set_update_mode(update_mode)?;
         }
         Ok(())
     })();
@@ -241,6 +246,7 @@ pub(crate) fn execute(service: &MusicService, command: WorkerCommand) -> WorkerE
             play_mode,
             close_to_tray,
             hotkeys_json,
+            update_mode,
         } => WorkerEvent::PreferencesSaved {
             result: save_preferences(
                 service,
@@ -248,6 +254,7 @@ pub(crate) fn execute(service: &MusicService, command: WorkerCommand) -> WorkerE
                 play_mode,
                 close_to_tray,
                 hotkeys_json,
+                update_mode,
             ),
         },
         WorkerCommand::SavePlaybackSession {

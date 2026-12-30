@@ -1,6 +1,7 @@
 use crate::music::service::MusicError;
 use crate::storage::repositories::settings;
 use crate::storage::{Database, StorageError, now_unix_seconds};
+use crate::update::UpdateMode;
 use crate::queue::PlayMode;
 use std::sync::Arc;
 
@@ -16,17 +17,19 @@ pub const SETTING_VOLUME: &str = "volume";
 pub const SETTING_PLAY_MODE: &str = "play_mode";
 pub const SETTING_CLOSE_ACTION: &str = "close_action";
 pub const SETTING_HOTKEYS: &str = "hotkeys";
+pub const SETTING_UPDATE_MODE: &str = "update_mode";
 
 pub const DEFAULT_VOLUME: f32 = 0.7;
 pub const DEFAULT_PLAY_MODE: PlayMode = PlayMode::RepeatAll;
 
-/// 应用级偏好：音量、播放模式、关闭行为与全局热键配置 JSON。
+/// 应用级偏好：音量、播放模式、关闭行为、全局热键配置 JSON 与自动更新模式。
 #[derive(Clone, Debug, PartialEq)]
 pub struct AppPreferences {
     pub volume: f32,
     pub play_mode: PlayMode,
     pub close_to_tray: bool,
     pub hotkeys_json: String,
+    pub update_mode: UpdateMode,
 }
 
 impl Default for AppPreferences {
@@ -36,6 +39,7 @@ impl Default for AppPreferences {
             play_mode: DEFAULT_PLAY_MODE,
             close_to_tray: true,
             hotkeys_json: String::new(),
+            update_mode: UpdateMode::default(),
         }
     }
 }
@@ -95,6 +99,9 @@ impl PreferencesService {
             if let Some(value) = read(SETTING_HOTKEYS)? {
                 prefs.hotkeys_json = value;
             }
+            if let Some(value) = read(SETTING_UPDATE_MODE)? {
+                prefs.update_mode = UpdateMode::parse(&value).unwrap_or_default();
+            }
             Ok(())
         })?;
         Ok(prefs)
@@ -121,6 +128,10 @@ impl PreferencesService {
 
     pub fn set_hotkeys_json(&self, json: &str) -> Result<(), MusicError> {
         self.set(SETTING_HOTKEYS, json)
+    }
+
+    pub fn set_update_mode(&self, mode: UpdateMode) -> Result<(), MusicError> {
+        self.set(SETTING_UPDATE_MODE, mode.key())
     }
 
     fn set(&self, key: &str, value: &str) -> Result<(), MusicError> {
@@ -153,11 +164,13 @@ mod tests {
         prefs.set_play_mode(PlayMode::Shuffle).unwrap();
         prefs.set_close_to_tray(false).unwrap();
         prefs.set_hotkeys_json("{\"play_pause\":65}").unwrap();
+        prefs.set_update_mode(UpdateMode::Notify).unwrap();
         let loaded = prefs.load().unwrap();
         assert!((loaded.volume - 0.35).abs() < 0.001);
         assert_eq!(loaded.play_mode, PlayMode::Shuffle);
         assert!(!loaded.close_to_tray);
         assert_eq!(loaded.hotkeys_json, "{\"play_pause\":65}");
+        assert_eq!(loaded.update_mode, UpdateMode::Notify);
 
         service
             .db()
@@ -166,11 +179,14 @@ mod tests {
                     .map_err(|e| MusicError::from(StorageError::from(e)))?;
                 settings::set(conn, SETTING_PLAY_MODE, "bad", 1)
                     .map_err(|e| MusicError::from(StorageError::from(e)))?;
+                settings::set(conn, SETTING_UPDATE_MODE, "bad", 1)
+                    .map_err(|e| MusicError::from(StorageError::from(e)))?;
                 Ok(())
             })
             .unwrap();
         let loaded = prefs.load().unwrap();
         assert_eq!(loaded.volume, DEFAULT_VOLUME);
         assert_eq!(loaded.play_mode, DEFAULT_PLAY_MODE);
+        assert_eq!(loaded.update_mode, UpdateMode::Silent, "非法模式回落默认 silent");
     }
 }

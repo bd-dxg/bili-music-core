@@ -11,6 +11,7 @@ impl AppState {
         self.mode = crate::ui::state::PlayMode::from_audio(prefs.play_mode);
         self.close_to_tray = prefs.close_to_tray;
         self.hotkeys = HotKeyConfig::from_json(&prefs.hotkeys_json);
+        self.update_mode = prefs.update_mode;
     }
 
     pub(crate) fn open_settings(&mut self) {
@@ -35,6 +36,7 @@ impl AppState {
             play_mode: None,
             close_to_tray: Some(to_tray),
             hotkeys_json: None,
+            update_mode: None,
         }]
     }
 

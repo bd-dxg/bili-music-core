@@ -22,6 +22,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     platform::init_app_identity();
     let ui = MainWindow::new()?;
     ui.set_app_icon(app_icon::window_icon());
+    ui.set_reward_image(app_icon::reward_image());
     let exit_on_close = Arc::new(AtomicBool::new(false));
     let controller = UiController::new(ui.as_weak(), Arc::clone(&exit_on_close));
     controller.bind(&ui);
@@ -32,6 +33,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     ui.window().on_close_requested(move || {
         if close_exit_flag.load(Ordering::Relaxed) {
             close_controller.persist_session_before_quit();
+            close_controller.launch_staged_before_quit();
             slint::quit_event_loop().ok();
         }
         CloseRequestResponse::HideWindow
@@ -43,6 +45,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let starter = Rc::clone(&controller);
     slint::Timer::single_shot(Duration::from_millis(0), move || {
         starter.start();
+    });
+    let update_starter = Rc::clone(&controller);
+    slint::Timer::single_shot(Duration::from_secs(3), move || {
+        update_starter.startup_update_check();
     });
     apply_window_chrome_when_ready(0);
 

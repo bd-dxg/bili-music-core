@@ -4,12 +4,12 @@ export { Theme } from "theme.slint";
 import { SongItem, PlaylistItem, QueueItem, SelectableSong, SearchResultItem } from "types.slint";
 import { AppShell } from "components/app_shell.slint";
 import { TitleBar } from "components/title_bar.slint";
-import { LibraryDialogs } from "components/library_dialogs.slint";
-import { UtilityDialogs } from "components/utility_dialogs.slint";
+import { MainDialogs } from "components/main_dialogs.slint";
 
 export component MainWindow inherits Window {
     title: "bili-music-core";
     in property <image> app-icon;
+    in property <image> reward-image;
     icon: root.app-icon;
     no-frame: true;
     resize-border-width: 8px;
@@ -69,6 +69,11 @@ export component MainWindow inherits Window {
     in-out property <string> hotkey-capture-title: "";
     in-out property <string> hotkey-input: "";
     in-out property <string> settings-error: "";
+    in-out property <int> update-mode: 2;
+    in-out property <string> current-version: "";
+    in-out property <string> update-status: "";
+    in-out property <bool> update-check-enabled: true;
+    in-out property <string> update-check-label: "检查更新";
 
     callback navigate-library();
     callback navigate-favorites();
@@ -82,6 +87,8 @@ export component MainWindow inherits Window {
     callback confirm-hotkey-capture(string);
     callback pick-hotkey-key(string);
     callback reset-hotkeys();
+    callback set-update-mode(int);
+    callback check-update();
     callback select-playlist(int);
     callback playlist-more(int);
     callback open-create-playlist();
@@ -206,8 +213,10 @@ export component MainWindow inherits Window {
             open-cache-manager => { root.open-cache-manager(); }
         }
 
-        LibraryDialogs {
+        MainDialogs {
             x: 0; y: 0; width: parent.width; height: parent.height;
+            app-icon: root.app-icon;
+            reward-image: root.reward-image;
             playlist-dialog-open: root.playlist-dialog-open;
             playlist-dialog-title: root.playlist-dialog-title;
             playlist-dialog-hint: root.playlist-dialog-hint;
@@ -229,6 +238,28 @@ export component MainWindow inherits Window {
             add-dialog-loading: root.add-dialog-loading;
             add-dialog-selected-count: root.add-dialog-selected-count;
             add-dialog-candidates: root.add-dialog-candidates;
+            cache-consent-open: root.cache-consent-open;
+            settings-open: root.settings-open;
+            close-to-tray: root.close-to-tray;
+            hotkey-play-pause: root.hotkey-play-pause;
+            hotkey-previous: root.hotkey-previous;
+            hotkey-next: root.hotkey-next;
+            hotkey-toggle-window: root.hotkey-toggle-window;
+            hotkey-capturing: root.hotkey-capturing;
+            hotkey-capture-title: root.hotkey-capture-title;
+            hotkey-input <=> root.hotkey-input;
+            settings-error: root.settings-error;
+            update-mode: root.update-mode;
+            current-version: root.current-version;
+            update-status: root.update-status;
+            update-check-enabled: root.update-check-enabled;
+            update-check-label: root.update-check-label;
+            cache-dialog-open: root.cache-dialog-open;
+            cache-enabled: root.cache-enabled;
+            cache-toggle-label: root.cache-toggle-label;
+            cache-usage-text: root.cache-usage-text;
+            cache-count-text: root.cache-count-text;
+            cache-has-failed: root.cache-has-failed;
             playlist-dialog-cancel => { root.playlist-dialog-cancel(); }
             playlist-dialog-confirm(name, description) => { root.playlist-dialog-confirm(name, description); }
             playlist-dialog-delete => { root.playlist-dialog-delete(); }
@@ -242,27 +273,6 @@ export component MainWindow inherits Window {
             add-songs-close => { root.add-songs-close(); }
             add-songs-toggle(id) => { root.add-songs-toggle(id); }
             add-songs-confirm => { root.add-songs-confirm(); }
-        }
-
-        UtilityDialogs {
-            x: 0; y: 0; width: parent.width; height: parent.height;
-            cache-consent-open: root.cache-consent-open;
-            settings-open: root.settings-open;
-            close-to-tray: root.close-to-tray;
-            hotkey-play-pause: root.hotkey-play-pause;
-            hotkey-previous: root.hotkey-previous;
-            hotkey-next: root.hotkey-next;
-            hotkey-toggle-window: root.hotkey-toggle-window;
-            hotkey-capturing: root.hotkey-capturing;
-            hotkey-capture-title: root.hotkey-capture-title;
-            hotkey-input <=> root.hotkey-input;
-            settings-error: root.settings-error;
-            cache-dialog-open: root.cache-dialog-open;
-            cache-enabled: root.cache-enabled;
-            cache-toggle-label: root.cache-toggle-label;
-            cache-usage-text: root.cache-usage-text;
-            cache-count-text: root.cache-count-text;
-            cache-has-failed: root.cache-has-failed;
             cache-consent-accept => { root.cache-consent-accept(); }
             cache-consent-decline => { root.cache-consent-decline(); }
             settings-close => { root.settings-close(); }
@@ -272,6 +282,8 @@ export component MainWindow inherits Window {
             confirm-hotkey-capture(text) => { root.confirm-hotkey-capture(text); }
             pick-hotkey-key(token) => { root.pick-hotkey-key(token); }
             reset-hotkeys => { root.reset-hotkeys(); }
+            set-update-mode(index) => { root.set-update-mode(index); }
+            check-update => { root.check-update(); }
             cache-dialog-close => { root.cache-dialog-close(); }
             cache-toggle => { root.cache-toggle(); }
             cache-retry-failed => { root.cache-retry-failed(); }

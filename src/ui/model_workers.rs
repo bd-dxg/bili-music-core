@@ -1,6 +1,7 @@
 use std::collections::HashSet;
 
 use bili_music_core::bilibili::VideoCard;
+use bili_music_core::update::UpdateMode;
 
 use super::{
     ActiveView, AddCandidate, AddSongsSummary, InitialData, OrderView, PlaylistMeta, UiError,
@@ -19,6 +20,29 @@ pub(crate) enum SearchEvent {
         token: u64,
         result: Result<Vec<VideoCard>, UiError>,
     },
+}
+
+#[derive(Clone, Debug)]
+pub(crate) enum UpdateCommand {
+    Check { mode: UpdateMode },
+    Shutdown,
+}
+
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) enum UpdateEvent {
+    UpToDate,
+    Available {
+        version: String,
+        notes: String,
+    },
+    Downloading {
+        version: String,
+        percent: u8,
+    },
+    Staged {
+        version: String,
+    },
+    Failed(String),
 }
 
 #[derive(Clone, Debug)]
@@ -114,6 +138,7 @@ pub(crate) enum WorkerCommand {
         play_mode: Option<String>,
         close_to_tray: Option<bool>,
         hotkeys_json: Option<String>,
+        update_mode: Option<UpdateMode>,
     },
     SavePlaybackSession {
         queue_song_ids: Vec<i64>,

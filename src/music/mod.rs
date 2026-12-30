@@ -16,6 +16,6 @@ pub use models::{
 pub use playlist::PlaylistService;
 pub use preferences::{
     AppPreferences, PlaybackSession, PreferencesService, SETTING_FAVORITES_ORDER,
-    SETTING_LIBRARY_ORDER,
+    SETTING_LIBRARY_ORDER, SETTING_UPDATE_MODE,
 };
 pub use service::{MusicError, MusicService};

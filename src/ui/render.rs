@@ -77,6 +77,11 @@ pub(crate) struct UiSnapshot {
     pub(crate) hotkey_capture_title: String,
     pub(crate) hotkey_input: String,
     pub(crate) settings_error: String,
+    pub(crate) update_mode: i32,
+    pub(crate) current_version: String,
+    pub(crate) update_status: String,
+    pub(crate) update_check_enabled: bool,
+    pub(crate) update_check_label: String,
 }
 
 pub(crate) fn snapshot(state: &AppState) -> UiSnapshot {
@@ -225,5 +230,10 @@ pub(crate) fn snapshot(state: &AppState) -> UiSnapshot {
         hotkey_capture_title: state.hotkey_capture_title(),
         hotkey_input: state.hotkey_input.clone(),
         settings_error: state.settings_error.clone(),
+        update_mode: state.update_mode_index(),
+        current_version: state.current_version_text(),
+        update_status: state.update_status_text(),
+        update_check_enabled: state.update_check_enabled(),
+        update_check_label: state.update_check_label(),
     }
 }

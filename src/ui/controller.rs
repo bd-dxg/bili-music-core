@@ -1,30 +1,28 @@
 use std::cell::RefCell;
 use std::rc::Rc;
 use std::sync::atomic::AtomicBool;
-use std::sync::mpsc::{self, Sender};
+use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex};
 
 use slint::Weak;
 
 use crate::MainWindow;
-use crate::platform::{HotKeyConfig, PlatformIntegration};
-use crate::ui::cover_worker::{CoverWorker, start_cover_worker};
-use crate::ui::dispatch::{
-    dispatch_cache_event, dispatch_from_worker, dispatch_playback_event, dispatch_search_event,
-    lock_state,
-};
-use crate::ui::service::load_startup_preferences;
-use crate::ui::model::{SearchCommand, UiError, WorkerCommand};
-use crate::ui::platform::{PlatformSlot, PlaybackSenderSlot, dispatch_platform_event};
+use crate::ui::cover_worker::CoverWorker;
+use crate::ui::dispatch::{dispatch_cache_event, lock_state};
+use crate::ui::model::{SearchCommand, UpdateCommand, WorkerCommand};
+use crate::ui::platform::PlatformSlot;
 use crate::ui::render;
 use crate::ui::search_worker::SearchWorker;
 use crate::ui::state::AppState;
+use crate::ui::update_worker::UpdateWorker;
 use crate::ui::worker::LibraryWorker;
 use bili_music_core::cache::{CacheCommand, CacheRuntime, CacheWorker};
-use bili_music_core::playback::{PlaybackCommand, PlaybackController};
+use bili_music_core::playback::PlaybackController;
 
 #[path = "controller_hooks.rs"]
 mod hooks;
+#[path = "controller_start.rs"]
+mod start;
 
 pub struct UiController {
     pub(crate) ui: Weak<MainWindow>,
@@ -35,6 +33,7 @@ pub struct UiController {
     playback: RefCell<Option<PlaybackController>>,
     platform_slot: PlatformSlot,
     cache_connection: RefCell<Option<(Sender<CacheCommand>, CacheWorker)>>,
+    update_connection: RefCell<Option<(Sender<UpdateCommand>, UpdateWorker)>>,
     exit_on_close: Arc<AtomicBool>,
 }
 
@@ -51,157 +50,12 @@ impl UiController {
             playback: RefCell::new(None),
             platform_slot: Arc::new(Mutex::new(None)),
             cache_connection: RefCell::new(None),
+            update_connection: RefCell::new(None),
             exit_on_close,
         })
     }
 
-    /// 在事件循环启动后调用：创建后台 Service 线程并打开真实音乐库。
-    pub fn start(&self) {
-        if self.connection.borrow().is_some() {
-            return;
-        }
-        let cover_sender = start_cover_worker(
-            &self.cover_worker,
-            Arc::clone(&self.state),
-            self.ui.clone(),
-            Arc::clone(&self.platform_slot),
-        );
-        let cache_runtime = match CacheRuntime::open_default() {
-            Ok(runtime) => Some(runtime),
-            Err(err) => {
-                eprintln!("[bili-music] 初始化本地缓存失败，继续在线播放: {err}");
-                None
-            }
-        };
-        let cache_sender = cache_runtime
-            .as_ref()
-            .and_then(|runtime| self.start_cache(Arc::clone(runtime)));
-        let startup_prefs = load_startup_preferences();
-        self.set_exit_on_close(!startup_prefs.close_to_tray);
-        self.with_state(|state| state.apply_preferences(&startup_prefs));
-        let (sender, receiver) = mpsc::channel();
-        let state = Arc::clone(&self.state);
-        let ui_weak = self.ui.clone();
-        let event_sender = sender.clone();
-        let cache_event_sender = cache_sender.clone();
-        let cover_event_sender = cover_sender.clone();
-        let worker = LibraryWorker::spawn_default(sender.clone(), receiver, move |event| {
-            dispatch_from_worker(
-                event,
-                Arc::clone(&state),
-                ui_weak.clone(),
-                event_sender.clone(),
-                cache_event_sender.clone(),
-                cover_event_sender.clone(),
-            );
-        });
-        if !worker.is_alive() {
-            drop(sender);
-            let mut state = lock_state(&self.state);
-            state.load_fatal(UiError {
-                message: "无法启动音乐库后台服务，请重启应用".to_string(),
-            });
-            drop(state);
-            if let Some(ui) = self.ui.upgrade() {
-                self.sync(&ui);
-            }
-            return;
-        }
-        *self.connection.borrow_mut() = Some((sender.clone(), worker));
-        let (search_sender, search_receiver) = mpsc::channel();
-        let search_state = Arc::clone(&self.state);
-        let search_ui = self.ui.clone();
-        let library_sender = sender.clone();
-        let search_cover_sender = cover_sender.clone();
-        let search_worker =
-            SearchWorker::spawn_default(search_sender.clone(), search_receiver, move |event| {
-                dispatch_search_event(
-                    event,
-                    Arc::clone(&search_state),
-                    search_ui.clone(),
-                    library_sender.clone(),
-                    search_cover_sender.clone(),
-                );
-            });
-        if !search_worker.is_alive() {
-            let mut state = lock_state(&self.state);
-            state.set_error("无法启动搜索服务，请重启应用");
-            drop(state);
-            if let Some(ui) = self.ui.upgrade() {
-                self.sync(&ui);
-            }
-        } else {
-            *self.search_connection.borrow_mut() = Some((search_sender, search_worker));
-        }
-        let playback = match cache_runtime.clone() {
-            Some(runtime) => {
-                let playback_state = Arc::clone(&self.state);
-                let playback_ui = self.ui.clone();
-                let playback_platform = Arc::clone(&self.platform_slot);
-                let playback_covers = cover_sender.clone();
-                let playback_library = sender.clone();
-                PlaybackController::spawn_with_cache(
-                    move |event| {
-                        dispatch_playback_event(
-                            event,
-                            Arc::clone(&playback_state),
-                            playback_ui.clone(),
-                            Arc::clone(&playback_platform),
-                            playback_covers.clone(),
-                            playback_library.clone(),
-                        );
-                    },
-                    runtime,
-                )
-            }
-            None => {
-                let playback_state = Arc::clone(&self.state);
-                let playback_ui = self.ui.clone();
-                let playback_platform = Arc::clone(&self.platform_slot);
-                let playback_covers = cover_sender.clone();
-                let playback_library = sender.clone();
-                PlaybackController::spawn(move |event| {
-                    dispatch_playback_event(
-                        event,
-                        Arc::clone(&playback_state),
-                        playback_ui.clone(),
-                        Arc::clone(&playback_platform),
-                        playback_covers.clone(),
-                        playback_library.clone(),
-                    );
-                })
-            }
-        };
-        playback.send(PlaybackCommand::SetVolume(startup_prefs.volume));
-        playback.send(PlaybackCommand::SetMode(startup_prefs.play_mode));
-        let playback_sender: PlaybackSenderSlot = Arc::new(Mutex::new(playback.command_sender()));
-        *self.playback.borrow_mut() = Some(playback);
-        let platform_state = Arc::clone(&self.state);
-        let platform_ui = self.ui.clone();
-        match PlatformIntegration::start(
-            HotKeyConfig::from_json(&startup_prefs.hotkeys_json),
-            move |event| {
-                dispatch_platform_event(
-                    event,
-                    Arc::clone(&platform_state),
-                    platform_ui.clone(),
-                    Arc::clone(&playback_sender),
-                );
-            },
-        ) {
-            Ok(platform) => {
-                let mut slot = self
-                    .platform_slot
-                    .lock()
-                    .unwrap_or_else(|poisoned| poisoned.into_inner());
-                *slot = Some(Arc::new(platform));
-            }
-            Err(err) => {
-                eprintln!("[bili-music] 初始化平台集成失败，继续以无系统媒体控制运行: {err}")
-            }
-        }
-    }
-
+    // 启动编排（后台线程与平台集成创建）见 controller_start.rs。
     pub fn sync(&self, ui: &MainWindow) {
         let snapshot = {
             let state = lock_state(&self.state);

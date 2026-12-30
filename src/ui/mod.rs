@@ -32,6 +32,8 @@ mod service_playlist;
 mod service_query;
 mod song_events;
 mod state;
+mod update;
+mod update_worker;
 mod worker;
 
 pub use controller::UiController;
@@ -82,3 +84,5 @@ mod settings_bindings;
 mod state_tests;
 #[cfg(test)]
 mod test_support;
+#[cfg(test)]
+mod update_ui_tests;
