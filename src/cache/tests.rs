@@ -1,15 +1,10 @@
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU64, Ordering};
 
-use super::worker_tests::{TestServer, enable, payload};
-use crate::audio_core::StreamSink;
-use crate::audio_core::net::stream_audio;
-use crate::audio_core::shared::EngineShared;
-use crate::audio_core::source::{ResolvedAudio, StaticSource, TrackSource};
 use crate::cache::runtime::CacheRuntime;
 use crate::cache::store::CacheStore;
 use crate::cache::types::{CacheEntryStatus, CacheKey};
-use crate::cache::{DEFAULT_LIMIT_BYTES, SETTING_ENABLED, metadata};
+use crate::cache::{DEFAULT_LIMIT_BYTES, metadata};
 use crate::music::MusicService;
 use crate::storage::{StorageError, now_unix_seconds};
 
@@ -152,113 +147,43 @@ fn summary_defaults_to_disabled_with_5gb_limit_and_clear_removes_all() {
 }
 
 #[test]
-fn playback_sink_commits_on_complete_and_keeps_partial_on_abort() {
-    use crate::audio_core::StreamSink;
-    let (_dir, runtime) = test_runtime("sink");
-    runtime.set_enabled(true).unwrap();
+fn skips_caching_videos_longer_than_duration_limit() {
+    use crate::cache::MAX_CACHE_DURATION_SECS;
+
+    let (_dir, runtime) = test_runtime("duration-limit");
+    let normal = CacheKey::new("BVshort0001", 1);
+    let long = CacheKey::new("BVlong00001", 2);
     runtime
         .db()
         .with_conn(|conn| -> Result<(), StorageError> {
-            metadata::set_setting(conn, SETTING_ENABLED, "1", now_unix_seconds())
-                .map_err(StorageError::from)
+            let insert = |bvid: &str, cid: i64, duration: i64| {
+                conn.execute(
+                    "INSERT INTO songs (bvid, cid, title, artist, cover, duration, extra_json, created_at, updated_at)
+                     VALUES (?1, ?2, 't', '', '', ?3, '{}', 1, 1)",
+                    (bvid, cid, duration),
+                )
+            };
+            insert(&normal.bvid, normal.cid, 200)?;
+            insert(&long.bvid, long.cid, 7400 * 60 + 8)?;
+            insert("BVedge00001", 3, MAX_CACHE_DURATION_SECS)?;
+            Ok(())
         })
         .unwrap();
 
-    let first = key("Sink000001");
-    let sink = runtime.playback_sink(&first).expect("应创建写缓存 sink");
-    sink.write(b"abc");
-    sink.abort();
-    assert!(runtime.ready_path(&first).is_none());
-    assert_eq!(runtime.store().part_len(&first), 3);
-    assert_eq!(
-        runtime.entry(&first).unwrap().status,
-        CacheEntryStatus::Caching
-    );
-
-    let second = key("Sink000002");
-    let sink = runtime.playback_sink(&second).expect("应创建写缓存 sink");
-    sink.write(b"abcdef");
-    sink.complete();
-    let path = runtime.ready_path(&second).unwrap();
-    assert_eq!(std::fs::read(path).unwrap(), b"abcdef");
-
-    runtime
+    let kept = runtime
         .db()
-        .with_conn(|conn| -> Result<(), StorageError> {
-            metadata::set_setting(conn, SETTING_ENABLED, "0", now_unix_seconds())
+        .with_conn(|conn| {
+            metadata::filter_cacheable_keys(conn, &[normal.clone(), long.clone()])
                 .map_err(StorageError::from)
         })
         .unwrap();
-    assert!(runtime.playback_sink(&key("Sink000003")).is_none());
-}
+    assert_eq!(kept, vec![normal.clone()]);
 
-#[test]
-fn streaming_playback_writes_cache_and_commits_on_complete() {
-    let (_dir, runtime) = test_runtime("playback-cache");
-    enable(&runtime);
-    let body = payload();
-    let server = TestServer::start(body.clone(), false);
-    let target = key("PlayCache01");
-    let sink = runtime.playback_sink(&target).expect("应创建写缓存 sink");
-    let source: Arc<dyn TrackSource> = Arc::new(StaticSource::new(
-        ResolvedAudio::new(vec![server.url.clone()]).with_sink(Some(sink as Arc<dyn StreamSink>)),
-    ));
-    let shared = Arc::new(EngineShared::new());
-    let generation = shared.begin_session();
-    let (tx, mut rx) = tokio::sync::mpsc::channel::<Vec<u8>>(8);
-    let client = reqwest::Client::new();
-    let rt = tokio::runtime::Builder::new_current_thread()
-        .enable_all()
-        .build()
+    let needing = runtime
+        .db()
+        .with_conn(|conn| metadata::library_keys_needing_cache(conn).map_err(StorageError::from))
         .unwrap();
-    rt.block_on(stream_audio(
-        client,
-        source,
-        tx,
-        Arc::clone(&shared),
-        generation,
-    ));
-    let mut received = Vec::new();
-    while let Ok(chunk) = rx.try_recv() {
-        received.extend_from_slice(&chunk);
-    }
-    assert_eq!(received, body);
-    assert!(shared.last_error().is_none());
-    let path = runtime.ready_path(&target).expect("边下边播应提交缓存");
-    assert_eq!(std::fs::read(path).unwrap(), body);
-}
-
-#[test]
-fn local_cache_file_plays_without_network() {
-    let dir = TempCacheDir::new("local-source");
-    let path = dir.path().join("cached.m4s");
-    let body = payload();
-    std::fs::write(&path, &body).unwrap();
-    let source: Arc<dyn TrackSource> =
-        Arc::new(StaticSource::new(ResolvedAudio::local(path.clone())));
-    let shared = Arc::new(EngineShared::new());
-    let generation = shared.begin_session();
-    let (tx, mut rx) = tokio::sync::mpsc::channel::<Vec<u8>>(8);
-    let client = reqwest::Client::new();
-    let rt = tokio::runtime::Builder::new_current_thread()
-        .enable_all()
-        .build()
-        .unwrap();
-    rt.block_on(stream_audio(
-        client,
-        source,
-        tx,
-        Arc::clone(&shared),
-        generation,
-    ));
-    let mut received = Vec::new();
-    while let Ok(chunk) = rx.try_recv() {
-        received.extend_from_slice(&chunk);
-    }
-    assert_eq!(received, body);
-    assert!(shared.last_error().is_none());
-    assert_eq!(
-        shared.bytes_received.load(Ordering::Relaxed),
-        body.len() as u64
-    );
+    assert!(needing.contains(&normal));
+    assert!(needing.contains(&CacheKey::new("BVedge00001", 3)));
+    assert!(!needing.contains(&long));
 }

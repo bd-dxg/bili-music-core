@@ -56,6 +56,14 @@ impl WorkerState {
         if !self.runtime.is_enabled() {
             return;
         }
+        // 超过 60 分钟的超长视频不缓存（自动入队与手动入队统一过滤）。
+        let keys = self
+            .runtime
+            .db()
+            .with_conn(|conn| {
+                metadata::filter_cacheable_keys(conn, &keys).map_err(StorageError::from)
+            })
+            .unwrap_or(keys);
         for key in keys {
             if self.queued.contains(&key)
                 || self.jobs.iter().any(|job| job.key == key)
