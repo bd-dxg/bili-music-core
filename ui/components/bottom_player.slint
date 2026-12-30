@@ -1,6 +1,6 @@
 import { Theme } from "../theme.slint";
 import { CoverArt } from "cover_art.slint";
-import { HeartButton, IconButton, FlatButton, SeekBar } from "controls.slint";
+import { HeartButton, TransportButton, FlatButton, SeekBar } from "controls.slint";
 
 export component BottomPlayer inherits Rectangle {
     in property <string> current-title;
@@ -86,25 +86,22 @@ export component BottomPlayer inherits Rectangle {
                 spacing: 10px;
                 alignment: center;
                 cross-axis-alignment: center;
-                IconButton {
-                    glyph: "«";
-                    glyph-size: 20px;
+                TransportButton {
+                    icon: "previous";
                     clicked => {
                         root.play-prev();
                     }
                 }
-                IconButton {
-                    glyph: root.playing ? "暂停" : "播放";
+                TransportButton {
+                    icon: root.playing ? "pause" : "play";
                     accent: true;
                     button-size: 40px;
-                    glyph-size: 14px;
                     clicked => {
                         root.toggle-play();
                     }
                 }
-                IconButton {
-                    glyph: "»";
-                    glyph-size: 20px;
+                TransportButton {
+                    icon: "next";
                     clicked => {
                         root.play-next();
                     }
