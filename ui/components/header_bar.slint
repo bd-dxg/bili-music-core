@@ -12,7 +12,6 @@ export component HeaderBar inherits HorizontalLayout {
     callback toggle-bulk-mode();
     callback search-add-open();
     callback add-songs-open();
-    callback open-create-playlist();
 
     spacing: 10px;
     cross-axis-alignment: center;
@@ -74,15 +73,6 @@ export component HeaderBar inherits HorizontalLayout {
         min-width: 92px;
         clicked => {
             root.add-songs-open();
-        }
-    }
-
-    FlatButton {
-        label: "＋ 新建歌单";
-        primary: root.active-playlist-id < 0;
-        min-width: 100px;
-        clicked => {
-            root.open-create-playlist();
         }
     }
 }

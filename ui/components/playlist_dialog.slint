@@ -32,7 +32,7 @@ export component PlaylistDialog inherits Rectangle {
 
             Rectangle {
                 width: 420px;
-                height: 360px;
+                height: 280px;
                 border-radius: Theme.radius-md;
                 background: Theme.bg-panel;
                 border-width: 1px;
@@ -84,38 +84,6 @@ export component PlaylistDialog inherits Rectangle {
                             height: parent.height;
                             vertical-alignment: center;
                             text <=> root.name-text;
-                            color: Theme.text-primary;
-                            font-size: 16px;
-                        }
-                    }
-                    Text {
-                        text: "描述（可选）";
-                        color: Theme.text-secondary;
-                        font-size: 14px;
-                    }
-                    Rectangle {
-                        height: 34px;
-                        background: Theme.bg-input;
-                        border-radius: Theme.radius-sm;
-                        border-width: 1px;
-                        border-color: desc-input.has-focus ? Theme.accent : Theme.border-strong;
-                        Text {
-                            x: 10px;
-                            y: 0;
-                            width: parent.width - 20px;
-                            height: parent.height;
-                            vertical-alignment: center;
-                            text: root.description-text == "" ? "一句话描述这个歌单" : "";
-                            color: Theme.text-muted;
-                            font-size: 16px;
-                        }
-                        desc-input := TextInput {
-                            x: 10px;
-                            y: 0;
-                            width: parent.width - 20px;
-                            height: parent.height;
-                            vertical-alignment: center;
-                            text <=> root.description-text;
                             color: Theme.text-primary;
                             font-size: 16px;
                         }
