@@ -1,0 +1,2 @@
+// Windows executable resources: application icon (Explorer / taskbar / shortcut file icon).
+1 ICON "assets/icon.ico"
