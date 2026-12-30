@@ -52,7 +52,7 @@ export component MainWindow inherits Window {
     in-out property <string> add-dialog-playlist: ""; in-out property <string> add-dialog-error: "";
     in-out property <bool> add-dialog-loading: false; in-out property <int> add-dialog-selected-count: 0;
     in-out property <[SelectableSong]> add-dialog-candidates: [];
-    in-out property <bool> search-dialog-open: false; in-out property <string> search-dialog-query: "";
+    in-out property <string> search-dialog-query: "";
     in-out property <[SearchResultItem]> search-dialog-results: []; in-out property <bool> search-dialog-searching: false;
     in-out property <bool> search-dialog-has-searched: false; in-out property <string> search-dialog-error: "";
     in-out property <int> search-dialog-selected-count: 0; in-out property <bool> search-dialog-submitting: false;
@@ -113,11 +113,9 @@ export component MainWindow inherits Window {
     callback add-songs-close();
     callback add-songs-toggle(int);
     callback add-songs-confirm();
-    callback search-add-open();
-    callback search-add-close();
     callback search-add-submit(string);
     callback search-add-toggle(string);
-    callback search-add-confirm();
+    callback search-add-confirm(int);
     callback open-cache-manager();
     callback cache-dialog-close();
     callback cache-toggle();
@@ -143,6 +141,13 @@ export component MainWindow inherits Window {
             playlists: root.playlists;
             queue-items: root.queue-items;
             queue-count: root.queue-count;
+            search-query <=> root.search-dialog-query;
+            search-results: root.search-dialog-results;
+            search-searching: root.search-dialog-searching;
+            search-has-searched: root.search-dialog-has-searched;
+            search-error: root.search-dialog-error;
+            search-selected-count: root.search-dialog-selected-count;
+            search-submitting: root.search-dialog-submitting;
             empty-title: root.empty-title;
             empty-hint: root.empty-hint;
             loading-more: root.loading-more;
@@ -172,8 +177,10 @@ export component MainWindow inherits Window {
             select-playlist(id) => { root.select-playlist(id); }
             playlist-more(id) => { root.playlist-more(id); }
             open-create-playlist => { root.open-create-playlist(); }
-            search-add-open => { root.search-add-open(); }
             add-songs-open => { root.add-songs-open(); }
+            search-submit(text) => { root.search-add-submit(text); }
+            search-toggle(key) => { root.search-add-toggle(key); }
+            search-confirm(target) => { root.search-add-confirm(target); }
             dismiss-notice => { root.dismiss-notice(); }
             toggle-bulk-mode => { root.toggle-bulk-mode(); }
             bulk-clear => { root.bulk-clear(); }
@@ -223,14 +230,6 @@ export component MainWindow inherits Window {
             add-dialog-loading: root.add-dialog-loading;
             add-dialog-selected-count: root.add-dialog-selected-count;
             add-dialog-candidates: root.add-dialog-candidates;
-            search-dialog-open: root.search-dialog-open;
-            search-dialog-query <=> root.search-dialog-query;
-            search-dialog-results: root.search-dialog-results;
-            search-dialog-searching: root.search-dialog-searching;
-            search-dialog-has-searched: root.search-dialog-has-searched;
-            search-dialog-error: root.search-dialog-error;
-            search-dialog-selected-count: root.search-dialog-selected-count;
-            search-dialog-submitting: root.search-dialog-submitting;
             playlist-dialog-cancel => { root.playlist-dialog-cancel(); }
             playlist-dialog-confirm(name, description) => { root.playlist-dialog-confirm(name, description); }
             playlist-dialog-delete => { root.playlist-dialog-delete(); }
@@ -244,10 +243,6 @@ export component MainWindow inherits Window {
             add-songs-close => { root.add-songs-close(); }
             add-songs-toggle(id) => { root.add-songs-toggle(id); }
             add-songs-confirm => { root.add-songs-confirm(); }
-            search-add-close => { root.search-add-close(); }
-            search-add-submit(text) => { root.search-add-submit(text); }
-            search-add-toggle(key) => { root.search-add-toggle(key); }
-            search-add-confirm => { root.search-add-confirm(); }
         }
 
         UtilityDialogs {

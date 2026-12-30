@@ -100,7 +100,7 @@ impl AppState {
             confirm_dialog: None,
             song_actions: None,
             add_dialog: None,
-            search_dialog: None,
+            search_dialog: Some(SearchDialogState::default()),
             covers: crate::ui::cover::CoverState::default(),
             cache_enabled: false,
             cache_consent_prompt: false,
@@ -210,7 +210,7 @@ impl AppState {
         self.confirm_dialog = None;
         self.song_actions = None;
         self.add_dialog = None;
-        self.search_dialog = None;
+        self.reset_search_dialog();
         self.set_error(err.message);
     }
 

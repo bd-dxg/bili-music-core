@@ -25,6 +25,16 @@ pub(super) fn dispatch_from_worker(
         let Some(ui) = ui.upgrade() else {
             return;
         };
+        let reset_search = match &event {
+            WorkerEvent::LibrarySongsAdded { token, .. } => {
+                let state = lock_state(&state);
+                state
+                    .search_dialog
+                    .as_ref()
+                    .is_some_and(|dialog| dialog.submitting && dialog.add_token == *token)
+            }
+            _ => false,
+        };
         let follow_ups = {
             let mut state = lock_state(&state);
             state.handle_event(event)
@@ -49,6 +59,9 @@ pub(super) fn dispatch_from_worker(
             render::snapshot(&state)
         };
         snapshot.apply(&ui);
+        if reset_search {
+            ui.set_search_dialog_query("".into());
+        }
     }) {
         eprintln!("[bili-music] 无法投递界面事件: {err}");
     }

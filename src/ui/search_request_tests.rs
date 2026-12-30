@@ -4,20 +4,18 @@ use crate::ui::test_support::{Harness, search_card, start_search};
 #[test]
 fn dialog_rejects_empty_query_and_requires_selection() {
     let mut harness = Harness::in_memory();
-    assert!(harness.state.open_search_dialog());
     assert!(harness.state.submit_search("   ").is_empty());
     let snapshot = harness.snapshot();
-    assert!(snapshot.search_dialog_open);
     assert_eq!(
         snapshot.search_dialog_error,
         "请输入关键词、BV 号或视频链接"
     );
 
-    assert!(harness.state.confirm_search_add().is_empty());
+    assert!(harness.state.confirm_search_add(None).is_empty());
     assert_eq!(harness.snapshot().search_dialog_error, "请至少选择一首歌曲");
 
-    harness.state.close_search_dialog();
-    assert!(!harness.snapshot().search_dialog_open);
+    harness.state.reset_search_dialog();
+    assert!(harness.snapshot().search_dialog_error.is_empty());
 }
 
 #[test]

@@ -10,7 +10,6 @@ export component HeaderBar inherits HorizontalLayout {
     in property <bool> bulk-mode;
     callback clear-history-request();
     callback toggle-bulk-mode();
-    callback search-add-open();
     callback add-songs-open();
 
     spacing: 10px;
@@ -49,21 +48,13 @@ export component HeaderBar inherits HorizontalLayout {
         }
     }
 
-    FlatButton {
+    if (root.active-nav != "library") : FlatButton {
         label: root.bulk-mode ? "完成" : "批量操作";
         compact: true;
         min-width: 76px;
         active: root.bulk-mode;
         clicked => {
             root.toggle-bulk-mode();
-        }
-    }
-
-    FlatButton {
-        label: "＋ 搜索添加";
-        min-width: 92px;
-        clicked => {
-            root.search-add-open();
         }
     }
 

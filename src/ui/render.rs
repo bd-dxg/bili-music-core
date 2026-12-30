@@ -53,7 +53,6 @@ pub(crate) struct UiSnapshot {
     pub(crate) add_dialog_error: String,
     pub(crate) add_dialog_loading: bool,
     pub(crate) add_dialog_selected_count: i32,
-    pub(crate) search_dialog_open: bool,
     pub(crate) search_dialog_searching: bool,
     pub(crate) search_dialog_has_searched: bool,
     pub(crate) search_dialog_error: String,
@@ -182,7 +181,6 @@ pub(crate) fn snapshot(state: &AppState) -> UiSnapshot {
                     .count() as i32
             })
             .unwrap_or(0),
-        search_dialog_open: search_dialog.is_some(),
         search_dialog_searching: search_dialog.is_some_and(|dialog| dialog.searching),
         search_dialog_has_searched: search_dialog.is_some_and(|dialog| dialog.has_searched),
         search_dialog_error: search_dialog
