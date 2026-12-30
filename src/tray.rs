@@ -235,6 +235,51 @@ mod tests {
 fn show_main_window(ui: &MainWindow) {
     ui.window().set_minimized(false);
     let _ = ui.show();
+    #[cfg(windows)]
+    activate_window(ui);
+}
+
+/// 强制把主窗口提到前台：托盘点击时进程不在前台，
+/// 必须附加前台线程输入并显式激活，否则 SetForegroundWindow 会被系统忽略。
+#[cfg(windows)]
+fn activate_window(ui: &MainWindow) {
+    use raw_window_handle::{HasWindowHandle, RawWindowHandle};
+    use windows::Win32::Foundation::HWND;
+    use windows::Win32::System::Threading::{AttachThreadInput, GetCurrentThreadId};
+    use windows::Win32::UI::Input::KeyboardAndMouse::SetFocus;
+    use windows::Win32::UI::WindowsAndMessaging::{
+        BringWindowToTop, GetForegroundWindow, GetWindowThreadProcessId, IsIconic,
+        SetForegroundWindow, ShowWindow, SW_RESTORE, SW_SHOW,
+    };
+
+    let window_handle = ui.window().window_handle();
+    let Ok(raw) = HasWindowHandle::window_handle(&window_handle) else {
+        return;
+    };
+    let RawWindowHandle::Win32(win32) = raw.as_raw() else {
+        return;
+    };
+    let hwnd = HWND(win32.hwnd.get() as *mut _);
+    unsafe {
+        let cmd = if IsIconic(hwnd).as_bool() {
+            SW_RESTORE
+        } else {
+            SW_SHOW
+        };
+        let _ = ShowWindow(hwnd, cmd);
+        let foreground = GetForegroundWindow();
+        let foreground_thread = GetWindowThreadProcessId(foreground, None);
+        let current_thread = GetCurrentThreadId();
+        let attached = foreground_thread != 0
+            && foreground_thread != current_thread
+            && AttachThreadInput(current_thread, foreground_thread, true).as_bool();
+        let _ = BringWindowToTop(hwnd);
+        let _ = SetForegroundWindow(hwnd);
+        let _ = SetFocus(Some(hwnd));
+        if attached {
+            let _ = AttachThreadInput(current_thread, foreground_thread, false);
+        }
+    }
 }
 
 /// 全局热键切换主窗口：可见且未最小化时隐藏，否则恢复并显示。
