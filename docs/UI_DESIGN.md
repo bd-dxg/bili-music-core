@@ -8,7 +8,7 @@ Phase 3A 实现播放器主界面骨架、组件拆分、集中管理的模拟�
 
 ```
 +--------------------------------------------------------------+
-| 自绘标题条 (36px)：应用图标 + BiliMusic | 关闭 ×             |
+| 自绘标题条 (36px)：应用图标 + bili-music-core | 关闭 ×             |
 +--------------------------------------------------------------+
 | 左侧 Sidebar (232px) | 中间内容区                            |
 | 音乐库               | 页面标题 + 批量操作/搜索添加/新建歌单按钮 |
@@ -25,7 +25,7 @@ Phase 3A 实现播放器主界面骨架、组件拆分、集中管理的模拟�
 - 默认窗口：1040×700；`min-width: 760px`、`min-height: 520px`。
 - 无边框窗口：`no-frame: true`、`resize-border-width: 8px`；主窗口启用 Windows 11 DWM 原生圆角并在启动时按显示器工作区居中（`src/platform/chrome.rs`），最外圈 1px `Theme.border` 自绘 8px 圆角边框与之贴合，无系统阴影；标题条可拖动窗口，四边/四角可缩放，不提供最小化/最大化按钮与双击最大化。
 - 视觉风格：深/浅色自适应桌面应用（跟随 Windows 应用主题），低装饰、无动画、无系统阴影。
-- 标题条：36px 高、`Theme.bg-app` 背景、无底部分隔线；左侧 16px 应用图标 + “BiliMusic” 14px/600 `Theme.text-primary`；右侧仅一个 46×36px 关闭按钮（× 为 `Theme.text-secondary`，悬停红底 `Theme.danger-solid` + 白叉；无障碍角色为“关闭”按钮），点击走现有 `close()` 请求并受“关闭到托盘”设置控制。
+- 标题条：36px 高、`Theme.bg-app` 背景、无底部分隔线；左侧 16px 应用图标 + “bili-music-core” 14px/600 `Theme.text-primary`；右侧仅一个 46×36px 关闭按钮（× 为 `Theme.text-secondary`，悬停红底 `Theme.danger-solid` + 白叉；无障碍角色为“关闭”按钮），点击走现有 `close()` 请求并受“关闭到托盘”设置控制。
 - 侧栏顶部不再显示品牌大字、副标题与“导航”标题，直接从导航按钮开始。
 - 封面占位：`CoverArt` 使用圆角纯色块 + ♪ 字符，颜色按歌曲 `accent` 索引从 6 种主题色中选择。
 - 运行截图：`docs/screenshots/phase3a-main.png`。
@@ -267,7 +267,7 @@ Slint 回调 → UiController/AppState → PlaybackCommand → PlaybackControlle
 | `src/ui/dispatch.rs` | 后台线程事件（Worker/搜索/播放）经 UI 线程分发与界面刷新 |
 | `src/ui/platform_tests.rs` | 平台事件状态测试（媒体键映射、空状态边界、挂起/恢复、重复恢复、显式播放清空、SMTC 状态映射） |
 | `src/playback/tests_recovery.rs` | 5 项休眠恢复测试（重建引擎续播、无队列空操作、瞬时设备错误重试、网络错误重试保留位置、超时后按保存位置续播及再次失败保留位置） |
-| `src/tray.rs` | 托盘菜单新增“上一首 / 下一首”，tooltip 改为 `BiliMusic Native`；“显示主窗口”与左键点击先解除最小化再显示 |
+| `src/tray.rs` | 托盘菜单新增“上一首 / 下一首”，tooltip 改为 `bili-music-core`；“显示主窗口”与左键点击先解除最小化再显示 |
 
 ### 12.2 数据流
 
@@ -339,7 +339,7 @@ Slint 回调 → UiController/AppState → PlaybackCommand → PlaybackControlle
 - 播放开始时记录历史（重复播放更新播放时间，最多 200 条）；播放进度变化按 ≥5 秒或状态变化触发会话保存，退出前额外保存当前进度。
 - 启动时加载偏好与会话：恢复当前歌曲与进度并保持暂停，点播放通过 `PlayQueueAt` 从原位置继续；音量与播放模式变更即持久化。
 - 设置弹窗：「修改」某热键后进入捕获面板（不改变弹窗高度），输入字母/数字或点方向键；重复按键或非法输入在弹窗内显示错误并保留捕获态；保存后立即向平台线程发送 `UpdateHotKeys` 注销旧注册并按新配置注册，注册失败项通过 `HotKeysUpdated` 事件回传并在弹窗提示。
-- 关闭行为：主窗口关闭请求读取共享设置，选择「直接退出」时先保存播放会话再退出事件循环，否则保持隐藏到托盘。开机启动开启/关闭时同步写入/删除 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` 的 `BiliMusic Native` 值。
+- 关闭行为：主窗口关闭请求读取共享设置，选择「直接退出」时先保存播放会话再退出事件循环，否则保持隐藏到托盘。开机启动开启/关闭时同步写入/删除 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` 的 `bili-music-core` 值。
 
 ### 14.3 验证与已知限制
 

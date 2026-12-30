@@ -17,7 +17,7 @@ impl CacheStore {
         Self { root: root.into() }
     }
 
-    /// `%LOCALAPPDATA%\BiliMusicNative\audio_cache`；环境变量缺失时报错，不回退安装目录。
+    /// `%LOCALAPPDATA%\bili-music-core\audio_cache`；环境变量缺失时报错，不回退安装目录。
     pub fn open_default() -> Result<Self, CacheError> {
         let base = match std::env::var_os("LOCALAPPDATA") {
             Some(dir) if !dir.is_empty() => PathBuf::from(dir),
@@ -27,7 +27,7 @@ impl CacheStore {
                 ));
             }
         };
-        let store = Self::new(base.join("BiliMusicNative").join("audio_cache"));
+        let store = Self::new(base.join("bili-music-core").join("audio_cache"));
         store.ensure_dir()?;
         Ok(store)
     }

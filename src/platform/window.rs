@@ -55,7 +55,7 @@ pub(super) fn create_window(on_event: EventHandler) -> Result<HWND, String> {
     let module =
         unsafe { GetModuleHandleW(None) }.map_err(|err| format!("获取模块句柄失败: {err}"))?;
     let hinstance = HINSTANCE(module.0);
-    let class_name = w!("BiliMusicPlatformWindow");
+    let class_name = w!("bili-music-core-platform-window");
     let window_class = WNDCLASSEXW {
         cbSize: std::mem::size_of::<WNDCLASSEXW>() as u32,
         lpfnWndProc: Some(wnd_proc),
@@ -70,7 +70,7 @@ pub(super) fn create_window(on_event: EventHandler) -> Result<HWND, String> {
         CreateWindowExW(
             WINDOW_EX_STYLE(0),
             class_name,
-            w!("BiliMusic Native Platform"),
+            w!("bili-music-core Platform"),
             WINDOW_STYLE(0),
             0,
             0,

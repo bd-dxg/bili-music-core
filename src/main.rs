@@ -46,7 +46,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     });
     apply_window_chrome_when_ready(0);
 
-    println!("BiliMusic Native 已启动（连接本地音乐库）");
+    println!("bili-music-core 已启动（连接本地音乐库）");
     slint::run_event_loop_until_quit()?;
 
     drop(_tray);

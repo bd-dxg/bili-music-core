@@ -25,8 +25,8 @@ if ($OutDir -and -not (Test-Path $OutDir)) { New-Item -ItemType Directory -Path 
 if (-not $ProfileRoot) { $ProfileRoot = Join-Path $env:TEMP "bili-soak-profile-$stamp" }
 $ProfileRoot = [IO.Path]::GetFullPath($ProfileRoot)
 
-$dest = Join-Path $ProfileRoot "BiliMusicNative"
-$src = Join-Path $env:LOCALAPPDATA "BiliMusicNative"
+$dest = Join-Path $ProfileRoot "bili-music-core"
+$src = Join-Path $env:LOCALAPPDATA "bili-music-core"
 if (-not (Test-Path $dest)) {
     if (-not (Test-Path $src)) { throw "本机缺少音乐库配置目录: $src" }
     New-Item -ItemType Directory -Path $ProfileRoot -Force | Out-Null
@@ -73,7 +73,7 @@ function Get-SoakWindow([int]$ProcessId) {
         return $null
     }
     return $json._legacy_windows | Where-Object {
-        $_.pid -eq $ProcessId -and $_.title -eq 'BiliMusic Native'
+        $_.pid -eq $ProcessId -and $_.title -eq 'bili-music-core'
     } | Select-Object -First 1
 }
 
@@ -123,7 +123,7 @@ try {
         if ($win) { break }
         Start-Sleep -Milliseconds 500
     }
-    if (-not $win) { throw "等待 BiliMusic 主窗口超时（pid=$procId）" }
+    if (-not $win) { throw "等待 bili-music-core 主窗口超时（pid=$procId）" }
     $winId = [int]$win.window_id
     Write-Output "窗口就绪: window_id=$winId bounds=$($win.width)x$($win.height) at $($win.x),$($win.y)"
 

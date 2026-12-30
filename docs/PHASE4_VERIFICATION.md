@@ -3,7 +3,7 @@
 ## 范围（用户确认）
 
 - Windows SMTC：隐藏顶层窗口 + WinRT interop（`windows 0.62.2`），同步标题/艺术家/播放状态/时间线；系统媒体键与 SMTC 按钮（播放/暂停/上一首/下一首）路由到应用。
-- 系统托盘扩展：新增“上一首 / 下一首”，tooltip 修正为 `BiliMusic Native`，修正“显示主窗口”在窗口最小化后无法恢复的问题。
+- 系统托盘扩展：新增“上一首 / 下一首”，tooltip 修正为 `bili-music-core`，修正“显示主窗口”在窗口最小化后无法恢复的问题。
 - 休眠恢复：挂起时若正在播放则幂等暂停并记录播放位置；恢复时重建音频引擎并从原位置继续播放（唤醒初期音频设备未就绪时定时重试）；挂起时未在播放则不做任何改变。
 - 退出资源释放：停止平台线程、销毁隐藏窗口、释放唤醒事件句柄与 COM；播放控制器按既有 Shutdown 收尾。
 - 不做：开机启动、系统全局音量改写（沿用应用内音量）、SMTC 封面（封面缓存留待 Phase 5）；不实现任务栏缩略图按钮与任务栏图标进度条。
@@ -22,7 +22,7 @@
 | `src/ui/controller.rs`、`dispatch.rs` | 后台连接生命周期与命令发送；后台事件投递回 UI 线程；平台启动失败仅记录日志并降级；`Drop` 先释放平台集成再收尾播放控制器 |
 | `src/ui/platform_tests.rs` | 9 项平台状态测试（媒体键映射、空状态边界、挂起/恢复、重复恢复、显式播放/切歌/媒键 Play 清理、SMTC 状态映射） |
 | `src/playback/tests_recovery.rs` | 5 项休眠恢复测试（重建引擎续播、无队列空操作、瞬时设备错误重试、网络错误重试保留位置、超时后点击播放按保存位置续播及再次失败仍保留位置） |
-| `src/tray.rs` | 菜单新增“上一首 / 下一首”，tooltip 改为 `BiliMusic Native`；“显示主窗口”与左键点击先 `set_minimized(false)` 再 `show()` |
+| `src/tray.rs` | 菜单新增“上一首 / 下一首”，tooltip 改为 `bili-music-core`；“显示主窗口”与左键点击先 `set_minimized(false)` 再 `show()` |
 
 ## 自动化验证（2026-12-29）
 
@@ -36,7 +36,7 @@
 | 项目 | 实机结果 | 处理 |
 | --- | --- | --- |
 | 键盘媒体键、媒体卡片播放/暂停/上一首/下一首 | 可用 | 保留 |
-| 托盘菜单上一首/下一首/播放暂停、悬浮提示 `BiliMusic Native` | 可用 | 保留 |
+| 托盘菜单上一首/下一首/播放暂停、悬浮提示 `bili-music-core` | 可用 | 保留 |
 | 托盘“显示主窗口”在窗口最小化后无效 | 复现 | 已修复：先解除最小化再显示，待复测 |
 | 播放中手动睡眠→唤醒（第一轮） | 未续播，提示“音频输出不可用”，点击播放从头开始 | 已修复：唤醒后音频设备可能尚未就绪，改为每 500ms 重试重建引擎并保留位置；超时后点击播放从保存位置续播 |
 | 窗口最小化后托盘“显示主窗口” | 第一轮无效，修复后复测通过 | 已解决 |
@@ -49,7 +49,7 @@
 第一轮已确认：媒体键与媒体卡片控制可用、托盘菜单（上一首/下一首/播放暂停）与 tooltip 可用、托盘退出干净。以下需复测/补充确认：
 
 - [x] 键盘媒体键与系统媒体卡片播放/暂停、上一首、下一首可用。
-- [x] 托盘菜单显示“上一首 / 下一首 / 播放 / 暂停 / 退出”，悬浮提示 `BiliMusic Native`，上一首/下一首/播放暂停可操作。
+- [x] 托盘菜单显示“上一首 / 下一首 / 播放 / 暂停 / 退出”，悬浮提示 `bili-music-core`，上一首/下一首/播放暂停可操作。
 - [x] 托盘退出后进程正常结束，无残留平台线程/窗口，SMTC 会话消失。
 - [x] 窗口最小化后托盘“显示主窗口”恢复窗口（已验证）。
 - [x] 播放中手动睡眠并唤醒：自动从原位置继续播放（已修复设备/网络重试后实机复测通过，锁屏解锁后自动播放）。
@@ -59,7 +59,7 @@
 
 ## 后续发现（不阻塞 Phase 4）
 
-- Windows 11 快捷设置/系统媒体卡片顶部显示“未知应用”（已修复，2026-12-29）：未打包 Win32 应用只设置进程 AUMID 仍无法解析友好名称；已在 `src/platform/aumid.rs` 中同时创建带 `PKEY_AppUserModel_ID` 属性的开始菜单快捷方式 `%APPDATA%\Microsoft\Windows\Start Menu\Programs\BiliMusic Native.lnk`。验证：临时 `LOCALAPPDATA` 启动 release 构建并播放歌曲后，Windows 11 快速设置媒体卡片的应用名显示为 `BiliMusic Native`。
+- Windows 11 快捷设置/系统媒体卡片顶部显示“未知应用”（已修复，2026-12-29）：未打包 Win32 应用只设置进程 AUMID 仍无法解析友好名称；已在 `src/platform/aumid.rs` 中同时创建带 `PKEY_AppUserModel_ID` 属性的开始菜单快捷方式 `%APPDATA%\Microsoft\Windows\Start Menu\Programs\bili-music-core.lnk`。验证：临时 `LOCALAPPDATA` 启动 release 构建并播放歌曲后，Windows 11 快速设置媒体卡片的应用名显示为 `bili-music-core`。
   - 实现注意：`IPropertyStore::SetValue` 写入 `VT_LPWSTR` 的 `PROPVARIANT` 时，字符串指针必须由 `CoTaskMemAlloc` 分配；使用 Rust `Vec` 指针会在 release 构建触发堆损坏（0xC0000374）。
   - 影响范围：仅新增 `windows` crate 的 Shell/COM/属性相关 feature 与启动时应用身份初始化；不改播放、媒体键、托盘与数据。
 

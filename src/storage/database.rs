@@ -114,12 +114,12 @@ fn configure_connection(conn: &Connection, file_backed: bool) -> Result<(), Stor
     Ok(())
 }
 
-/// Windows 用户数据目录下的默认数据库路径：`%LOCALAPPDATA%\BiliMusicNative\library.db`。
+/// Windows 用户数据目录下的默认数据库路径：`%LOCALAPPDATA%\bili-music-core\library.db`。
 /// 环境变量缺失时返回错误，绝不回退到安装目录。
 pub fn default_database_path() -> Result<PathBuf, StorageError> {
     match std::env::var_os("LOCALAPPDATA") {
         Some(dir) if !dir.is_empty() => {
-            Ok(PathBuf::from(dir).join("BiliMusicNative").join("library.db"))
+            Ok(PathBuf::from(dir).join("bili-music-core").join("library.db"))
         }
         _ => Err(StorageError::InvalidInput(
             "LOCALAPPDATA 环境变量未设置，无法确定用户数据目录".to_string(),
@@ -154,7 +154,7 @@ mod tests {
         assert_eq!(path.file_name().unwrap(), "library.db");
         assert_eq!(
             path.parent().unwrap().file_name().unwrap(),
-            "BiliMusicNative"
+            "bili-music-core"
         );
         assert!(path.is_absolute());
     }

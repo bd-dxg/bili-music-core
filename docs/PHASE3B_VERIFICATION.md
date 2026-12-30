@@ -47,7 +47,7 @@ UiController（UI 线程）
 LibraryWorker（单个后台线程，独占 MusicService）
    ↓ LibraryService / FavoriteService / PlaylistService
    ↓ Repository（参数化 SQL）
-SQLite（%LOCALAPPDATA%\BiliMusicNative\library.db）
+SQLite（%LOCALAPPDATA%\bili-music-core\library.db）
    ↑ WorkerEvent
 slint::invoke_from_event_loop
    ↓
@@ -58,7 +58,7 @@ AppState → render::snapshot → MainWindow 属性/ModelRc
 
 1. 创建 `MainWindow`、`UiController`，绑定回调并同步初始 loading 状态。
 2. 显示主窗口与托盘；用一次性 Timer 在事件循环启动后调用 `UiController::start()`。
-3. worker 线程调用 `MusicService::open_default()`（`%LOCALAPPDATA%\BiliMusicNative\library.db`，自动建目录、执行迁移，不覆盖已有数据库）。
+3. worker 线程调用 `MusicService::open_default()`（`%LOCALAPPDATA%\bili-music-core\library.db`，自动建目录、执行迁移，不覆盖已有数据库）。
 4. 打开成功后加载初始音乐库与歌单，发送 `Initialized`；失败发送 `Fatal`。
 5. UI 收到 `Fatal` 后展示“音乐库无法加载 + 明确中文原因”，并阻止后续数据库操作；不显示模拟数据。
 

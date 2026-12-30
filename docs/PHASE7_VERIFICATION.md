@@ -22,7 +22,7 @@
 
 ## 内存与性能测量（release，临时 LOCALAPPDATA，窗口打开）
 
-测量方式：复制本机 `%LOCALAPPDATA%\BiliMusicNative` 到临时目录；`GetProcessMemoryInfo` / `Get-Process` 读取 Working Set、Private Bytes、线程数。Working Set 包含 Windows 共享系统 DLL 页；Private 为进程私有提交。
+测量方式：复制本机 `%LOCALAPPDATA%\bili-music-core` 到临时目录；`GetProcessMemoryInfo` / `Get-Process` 读取 Working Set、Private Bytes、线程数。Working Set 包含 Windows 共享系统 DLL 页；Private 为进程私有提交。
 
 | 场景 | 优化前（`e20f68f`，23,926,272 字节） | 优化后（20,678,656 字节） |
 | --- | --- | --- |

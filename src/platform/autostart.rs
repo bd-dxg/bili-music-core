@@ -43,12 +43,12 @@ fn apply_registry(enabled: bool, exe: &Path) -> Result<(), String> {
             std::slice::from_raw_parts(wide.as_ptr() as *const u8, wide.len() * 2)
         };
         unsafe {
-            RegSetValueExW(key, w!("BiliMusic Native"), Some(0), REG_SZ, Some(bytes))
+            RegSetValueExW(key, w!("bili-music-core"), Some(0), REG_SZ, Some(bytes))
         }
         .ok()
         .map_err(|err| format!("写入开机启动项失败: {err}"))
     } else {
-        let status = unsafe { RegDeleteValueW(key, w!("BiliMusic Native")) };
+        let status = unsafe { RegDeleteValueW(key, w!("bili-music-core")) };
         if status == ERROR_SUCCESS || status == ERROR_FILE_NOT_FOUND {
             Ok(())
         } else {
@@ -79,10 +79,10 @@ mod tests {
 
     #[test]
     fn command_value_quotes_exe_path() {
-        let value = command_value(Path::new("C:\\Program Files\\Bili Music\\bili-music-core.exe"));
+        let value = command_value(Path::new("C:\\Program Files\\bili-music-core\\bili-music-core.exe"));
         assert_eq!(
             value,
-            "\"C:\\Program Files\\Bili Music\\bili-music-core.exe\""
+            "\"C:\\Program Files\\bili-music-core\\bili-music-core.exe\""
         );
     }
 }

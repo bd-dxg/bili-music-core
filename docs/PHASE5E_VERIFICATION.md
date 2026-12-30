@@ -13,7 +13,7 @@
 - 仓储/服务：`repositories/settings.rs` 通用键值仓储，`repositories/history.rs` 与 `PlaybackHistoryService`（upsert、200 条裁剪、列表、清空），`PreferencesService` 偏好读写与 `PlaybackSession` 会话读写（非法值回落默认、索引对齐）。
 - 播放恢复：新增 `PlaybackCommand::PlayQueueAt` 从指定位置开始播放；UI 仅在启动时恢复展示与待续播位置，不自动播放；进度事件按位置差 ≥5 秒或状态变化/切歌/暂停/停止保存会话；退出前保存当前进度。
 - 播放历史：播放事件在歌曲开始播放/切歌时记录（去重更新 `played_at`），清空历史需确认。
-- 设置弹窗：`ui/components/settings_dialog.slint`（`hotkey_row.slint`、`hotkey_capture.slint`），侧边栏底部「设置」入口；关闭行为按设置执行 `hide` 或退出事件循环；开机启动读写 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` 的 `BiliMusic Native` 值（带双引号 exe 路径）。
+- 设置弹窗：`ui/components/settings_dialog.slint`（`hotkey_row.slint`、`hotkey_capture.slint`），侧边栏底部「设置」入口；关闭行为按设置执行 `hide` 或退出事件循环；开机启动读写 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` 的 `bili-music-core` 值（带双引号 exe 路径）。
 - 全局热键：`HotKeyConfig` 配置化（默认 Ctrl+Alt+P / ← / → / H），启动按配置注册，运行时 `UpdateHotKeys` 注销旧注册并按新配置注册，冲突/失败通过事件回传设置弹窗提示，支持恢复默认。
 
 ## 自动化验证
@@ -27,7 +27,7 @@
 ## 实机验证（临时 LOCALAPPDATA + cua-driver，release）
 
 - 设置弹窗打开与显示项正常；热键 Ctrl+Alt+P 改为 Ctrl+Alt+K 生效并显示；重复按键提示“该按键已被其他全局热键占用”；点击方向键按钮可设置；恢复默认热键恢复原组合。
-- 开机启动：开启后 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` 写入 `BiliMusic Native` = 带引号的 exe 路径，关闭后值删除。
+- 开机启动：开启后 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` 写入 `bili-music-core` = 带引号的 exe 路径，关闭后值删除。
 - 搜索添加《夜航星》后双击播放，进度正常推进；侧边栏「最近播放」显示历史记录；清空历史确认后进入空状态。
 - 关闭窗口行为设置为「直接退出」后点击标题栏关闭按钮，进程退出；默认「最小化到托盘」行为保持隐藏到托盘。
 - 重启后恢复上次歌曲与 0:29 位置并保持暂停（播放按钮显示“播放”），点播放从 0:29 继续推进。

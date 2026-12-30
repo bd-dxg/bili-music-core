@@ -22,7 +22,7 @@ impl CoverStore {
         }
     }
 
-    /// `%LOCALAPPDATA%\BiliMusicNative\covers`；环境变量缺失时报错，不回退安装目录。
+    /// `%LOCALAPPDATA%\bili-music-core\covers`；环境变量缺失时报错，不回退安装目录。
     pub fn open_default() -> Result<Self, CoverError> {
         let base = match std::env::var_os("LOCALAPPDATA") {
             Some(dir) if !dir.is_empty() => PathBuf::from(dir),
@@ -33,7 +33,7 @@ impl CoverStore {
             }
         };
         let store = Self::new(
-            base.join("BiliMusicNative").join("covers"),
+            base.join("bili-music-core").join("covers"),
             DEFAULT_COVER_LIMIT_BYTES,
         );
         store.ensure_dir()?;

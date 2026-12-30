@@ -94,7 +94,7 @@ FTS 搜索:       SCAN songs_fts VIRTUAL TABLE INDEX 0:M3
 | 歌单和歌曲顺序正常 | 通过 | `playlist_crud_and_membership`、`playlist_reorder_persists_and_invalid_order_rolls_back`、持久化测试 |
 | 删除操作不会产生孤立数据 | 通过 | 外键约束测试、删除歌曲级联清理收藏/歌单关联并重排、删除歌单保留歌曲 |
 | 数据库迁移可升级且不丢数据 | 通过 | 迁移升级测试、失败回滚测试、高版本拒绝测试 |
-| 数据库位于 Windows 用户数据目录 | 通过 | `default_database_path()` 单测断言位于 `%LOCALAPPDATA%\BiliMusicNative\library.db`；测试不使用该路径 |
+| 数据库位于 Windows 用户数据目录 | 通过 | `default_database_path()` 单测断言位于 `%LOCALAPPDATA%\bili-music-core\library.db`；测试不使用该路径 |
 | 不修改 Phase 0/1 音频与 UI 实现、不接入 Slint | 通过 | `git status` 核对仅新增 storage/music 与相关测试/文档，未改 `src/main.rs`、`src/audio.rs`、`src/tray.rs`、`ui/main.slint` |
 
 ## 6. 代码审查
