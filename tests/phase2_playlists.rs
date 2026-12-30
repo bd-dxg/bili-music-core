@@ -48,8 +48,10 @@ fn playlist_crud_and_membership() {
     ));
 
     let listed = playlists.list_playlists().unwrap();
-    assert_eq!(listed.len(), 1);
-    assert_eq!(listed[0].id, created.id);
+    assert_eq!(listed.len(), 2);
+    assert!(listed[0].is_favorites);
+    assert_eq!(listed[0].name, "我喜欢的");
+    assert_eq!(listed[1].id, created.id);
 
     let renamed = playlists
         .update_playlist(created.id, Some("New Name"), None)

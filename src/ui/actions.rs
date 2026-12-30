@@ -6,10 +6,6 @@ impl AppState {
         self.switch_view(ActiveView::Library)
     }
 
-    pub(crate) fn navigate_favorites(&mut self) -> Vec<WorkerCommand> {
-        self.switch_view(ActiveView::Favorites)
-    }
-
     pub(crate) fn navigate_history(&mut self) -> Vec<WorkerCommand> {
         self.switch_view(ActiveView::History)
     }

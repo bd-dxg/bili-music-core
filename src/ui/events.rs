@@ -65,21 +65,7 @@ impl AppState {
                 actual,
             } => {
                 if let Some(favorite) = actual {
-                    for song in &mut self.songs {
-                        if song.id == song_id {
-                            song.favorite = favorite;
-                        }
-                    }
-                    for item in &mut self.playback_queue {
-                        if item.song_id == song_id {
-                            item.favorite = favorite;
-                        }
-                    }
-                    if let Some(current) = &mut self.current_song
-                        && current.id == song_id
-                    {
-                        current.favorite = favorite;
-                    }
+                    self.apply_favorite_flag(&[song_id], favorite);
                 }
                 let failed = result.is_err();
                 match result {
@@ -96,11 +82,16 @@ impl AppState {
                         }
                     }
                 }
-                if failed || matches!(self.active_view, ActiveView::Favorites) {
-                    self.view_loading_command().into_iter().collect()
-                } else {
-                    Vec::new()
+                let mut commands = Vec::new();
+                if (failed || self.is_viewing_favorites())
+                    && let Some(command) = self.view_loading_command()
+                {
+                    commands.push(command);
                 }
+                if let Some(command) = self.playlists_command() {
+                    commands.push(command);
+                }
+                commands
             }
             WorkerEvent::PlaylistCreated { result } => self.handle_playlist_created(result),
             WorkerEvent::PlaylistUpdated { result } => self.handle_playlist_updated(result),
@@ -271,6 +262,7 @@ impl AppState {
                 name: meta.name,
                 description: meta.description,
                 song_count: 0,
+                is_favorites: false,
             });
         }
     }

@@ -3,7 +3,7 @@ use std::collections::HashSet;
 use bili_music_core::cache::CacheEntryStatus;
 use bili_music_core::music::models::{PageRequest, Song, SongSort};
 use bili_music_core::music::{
-    MusicError, MusicService, Playlist, SETTING_FAVORITES_ORDER, SETTING_LIBRARY_ORDER,
+    MusicError, MusicService, Playlist, SETTING_LIBRARY_ORDER,
 };
 
 use crate::ui::cache::cache_statuses;
@@ -25,7 +25,7 @@ pub(crate) fn load_view(
                 .load_custom_order(SETTING_LIBRARY_ORDER)?
             {
                 let songs = all_library_songs(service)?;
-                return custom_ordered_view(service, songs, &custom, offset, false);
+                return custom_ordered_view(service, songs, &custom, offset);
             }
             let page = service.library().list_songs(
                 None,
@@ -47,34 +47,6 @@ pub(crate) fn load_view(
                 .collect();
             Ok(ViewData {
                 items,
-                total: page.total,
-                playlist: None,
-            })
-        }
-        ActiveView::Favorites => {
-            if let Some(custom) = service
-                .preferences()
-                .load_custom_order(SETTING_FAVORITES_ORDER)?
-            {
-                let songs = all_favorites(service)?;
-                return custom_ordered_view(service, songs, &custom, offset, true);
-            }
-            let page = service
-                .favorites()
-                .list(PageRequest::new(PAGE_SIZE, offset))?;
-            let statuses = cache_statuses(service, &page.items);
-            Ok(ViewData {
-                items: page
-                    .items
-                    .iter()
-                    .map(|song| {
-                        ui_song(
-                            song,
-                            true,
-                            statuses.get(&(song.bvid.clone(), song.cid)).copied(),
-                        )
-                    })
-                    .collect(),
                 total: page.total,
                 playlist: None,
             })
@@ -107,12 +79,13 @@ pub(crate) fn load_playlists(service: &MusicService) -> Result<Vec<UiPlaylist>, 
     let playlists = service.playlists().list_playlists()?;
     let mut result = Vec::with_capacity(playlists.len());
     for playlist in playlists {
-        let song_count = service.playlists().playlist_songs(playlist.id)?.len() as u64;
+        let song_count = service.playlists().playlist_song_count(playlist.id)?;
         result.push(UiPlaylist {
             id: playlist.id,
             name: playlist.name,
             description: playlist.description,
             song_count,
+            is_favorites: playlist.is_favorites,
         });
     }
     Ok(result)

@@ -46,15 +46,6 @@ pub(crate) fn page_header(state: &AppState) -> (String, String, String) {
             },
             "library".to_string(),
         ),
-        ActiveView::Favorites => (
-            "我喜欢的".to_string(),
-            if loading {
-                "正在加载收藏…".to_string()
-            } else {
-                format!("{} 首收藏歌曲", state.total_songs)
-            },
-            "favorites".to_string(),
-        ),
         ActiveView::History => (
             "最近播放".to_string(),
             if loading {
@@ -66,11 +57,18 @@ pub(crate) fn page_header(state: &AppState) -> (String, String, String) {
         ),
         ActiveView::Playlist(id) => {
             let playlist = state.playlists.iter().find(|p| p.id == id);
+            let is_favorites = playlist.is_some_and(|p| p.is_favorites);
             let title = playlist
                 .map(|p| p.name.clone())
                 .unwrap_or_else(|| "歌单".to_string());
             let subtitle = if loading {
-                "正在加载歌单…".to_string()
+                if is_favorites {
+                    "正在加载收藏…".to_string()
+                } else {
+                    "正在加载歌单…".to_string()
+                }
+            } else if is_favorites {
+                format!("{} 首收藏歌曲", state.total_songs)
             } else {
                 match playlist.map(|p| p.description.as_str()) {
                     Some(description) if !description.is_empty() => {
@@ -99,18 +97,23 @@ pub(crate) fn empty_state(state: &AppState) -> (String, String) {
             "音乐库还是空的".to_string(),
             "歌曲加入本地音乐库后会显示在这里".to_string(),
         ),
-        ActiveView::Favorites => (
-            "还没有收藏歌曲".to_string(),
-            "在歌曲行点击红心即可收藏".to_string(),
-        ),
         ActiveView::History => (
             "还没有播放历史".to_string(),
             "播放歌曲后会自动记录在这里".to_string(),
         ),
-        ActiveView::Playlist(_) => (
-            "这个歌单还没有歌曲".to_string(),
-            "点击「＋ 添加歌曲」从音乐库选择歌曲".to_string(),
-        ),
+        ActiveView::Playlist(id) => {
+            if state.is_favorites_playlist(id) {
+                (
+                    "还没有收藏歌曲".to_string(),
+                    "在歌曲行点击红心即可收藏".to_string(),
+                )
+            } else {
+                (
+                    "这个歌单还没有歌曲".to_string(),
+                    "点击「＋ 添加歌曲」从音乐库选择歌曲".to_string(),
+                )
+            }
+        }
     }
 }
 

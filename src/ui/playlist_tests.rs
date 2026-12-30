@@ -23,7 +23,8 @@ fn create_playlist_validates_blank_name_and_refreshes_navigation() {
             .playlists()
             .list_playlists()
             .unwrap()
-            .is_empty()
+            .iter()
+            .all(|playlist| playlist.is_favorites)
     );
     let snapshot = harness.snapshot();
     assert!(snapshot.playlist_dialog_open);
@@ -34,8 +35,13 @@ fn create_playlist_validates_blank_name_and_refreshes_navigation() {
         .confirm_playlist_dialog("  新歌单  ", "  测试描述  ");
     harness.drive(commands);
     assert!(harness.state.playlist_dialog.is_none());
-    assert_eq!(harness.state.playlists.len(), 1);
-    let playlist = &harness.state.playlists[0];
+    assert_eq!(harness.state.playlists.len(), 2);
+    let playlist = harness
+        .state
+        .playlists
+        .iter()
+        .find(|playlist| !playlist.is_favorites)
+        .unwrap();
     assert_eq!(playlist.name, "新歌单");
     assert_eq!(playlist.description, "测试描述");
     assert_eq!(playlist.song_count, 0);
@@ -73,9 +79,15 @@ fn rename_playlist_keeps_id_and_updates_nav_and_title() {
     let commands = harness.state.confirm_playlist_dialog("新名字", "新描述");
     harness.drive(commands);
     assert!(harness.state.playlist_dialog.is_none());
-    assert_eq!(harness.state.playlists.len(), 1);
-    assert_eq!(harness.state.playlists[0].id, playlist.id);
-    assert_eq!(harness.state.playlists[0].name, "新名字");
+    assert_eq!(harness.state.playlists.len(), 2);
+    let renamed = harness
+        .state
+        .playlists
+        .iter()
+        .find(|item| item.id == playlist.id)
+        .unwrap();
+    assert_eq!(renamed.id, playlist.id);
+    assert_eq!(renamed.name, "新名字");
     assert_eq!(harness.snapshot().page_title, "新名字");
     assert_eq!(
         harness
@@ -135,7 +147,7 @@ fn delete_playlist_requires_confirmation_and_returns_to_library() {
     assert_eq!(harness.snapshot().confirm_title, "删除歌单");
 
     harness.state.cancel_confirm_dialog();
-    assert!(harness.service.playlists().list_playlists().unwrap().len() == 1);
+    assert_eq!(harness.service.playlists().list_playlists().unwrap().len(), 2);
 
     harness.state.open_edit_playlist_dialog(playlist.id);
     harness.state.request_delete_playlist_from_dialog();
@@ -143,14 +155,15 @@ fn delete_playlist_requires_confirmation_and_returns_to_library() {
     harness.drive(commands);
 
     assert_eq!(harness.state.active_view, ActiveView::Library);
-    assert!(harness.state.playlists.is_empty());
+    assert_eq!(harness.state.playlists.len(), 1);
+    assert!(harness.state.playlists[0].is_favorites);
     assert_eq!(
         harness.state.songs.iter().map(|s| s.id).collect::<Vec<_>>(),
         vec![song]
     );
     assert_eq!(
         harness.service.playlists().list_playlists().unwrap().len(),
-        0
+        1
     );
     assert_eq!(harness.service.library().song_count().unwrap(), 1);
     let snapshot = harness.snapshot();

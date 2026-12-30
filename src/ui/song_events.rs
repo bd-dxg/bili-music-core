@@ -63,6 +63,9 @@ impl AppState {
     ) -> Vec<WorkerCommand> {
         match result {
             Ok(count) => {
+                if self.is_favorites_playlist(playlist_id) {
+                    self.apply_favorite_flag(&song_ids, true);
+                }
                 if count > 0 {
                     self.pending_cache
                         .push(bili_music_core::cache::CacheCommand::EnqueueSongIds(
@@ -117,6 +120,9 @@ impl AppState {
         match result {
             Ok(removed) => {
                 if removed {
+                    if self.is_favorites_playlist(playlist_id) {
+                        self.apply_favorite_flag(&[song_id], false);
+                    }
                     if matches!(
                         self.active_view,
                         ActiveView::Playlist(id) if id == playlist_id
@@ -174,6 +180,9 @@ impl AppState {
                     self.active_view,
                     ActiveView::Playlist(id) if id == playlist_id
                 );
+                if removed > 0 && self.is_favorites_playlist(playlist_id) {
+                    self.apply_favorite_flag(&song_ids, false);
+                }
                 if removed > 0 && in_view {
                     self.songs.retain(|song| !song_ids.contains(&song.id));
                     self.total_songs = self.total_songs.saturating_sub(removed as u64);

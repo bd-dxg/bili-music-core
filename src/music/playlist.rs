@@ -56,7 +56,14 @@ impl PlaylistService {
         };
         let description = description.map(|value| value.trim().to_string());
         let now = now_unix_seconds();
-        let playlist = self.db.with_conn(|conn| {
+        let playlist = self.db.with_conn(|conn| -> Result<Playlist, MusicError> {
+            let current = PlaylistRepository::get(conn, id)?
+                .ok_or(MusicError::PlaylistNotFound(id))?;
+            if current.is_favorites {
+                return Err(MusicError::InvalidInput(
+                    "「我喜欢的」是系统歌单，不能修改".to_string(),
+                ));
+            }
             let updated = PlaylistRepository::update(
                 conn,
                 id,
@@ -71,8 +78,12 @@ impl PlaylistService {
 
     pub fn delete_playlist(&self, id: i64) -> Result<(), MusicError> {
         self.db.with_conn(|conn| {
-            if PlaylistRepository::get(conn, id)?.is_none() {
-                return Err(MusicError::PlaylistNotFound(id));
+            let playlist = PlaylistRepository::get(conn, id)?
+                .ok_or(MusicError::PlaylistNotFound(id))?;
+            if playlist.is_favorites {
+                return Err(MusicError::InvalidInput(
+                    "「我喜欢的」是系统歌单，不能删除".to_string(),
+                ));
             }
             PlaylistRepository::delete(conn, id)?;
             Ok(())
@@ -172,6 +183,14 @@ impl PlaylistService {
             Ok(PlaylistRepository::list_songs(conn, playlist_id)?)
         })?;
         Ok(songs)
+    }
+
+    pub fn playlist_song_count(&self, playlist_id: i64) -> Result<u64, MusicError> {
+        let count = self.db.with_conn(|conn| -> Result<u64, MusicError> {
+            ensure_playlist_exists(conn, playlist_id)?;
+            Ok(PlaylistRepository::count_songs(conn, playlist_id)?)
+        })?;
+        Ok(count)
     }
 }
 

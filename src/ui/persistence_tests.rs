@@ -22,7 +22,13 @@ fn library_favorites_playlists_and_order_survive_reopen() {
             .state
             .confirm_playlist_dialog("持久化歌单", "重启后保留");
         harness.drive(commands);
-        playlist_id = harness.state.playlists[0].id;
+        playlist_id = harness
+            .state
+            .playlists
+            .iter()
+            .find(|playlist| playlist.name == "持久化歌单")
+            .unwrap()
+            .id;
 
         let commands = harness.state.open_add_songs_dialog();
         harness.drive(commands);
@@ -32,8 +38,14 @@ fn library_favorites_playlists_and_order_survive_reopen() {
 
         let commands = harness.state.request_toggle_favorite(second);
         harness.drive(commands);
-        assert_eq!(harness.state.playlists[0].song_count, 1);
-        assert!(harness.state.playlists[0].name == "持久化歌单");
+        let created = harness
+            .state
+            .playlists
+            .iter()
+            .find(|playlist| playlist.id == playlist_id)
+            .unwrap();
+        assert_eq!(created.song_count, 1);
+        assert!(created.name == "持久化歌单");
     }
 
     {
@@ -56,11 +68,19 @@ fn library_favorites_playlists_and_order_survive_reopen() {
             .unwrap();
         assert_eq!(loaded_second.title, "第二首");
         assert!(loaded_second.favorite);
-        assert_eq!(harness.state.playlists.len(), 1);
-        assert_eq!(harness.state.playlists[0].id, playlist_id);
-        assert_eq!(harness.state.playlists[0].name, "持久化歌单");
-        assert_eq!(harness.state.playlists[0].description, "重启后保留");
-        assert_eq!(harness.state.playlists[0].song_count, 1);
+        assert_eq!(harness.state.playlists.len(), 2);
+        assert!(harness.state.playlists[0].is_favorites);
+        assert_eq!(harness.state.playlists[0].song_count, 2);
+        let restored = harness
+            .state
+            .playlists
+            .iter()
+            .find(|playlist| playlist.id == playlist_id)
+            .unwrap();
+        assert_eq!(restored.id, playlist_id);
+        assert_eq!(restored.name, "持久化歌单");
+        assert_eq!(restored.description, "重启后保留");
+        assert_eq!(restored.song_count, 1);
 
         harness.open_playlist(playlist_id);
         assert_eq!(harness.state.active_view, ActiveView::Playlist(playlist_id));

@@ -175,6 +175,38 @@ impl AppState {
         }
     }
 
+    pub(crate) fn is_favorites_playlist(&self, playlist_id: i64) -> bool {
+        self.playlists
+            .iter()
+            .any(|playlist| playlist.id == playlist_id && playlist.is_favorites)
+    }
+
+    pub(crate) fn is_viewing_favorites(&self) -> bool {
+        matches!(
+            self.active_view,
+            ActiveView::Playlist(id) if self.is_favorites_playlist(id)
+        )
+    }
+
+    /// 同步歌曲的收藏标记（当前列表、播放队列与底部播放器）。
+    pub(crate) fn apply_favorite_flag(&mut self, song_ids: &[i64], favorite: bool) {
+        for song in &mut self.songs {
+            if song_ids.contains(&song.id) {
+                song.favorite = favorite;
+            }
+        }
+        for item in &mut self.playback_queue {
+            if song_ids.contains(&item.song_id) {
+                item.favorite = favorite;
+            }
+        }
+        if let Some(current) = &mut self.current_song
+            && song_ids.contains(&current.id)
+        {
+            current.favorite = favorite;
+        }
+    }
+
     pub(crate) fn has_more(&self) -> bool {
         (self.songs.len() as u64) < self.total_songs
     }

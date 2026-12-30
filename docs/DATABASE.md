@@ -53,15 +53,11 @@ PRAGMA journal_mode = WAL;     -- 仅文件数据库；内存库跳过
 - `idx_songs_title_nocase (title COLLATE NOCASE)`：按标题排序/分页。
 - 不持久化播放 URL；URL 由播放阶段实时解析/刷新。
 
-### 3.2 `favorites`
+### 3.2 收藏（「我喜欢的」系统歌单）
 
-| 字段 | 类型 | 约束/说明 |
-| --- | --- | --- |
-| `song_id` | INTEGER | 主键，`REFERENCES songs(id) ON DELETE CASCADE` |
-| `created_at` | INTEGER | NOT NULL，收藏时间（Unix 秒） |
-
-- `idx_favorites_created_at (created_at DESC)`：按收藏时间倒序。
-- 红心是歌曲与收藏关系，不复制歌曲数据；同一歌曲最多一条收藏。
+- 迁移 v4 起不再有独立 `favorites` 表：收藏即歌曲属于系统歌单「我喜欢的」（`playlists.is_favorites = 1`）的成员关系，存储在 `playlist_songs` 中。
+- 旧版本 `favorites` 表中的数据在迁移时按收藏时间倒序写入该歌单的 `position`，随后删除旧表。
+- 红心状态只由系统歌单成员关系决定，不复制歌曲数据；同一歌曲在该歌单内最多一条成员记录。
 
 ### 3.3 `playlists`
 
@@ -72,8 +68,10 @@ PRAGMA journal_mode = WAL;     -- 仅文件数据库；内存库跳过
 | `description` | TEXT | NOT NULL，默认 `''` |
 | `created_at` | INTEGER | NOT NULL |
 | `updated_at` | INTEGER | NOT NULL |
+| `is_favorites` | INTEGER | NOT NULL，默认 0，取值 0/1；迁移 v4 新增 |
 
 - `idx_playlists_updated_at (updated_at DESC)`：歌单列表排序。
+- `idx_playlists_favorites (is_favorites) WHERE is_favorites = 1`：唯一部分索引，保证系统「我喜欢的」歌单全库只有一个；该歌单固定排在列表首位，不可重命名或删除。
 
 ### 3.4 `playlist_songs`
 
@@ -147,7 +145,7 @@ PRAGMA journal_mode = WAL;     -- 仅文件数据库；内存库跳过
 
 ## 4. 迁移方案
 
-- 当前最新版本：`v3`（`initial_schema` + `audio_cache_and_settings` + `playback_history`）。
+- 当前最新版本：`v4`（`initial_schema` + `audio_cache_and_settings` + `playback_history` + `favorites_playlist`）。
 - `migrations::MIGRATIONS` 维护有序迁移列表；`apply_migrations` 在 `Database::open` / `open_in_memory` 时自动执行。
 - 执行规则：
   - 先确保 `schema_migrations` 存在，读取当前最大版本。
@@ -155,7 +153,7 @@ PRAGMA journal_mode = WAL;     -- 仅文件数据库；内存库跳过
   - 版本必须连续（当前 + 1），否则拒绝并返回 `StorageError::Migration`。
   - 每个迁移在独立事务中执行 SQL 并写入 `schema_migrations`；失败时该迁移整体回滚，不留下半成品。
   - 打开数据库时若记录的版本高于当前程序支持版本，拒绝打开，避免旧程序误写新结构。
-- 升级策略：只做增量迁移（新增表/列/索引或数据转换），不删除/重建用户已有数据；已在测试中验证从旧版本升级时已有歌曲数据保留，且 v2 缓存/配置表、v3 播放历史表与已有表互不影响。
+- 升级策略：只做增量迁移（新增表/列/索引或数据转换），不删除/重建用户已有数据；已在测试中验证从旧版本升级时已有歌曲数据保留，v2 缓存/配置表、v3 播放历史表与已有表互不影响；v4 把旧 `favorites` 数据按收藏时间倒序迁入系统「我喜欢的」歌单后删除旧表，测试覆盖旧库升级后的顺序与数据完整。
 
 ## 5. 事务与数据完整性
 
@@ -163,12 +161,12 @@ PRAGMA journal_mode = WAL;     -- 仅文件数据库；内存库跳过
 | --- | --- |
 | 迁移 | 每个版本单独事务，失败回滚 |
 | 添加歌曲 | 同一连接锁内检查 `(bvid, cid)` 唯一后插入；重复返回 `DuplicateSong` |
-| 删除歌曲 | 事务内：确认存在 → 查询受影响的歌单 → 删除歌曲（级联清理 `favorites` / `playlist_songs` 与 FTS 触发器）→ 重排所有受影响歌单 `position` 并更新歌单 `updated_at` |
-| 删除歌单 | 确认存在 → 删除歌单（级联清理 `playlist_songs`），不删除 `songs` |
+| 删除歌曲 | 事务内：确认存在 → 查询受影响的歌单 → 删除歌曲（级联清理 `playlist_songs` 与 FTS 触发器）→ 重排所有受影响歌单 `position` 并更新歌单 `updated_at` |
+| 删除歌单 | 确认存在且非系统歌单 → 删除歌单（级联清理 `playlist_songs`），不删除 `songs` |
 | 歌单添加/移除歌曲 | 事务内确认歌单/歌曲存在、检查重复、维护连续 position；移除后重排 |
 | 歌单批量添加 | 单事务内校验全部歌曲存在、批次内无重复、未在歌单中；任一失败整批回滚 |
 | 歌单重排 | 事务内校验输入是当前成员集合的无重复排列，全部合法后再更新 position；非法输入返回 `InvalidPlaylistOrder` 并保持原顺序 |
-| 收藏/取消收藏 | 单语句写入/删除；歌曲删除时由外键级联清理 |
+| 收藏/取消收藏 | 事务内向系统「我喜欢的」歌单添加/移除成员（写/删 `playlist_songs`），索引与 position 维护同普通歌单；该歌单不可重命名/删除 |
 | 记录播放历史 | 单事务内确认歌曲存在 → upsert `playback_history`（更新时间与位置）→ 裁剪到最多 200 条 |
 | 保存播放会话 | 同一连接锁内写入队列 id、当前索引与位置三条 settings；空队列时清空会话键 |
 

@@ -105,7 +105,14 @@ impl Harness {
     }
 
     pub(crate) fn refresh_favorites(&mut self) {
-        let commands = self.state.navigate_favorites();
+        let id = self
+            .state
+            .playlists
+            .iter()
+            .find(|playlist| playlist.is_favorites)
+            .expect("系统「我喜欢的」歌单应存在")
+            .id;
+        let commands = self.state.select_playlist(id);
         self.drive(commands);
     }
 

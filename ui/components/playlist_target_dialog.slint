@@ -47,7 +47,7 @@ component TargetRow inherits Rectangle {
     }
 }
 
-// 搜索页添加到歌单目标选择弹窗：「我喜欢的」固定排首位并作为默认目标。
+// 搜索页添加到歌单目标选择弹窗：系统「我喜欢的」歌单固定排首位并作为默认目标。
 export component PlaylistTargetDialog inherits Rectangle {
     in property <[PlaylistItem]> playlists: [];
     in property <int> target-id: -1;
@@ -98,15 +98,8 @@ export component PlaylistTargetDialog inherits Rectangle {
                         VerticalLayout {
                             width: parent.width;
                             spacing: 4px;
-                            TargetRow {
-                                glyph: "♥";
-                                name: "我喜欢的";
-                                selected: root.target-id == -1;
-                                clicked => {
-                                    root.select(-1);
-                                }
-                            }
                             for playlist in root.playlists : TargetRow {
+                                glyph: playlist.is_favorites ? "♥" : "♪";
                                 name: playlist.name;
                                 count-text: playlist.count_text;
                                 selected: root.target-id == playlist.id;

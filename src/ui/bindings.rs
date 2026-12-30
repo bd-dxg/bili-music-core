@@ -21,15 +21,6 @@ impl UiController {
         }
         {
             let ctrl = Rc::clone(self);
-            ui.on_navigate_favorites(move || {
-                if let Some(ui) = ctrl.ui.upgrade() {
-                    let commands = ctrl.with_state(|state| state.navigate_favorites());
-                    ctrl.apply_commands(&ui, commands);
-                }
-            });
-        }
-        {
-            let ctrl = Rc::clone(self);
             ui.on_navigate_history(move || {
                 if let Some(ui) = ctrl.ui.upgrade() {
                     let commands = ctrl.with_state(|state| state.navigate_history());

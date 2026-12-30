@@ -52,7 +52,9 @@ fn background_worker_processes_commands_on_thread() {
     match event {
         WorkerEvent::PlaylistsLoaded { token, result } => {
             assert_eq!(token, 42);
-            assert!(result.unwrap().is_empty());
+            let playlists = result.unwrap();
+            assert_eq!(playlists.len(), 1);
+            assert!(playlists[0].is_favorites);
         }
         other => panic!("unexpected event: {other:?}"),
     }

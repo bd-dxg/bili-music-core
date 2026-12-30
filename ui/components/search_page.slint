@@ -252,7 +252,7 @@ export component SearchPage inherits Rectangle {
                 primary: true;
                 min-width: 112px;
                 clicked => {
-                    root.target-id = -1;
+                    root.target-id = root.playlists.length > 0 ? root.playlists[0].id : -1;
                     root.picker-open = true;
                 }
             }

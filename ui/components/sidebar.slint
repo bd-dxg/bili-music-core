@@ -125,7 +125,6 @@ export component Sidebar inherits Rectangle {
     in property <int> active-playlist-id: -1;
     in property <bool> cache-enabled: false;
     callback navigate-library();
-    callback navigate-favorites();
     callback navigate-history();
     callback select-playlist(int);
     callback playlist-more(int);
@@ -199,19 +198,12 @@ export component Sidebar inherits Rectangle {
             VerticalLayout {
                 width: parent.width;
                 spacing: 4px;
-                PlaylistRow {
-                    glyph: "♥";
-                    name: "我喜欢的";
-                    selected: root.active-page == "favorites";
-                    show-more: false;
-                    clicked => {
-                        root.navigate-favorites();
-                    }
-                }
                 for playlist in root.playlists : PlaylistRow {
+                    glyph: playlist.is_favorites ? "♥" : "♪";
                     name: playlist.name;
                     count-text: playlist.count_text;
                     selected: playlist.selected;
+                    show-more: !playlist.is_favorites;
                     clicked => {
                         root.select-playlist(playlist.id);
                     }

@@ -21,7 +21,8 @@ fn empty_database_shows_empty_state_without_mock_songs() {
     let harness = Harness::in_memory();
     assert!(harness.state.songs.is_empty());
     assert_eq!(harness.state.total_songs, 0);
-    assert!(harness.state.playlists.is_empty());
+    assert_eq!(harness.state.playlists.len(), 1);
+    assert!(harness.state.playlists[0].is_favorites);
     assert!(!harness.state.view_loading);
     let snapshot = harness.snapshot();
     assert_eq!(snapshot.page_title, "搜索歌曲");
@@ -205,7 +206,7 @@ fn favorite_write_failure_keeps_real_state_and_shows_notice() {
         .db()
         .with_conn(|conn| -> Result<(), StorageError> {
             conn.execute_batch(
-                "CREATE TRIGGER fail_favorite_insert BEFORE INSERT ON favorites \
+                "CREATE TRIGGER fail_favorite_insert BEFORE INSERT ON playlist_songs \
                  BEGIN SELECT RAISE(ABORT, 'simulated failure'); END;",
             )?;
             Ok(())

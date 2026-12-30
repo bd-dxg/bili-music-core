@@ -185,17 +185,6 @@ fn foreign_keys_are_enforced() {
     let err = db
         .with_conn(|conn| -> Result<(), StorageError> {
             conn.execute(
-                "INSERT INTO favorites (song_id, created_at) VALUES (9999, 1)",
-                [],
-            )?;
-            Ok(())
-        })
-        .unwrap_err();
-    assert!(matches!(err, StorageError::Sqlite(_)));
-
-    let err = db
-        .with_conn(|conn| -> Result<(), StorageError> {
-            conn.execute(
                 "INSERT INTO playlist_songs (playlist_id, song_id, position, added_at)
                  VALUES (9999, 9999, 0, 1)",
                 [],

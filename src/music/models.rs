@@ -91,6 +91,8 @@ pub struct Playlist {
     pub description: String,
     pub created_at: i64,
     pub updated_at: i64,
+    /// 是否为系统「我喜欢的」歌单：唯一置真，不接受重命名与删除。
+    pub is_favorites: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Eq)]
