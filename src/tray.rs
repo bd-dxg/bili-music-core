@@ -1,7 +1,9 @@
 use crate::MainWindow;
 use slint::ComponentHandle;
 use std::sync::Arc;
-use tray_icon::menu::{Menu, MenuEvent, MenuItem, PredefinedMenuItem};
+#[cfg(windows)]
+use tray_icon::menu::ContextMenu;
+use tray_icon::menu::{Menu, MenuEvent, MenuItem};
 use tray_icon::{MouseButton, MouseButtonState, TrayIcon, TrayIconBuilder, TrayIconEvent};
 
 /// 系统托盘：事件通过 Slint 的事件循环唤醒（事件驱动，无轮询）。
@@ -13,46 +15,23 @@ impl Tray {
     pub fn new(ui: &MainWindow) -> Result<Self, String> {
         let menu = Menu::new();
         let show_item = MenuItem::new("显示主窗口", true, None);
-        let prev_item = MenuItem::new("上一首", true, None);
-        let toggle_item = MenuItem::new("播放 / 暂停", true, None);
-        let next_item = MenuItem::new("下一首", true, None);
-        let separator = PredefinedMenuItem::separator();
         let quit_item = MenuItem::new("退出", true, None);
-        menu.append_items(&[
-            &show_item,
-            &prev_item,
-            &toggle_item,
-            &next_item,
-            &separator,
-            &quit_item,
-        ])
-        .map_err(|e| format!("创建托盘菜单失败: {e}"))?;
+        menu.append_items(&[&show_item, &quit_item])
+            .map_err(|e| format!("创建托盘菜单失败: {e}"))?;
 
         #[derive(Clone, Copy)]
         enum TrayCommand {
             Show,
-            Previous,
-            TogglePlay,
-            Next,
             Quit,
         }
 
         let show_id = show_item.id().clone();
-        let prev_id = prev_item.id().clone();
-        let toggle_id = toggle_item.id().clone();
-        let next_id = next_item.id().clone();
         let quit_id = quit_item.id().clone();
 
         let ui_weak = ui.as_weak();
         MenuEvent::set_event_handler(Some(Arc::new(move |event: MenuEvent| {
             let command = if event.id == show_id {
                 Some(TrayCommand::Show)
-            } else if event.id == prev_id {
-                Some(TrayCommand::Previous)
-            } else if event.id == toggle_id {
-                Some(TrayCommand::TogglePlay)
-            } else if event.id == next_id {
-                Some(TrayCommand::Next)
             } else if event.id == quit_id {
                 Some(TrayCommand::Quit)
             } else {
@@ -64,40 +43,191 @@ impl Tray {
                 if let Some(ui) = weak.upgrade() {
                     match command {
                         TrayCommand::Show => show_main_window(&ui),
-                        TrayCommand::Previous => ui.invoke_play_prev(),
-                        TrayCommand::TogglePlay => ui.invoke_toggle_play(),
-                        TrayCommand::Next => ui.invoke_play_next(),
                         TrayCommand::Quit => ui.invoke_quit_app(),
                     }
                 }
             });
         })));
 
-        let ui_weak = ui.as_weak();
-        TrayIconEvent::set_event_handler(Some(move |event: TrayIconEvent| {
-            if let TrayIconEvent::Click {
-                button: MouseButton::Left,
-                button_state: MouseButtonState::Up,
-                ..
-            } = event
-            {
-                let weak = ui_weak.clone();
-                let _ = slint::invoke_from_event_loop(move || {
-                    if let Some(ui) = weak.upgrade() {
-                        show_main_window(&ui);
-                    }
-                });
-            }
-        }));
+        #[cfg(windows)]
+        let menu_handle = menu.clone();
 
-        let tray = TrayIconBuilder::new()
+        let builder = TrayIconBuilder::new()
             .with_menu(Box::new(menu))
+            .with_menu_on_left_click(false)
             .with_tooltip("BiliMusic Native")
-            .with_icon(crate::app_icon::tray_icon()?)
+            .with_icon(crate::app_icon::tray_icon()?);
+        #[cfg(windows)]
+        let builder = builder.with_menu_on_right_click(false);
+        let tray = builder
             .build()
             .map_err(|e| format!("创建托盘图标失败: {e}"))?;
 
+        #[cfg(windows)]
+        {
+            let ui_weak = ui.as_weak();
+            let hwnd = tray.window_handle() as isize;
+            let hmenu = menu_handle.hpopupmenu();
+            TrayIconEvent::set_event_handler(Some(move |event: TrayIconEvent| match event {
+                TrayIconEvent::Click {
+                    button: MouseButton::Left,
+                    button_state: MouseButtonState::Up,
+                    ..
+                } => {
+                    let weak = ui_weak.clone();
+                    let _ = slint::invoke_from_event_loop(move || {
+                        if let Some(ui) = weak.upgrade() {
+                            show_main_window(&ui);
+                        }
+                    });
+                }
+                TrayIconEvent::Click {
+                    button: MouseButton::Right,
+                    button_state: MouseButtonState::Up,
+                    ..
+                } => show_tray_menu(hwnd, hmenu),
+                _ => {}
+            }));
+        }
+
+        #[cfg(not(windows))]
+        {
+            let ui_weak = ui.as_weak();
+            TrayIconEvent::set_event_handler(Some(move |event: TrayIconEvent| {
+                if let TrayIconEvent::Click {
+                    button: MouseButton::Left,
+                    button_state: MouseButtonState::Up,
+                    ..
+                } = event
+                {
+                    let weak = ui_weak.clone();
+                    let _ = slint::invoke_from_event_loop(move || {
+                        if let Some(ui) = weak.upgrade() {
+                            show_main_window(&ui);
+                        }
+                    });
+                }
+            }));
+        }
+
         Ok(Self { _tray: tray })
+    }
+}
+
+/// Windows 下自行弹出托盘菜单：锚定到工作区边缘（任务栏上方），避免菜单遮挡任务栏。
+#[cfg(windows)]
+fn show_tray_menu(hwnd: isize, hmenu: isize) {
+    use windows::Win32::Foundation::{HWND, LPARAM, POINT, WPARAM};
+    use windows::Win32::Graphics::Gdi::{
+        GetMonitorInfoW, MONITOR_DEFAULTTONEAREST, MONITORINFO, MonitorFromPoint,
+    };
+    use windows::Win32::UI::WindowsAndMessaging::{
+        GetCursorPos, HMENU, PostMessageW, SetForegroundWindow, TrackPopupMenu, WM_NULL,
+    };
+
+    let hwnd = HWND(hwnd as _);
+    let hmenu = HMENU(hmenu as _);
+    let mut cursor = POINT::default();
+    unsafe {
+        let _ = GetCursorPos(&mut cursor);
+    }
+    let monitor = unsafe { MonitorFromPoint(cursor, MONITOR_DEFAULTTONEAREST) };
+    let mut info = MONITORINFO {
+        cbSize: std::mem::size_of::<MONITORINFO>() as u32,
+        ..Default::default()
+    };
+    let (flags, x, y) = if unsafe { GetMonitorInfoW(monitor, &mut info) }.as_bool() {
+        popup_anchor(info.rcWork, info.rcMonitor, cursor)
+    } else {
+        fallback_anchor(cursor)
+    };
+    unsafe {
+        let _ = SetForegroundWindow(hwnd);
+        let _ = TrackPopupMenu(hmenu, flags, x, y, Some(0), hwnd, None);
+        let _ = PostMessageW(Some(hwnd), WM_NULL, WPARAM(0), LPARAM(0));
+    }
+}
+
+#[cfg(windows)]
+type PopupAnchor = (
+    windows::Win32::UI::WindowsAndMessaging::TRACK_POPUP_MENU_FLAGS,
+    i32,
+    i32,
+);
+
+#[cfg(windows)]
+fn popup_anchor(
+    work: windows::Win32::Foundation::RECT,
+    monitor: windows::Win32::Foundation::RECT,
+    cursor: windows::Win32::Foundation::POINT,
+) -> PopupAnchor {
+    use windows::Win32::UI::WindowsAndMessaging::{
+        TPM_BOTTOMALIGN, TPM_LEFTALIGN, TPM_RIGHTALIGN, TPM_TOPALIGN, TPM_VCENTERALIGN,
+    };
+
+    if work.bottom < monitor.bottom {
+        (TPM_BOTTOMALIGN | TPM_LEFTALIGN, cursor.x, work.bottom)
+    } else if work.top > monitor.top {
+        (TPM_TOPALIGN | TPM_LEFTALIGN, cursor.x, work.top)
+    } else if work.left > monitor.left {
+        (TPM_LEFTALIGN | TPM_VCENTERALIGN, work.left, cursor.y)
+    } else if work.right < monitor.right {
+        (TPM_RIGHTALIGN | TPM_VCENTERALIGN, work.right, cursor.y)
+    } else {
+        fallback_anchor(cursor)
+    }
+}
+
+#[cfg(windows)]
+fn fallback_anchor(cursor: windows::Win32::Foundation::POINT) -> PopupAnchor {
+    use windows::Win32::UI::WindowsAndMessaging::{TPM_BOTTOMALIGN, TPM_LEFTALIGN};
+
+    (TPM_BOTTOMALIGN | TPM_LEFTALIGN, cursor.x, cursor.y)
+}
+
+#[cfg(all(windows, test))]
+mod tests {
+    use super::*;
+    use windows::Win32::Foundation::{POINT, RECT};
+    use windows::Win32::UI::WindowsAndMessaging::{
+        TPM_BOTTOMALIGN, TPM_LEFTALIGN, TPM_RIGHTALIGN, TPM_TOPALIGN, TPM_VCENTERALIGN,
+    };
+
+    fn rect(left: i32, top: i32, right: i32, bottom: i32) -> RECT {
+        RECT {
+            left,
+            top,
+            right,
+            bottom,
+        }
+    }
+
+    #[test]
+    fn popup_anchor_clears_taskbar_on_each_edge() {
+        let monitor = rect(0, 0, 1920, 1080);
+        let cursor = POINT { x: 1800, y: 1040 };
+
+        let bottom = popup_anchor(rect(0, 0, 1920, 1032), monitor, cursor);
+        assert_eq!(bottom, (TPM_BOTTOMALIGN | TPM_LEFTALIGN, 1800, 1032));
+
+        let top = popup_anchor(rect(0, 48, 1920, 1080), monitor, cursor);
+        assert_eq!(top, (TPM_TOPALIGN | TPM_LEFTALIGN, 1800, 48));
+
+        let left = popup_anchor(rect(48, 0, 1920, 1080), monitor, cursor);
+        assert_eq!(left, (TPM_LEFTALIGN | TPM_VCENTERALIGN, 48, 1040));
+
+        let right = popup_anchor(rect(0, 0, 1872, 1080), monitor, cursor);
+        assert_eq!(right, (TPM_RIGHTALIGN | TPM_VCENTERALIGN, 1872, 1040));
+    }
+
+    #[test]
+    fn popup_anchor_falls_back_when_work_area_matches_monitor() {
+        let monitor = rect(0, 0, 1920, 1080);
+        let cursor = POINT { x: 1800, y: 1040 };
+        assert_eq!(
+            popup_anchor(monitor, monitor, cursor),
+            (TPM_BOTTOMALIGN | TPM_LEFTALIGN, 1800, 1040)
+        );
     }
 }
 
