@@ -55,7 +55,7 @@ impl Tray {
         let builder = TrayIconBuilder::new()
             .with_menu(Box::new(menu))
             .with_menu_on_left_click(false)
-            .with_tooltip("BiliMusic Native")
+            .with_tooltip("bili-music-core")
             .with_icon(crate::app_icon::tray_icon()?);
         #[cfg(windows)]
         let builder = builder.with_menu_on_right_click(false);

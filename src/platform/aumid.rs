@@ -15,8 +15,8 @@ use windows::Win32::UI::Shell::{
 };
 use windows::core::{GUID, Interface, PCWSTR, PWSTR};
 
-const APP_USER_MODEL_ID: &str = "BiliMusic.Native";
-const SHORTCUT_NAME: &str = "BiliMusic Native.lnk";
+const APP_USER_MODEL_ID: &str = "bili-music-core";
+const SHORTCUT_NAME: &str = "bili-music-core.lnk";
 const CLSID_SHELL_LINK: GUID = GUID::from_u128(0x00021401_0000_0000_c000_000000000046);
 
 /// 设置进程级 AppUserModelID，让 Windows 11 媒体卡片能识别应用身份。
@@ -47,7 +47,7 @@ fn create_start_menu_shortcut() -> Result<(), String> {
     let shortcut = programs.join(SHORTCUT_NAME);
     let exe_wide = to_wide(exe.as_os_str());
     let shortcut_wide = to_wide(shortcut.as_os_str());
-    let name_wide = to_wide("BiliMusic Native");
+    let name_wide = to_wide("bili-music-core");
     let icon_wide = match crate::app_icon::write_shortcut_icon() {
         Ok(path) => Some(to_wide(path.as_os_str())),
         Err(err) => {

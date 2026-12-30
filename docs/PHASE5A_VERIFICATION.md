@@ -5,7 +5,7 @@
 - 数据库迁移 v2（`src/storage/migrations.rs`）：新增 `audio_cache`（bvid, cid, status, size, error, updated_at, last_played_at，主键 `(bvid, cid)` 与 LRU/状态索引）与 `settings`（key, value, updated_at）表，不改动既有 songs/favorites/playlists 表。
 - 新增 `src/cache/`：
   - `types.rs`：`CacheKey`、`CacheEntryStatus`（pending/caching/ready/failed）、`CacheEvent`、`CacheCommand`、`CacheSummary`、`CacheError`。
-  - `store.rs`：`%LOCALAPPDATA%\BiliMusicNative\audio_cache` 缓存目录、`(bvid, cid)` 校验与 128 位不透明哈希文件名、`.part`/正式文件路径、原子改名提交、单曲删除与管理文件清空。
+  - `store.rs`：`%LOCALAPPDATA%\bili-music-core\audio_cache` 缓存目录、`(bvid, cid)` 校验与 128 位不透明哈希文件名、`.part`/正式文件路径、原子改名提交、单曲删除与管理文件清空。
   - `metadata.rs`：`audio_cache` / `settings` 参数化读写、LRU 候选、失败重试键、音乐库未缓存键、孤立条目清理、歌曲状态批量查询。
   - `runtime.rs`：`CacheRuntime` 聚合数据库与本地存储；启用/同意/上限设置读写、摘要统计、本地文件路径判断、写入锁协调、状态事件发送、5GB LRU 清理、清空与删除、孤立清理。
   - `session.rs`：`CacheWriteSession` 写入会话，持有 `.part` 文件与写入锁，完整结束提交 ready，取消/失败保留 partial 并请求后台续传。

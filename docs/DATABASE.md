@@ -13,7 +13,7 @@
 
 ## 2. 数据库路径
 
-- 默认路径：`%LOCALAPPDATA%\BiliMusicNative\library.db`，由 `default_database_path()` 计算。
+- 默认路径：`%LOCALAPPDATA%\bili-music-core\library.db`，由 `default_database_path()` 计算。
 - `LOCALAPPDATA` 缺失或为空时返回错误，绝不回退写入安装目录。
 - `Database::open(path)` 自动创建缺失的父目录，只创建/迁移数据库，不覆盖已有数据库。
 - 测试全部使用 `Database::open_in_memory()` 或 `std::env::temp_dir()` 下带进程号与计数器的独立临时目录，测试结束清理；不触碰真实用户数据目录。
@@ -117,7 +117,7 @@ PRAGMA journal_mode = WAL;     -- 仅文件数据库；内存库跳过
 
 - `PRIMARY KEY (bvid, cid)`：与歌曲唯一键一致；不存音频内容，只存状态与元数据。
 - `idx_audio_cache_last_played`、`idx_audio_cache_status`：按最近播放排序清理与按状态统计/重试。
-- 音频文件本体位于 `%LOCALAPPDATA%\BiliMusicNative\audio_cache`，文件名为 `(bvid, cid)` 的 128 位哈希，不把音频内容或签名 URL 写入数据库。
+- 音频文件本体位于 `%LOCALAPPDATA%\bili-music-core\audio_cache`，文件名为 `(bvid, cid)` 的 128 位哈希，不把音频内容或签名 URL 写入数据库。
 
 ### 3.8 配置表 `settings`（迁移 v2）
 

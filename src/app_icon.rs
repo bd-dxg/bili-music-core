@@ -41,7 +41,7 @@ fn write_shortcut_icon_once() -> Result<PathBuf, String> {
     let base = std::env::var_os("LOCALAPPDATA")
         .map(PathBuf::from)
         .ok_or_else(|| "缺少 LOCALAPPDATA 环境变量".to_string())?;
-    let dir = base.join("BiliMusicNative");
+    let dir = base.join("bili-music-core");
     std::fs::create_dir_all(&dir).map_err(|err| format!("创建图标目录失败: {err}"))?;
     let path = dir.join("app.ico");
     let needs_write = match std::fs::read(&path) {
