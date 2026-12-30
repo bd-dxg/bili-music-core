@@ -19,7 +19,6 @@ pub(crate) const ADD_CANDIDATE_LIMIT: u32 = 500;
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum ActiveView {
     Library,
-    Favorites,
     History,
     Playlist(i64),
 }
@@ -27,7 +26,6 @@ pub(crate) enum ActiveView {
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]
 pub(crate) enum OrderView {
     Library,
-    Favorites,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]
@@ -62,6 +60,7 @@ pub(crate) struct UiPlaylist {
     pub name: String,
     pub description: String,
     pub song_count: u64,
+    pub is_favorites: bool,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

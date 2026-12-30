@@ -113,6 +113,37 @@ CREATE TABLE playback_history (
 CREATE INDEX idx_playback_history_played_at ON playback_history(played_at DESC);
 "#;
 
+const FAVORITES_PLAYLIST_SQL: &str = r#"
+ALTER TABLE playlists ADD COLUMN is_favorites INTEGER NOT NULL DEFAULT 0 CHECK (is_favorites IN (0, 1));
+
+CREATE UNIQUE INDEX idx_playlists_favorites ON playlists(is_favorites) WHERE is_favorites = 1;
+
+INSERT INTO playlists (name, description, created_at, updated_at, is_favorites)
+VALUES (
+    '我喜欢的',
+    '',
+    CAST(strftime('%s', 'now') AS INTEGER),
+    CAST(strftime('%s', 'now') AS INTEGER),
+    1
+);
+
+INSERT INTO playlist_songs (playlist_id, song_id, position, added_at)
+SELECT
+    (SELECT id FROM playlists WHERE is_favorites = 1),
+    song_id,
+    position,
+    created_at
+FROM (
+    SELECT
+        f.song_id,
+        f.created_at,
+        ROW_NUMBER() OVER (ORDER BY f.created_at DESC, f.song_id DESC) - 1 AS position
+    FROM favorites f
+);
+
+DROP TABLE favorites;
+"#;
+
 pub const MIGRATIONS: &[Migration] = &[
     Migration {
         version: 1,
@@ -128,6 +159,11 @@ pub const MIGRATIONS: &[Migration] = &[
         version: 3,
         name: "playback_history",
         sql: PLAYBACK_HISTORY_SQL,
+    },
+    Migration {
+        version: 4,
+        name: "favorites_playlist",
+        sql: FAVORITES_PLAYLIST_SQL,
     },
 ];
 
@@ -261,5 +297,51 @@ mod tests {
         };
         let err = apply_migrations_with(&mut conn, &[skipped]).unwrap_err();
         assert!(matches!(err, StorageError::Migration { version, .. } if version == gap));
+    }
+
+    #[test]
+    fn favorites_migrate_into_system_playlist_in_time_desc_order() {
+        let mut conn = Connection::open_in_memory().unwrap();
+        apply_migrations_with(&mut conn, &MIGRATIONS[..3]).unwrap();
+        conn.execute_batch(
+            "INSERT INTO songs (bvid, cid, title, created_at, updated_at) VALUES ('BVmig00001', 1, '一', 1, 1);
+             INSERT INTO songs (bvid, cid, title, created_at, updated_at) VALUES ('BVmig00002', 2, '二', 1, 1);
+             INSERT INTO songs (bvid, cid, title, created_at, updated_at) VALUES ('BVmig00003', 3, '三', 1, 1);
+             INSERT INTO favorites (song_id, created_at) VALUES (1, 100);
+             INSERT INTO favorites (song_id, created_at) VALUES (2, 300);
+             INSERT INTO favorites (song_id, created_at) VALUES (3, 200);",
+        )
+        .unwrap();
+
+        apply_migrations(&mut conn).unwrap();
+
+        let (id, name): (i64, String) = conn
+            .query_row(
+                "SELECT id, name FROM playlists WHERE is_favorites = 1",
+                [],
+                |row| Ok((row.get(0)?, row.get(1)?)),
+            )
+            .unwrap();
+        assert_eq!(name, "我喜欢的");
+        let mut stmt = conn
+            .prepare(
+                "SELECT song_id, position FROM playlist_songs
+                 WHERE playlist_id = ?1 ORDER BY position ASC",
+            )
+            .unwrap();
+        let rows: Vec<(i64, i64)> = stmt
+            .query_map([id], |row| Ok((row.get(0)?, row.get(1)?)))
+            .unwrap()
+            .collect::<rusqlite::Result<Vec<_>>>()
+            .unwrap();
+        assert_eq!(rows, vec![(2, 0), (3, 1), (1, 2)]);
+        let favorites_table_existed: i64 = conn
+            .query_row(
+                "SELECT COUNT(*) FROM sqlite_master WHERE type='table' AND name='favorites'",
+                [],
+                |row| row.get(0),
+            )
+            .unwrap();
+        assert_eq!(favorites_table_existed, 0);
     }
 }

@@ -116,10 +116,6 @@ pub(crate) enum WorkerCommand {
         from_index: usize,
         to_index: usize,
     },
-    MoveFavoriteSong {
-        from_index: usize,
-        to_index: usize,
-    },
     LoadAddCandidates {
         token: u64,
         playlist_id: i64,

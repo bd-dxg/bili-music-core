@@ -25,10 +25,6 @@ impl AppState {
                 from_index: from,
                 to_index: to,
             }],
-            ActiveView::Favorites => vec![WorkerCommand::MoveFavoriteSong {
-                from_index: from,
-                to_index: to,
-            }],
             ActiveView::History => Vec::new(),
         }
     }
@@ -73,7 +69,6 @@ impl AppState {
         let in_view = matches!(
             (view, self.active_view),
             (OrderView::Library, ActiveView::Library)
-                | (OrderView::Favorites, ActiveView::Favorites)
         );
         match result {
             Ok(()) => {

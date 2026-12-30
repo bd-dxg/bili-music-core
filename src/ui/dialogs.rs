@@ -21,6 +21,9 @@ impl AppState {
             return None;
         }
         let playlist = self.playlists.iter().find(|p| p.id == id)?;
+        if playlist.is_favorites {
+            return None;
+        }
         let prefill = (playlist.name.clone(), playlist.description.clone());
         self.playlist_dialog = Some(PlaylistDialogState {
             mode: PlaylistDialogMode::Edit { id },

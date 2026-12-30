@@ -62,7 +62,7 @@ fn library_favorites_and_playlists_survive_restart() {
         .unwrap();
     assert_eq!(fav_page.total, 2);
     let fav_ids: Vec<i64> = fav_page.items.iter().map(|s| s.id).collect();
-    assert_eq!(fav_ids, vec![s3.id, s1.id]);
+    assert_eq!(fav_ids, vec![s1.id, s3.id]);
 
     let detail = service.playlists().get_playlist(playlist_id).unwrap();
     assert_eq!(detail.playlist.name, "歌单");

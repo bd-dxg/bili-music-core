@@ -124,3 +124,94 @@ fn deleting_song_updates_favorites_view_immediately() {
     assert!(harness.service.favorites().is_favorite(second).unwrap());
     assert!(harness.service.library().get_song(first).is_err());
 }
+
+#[test]
+fn favorites_playlist_exposes_count_in_sidebar_and_is_protected() {
+    let service = MusicService::in_memory().unwrap();
+    let first = add_song(&service, "BVfavs00001", "一", "作者", 100);
+    let second = add_song(&service, "BVfavs00002", "二", "作者", 100);
+    let mut harness = Harness::from_service(service);
+
+    let favorites_id = harness
+        .state
+        .playlists
+        .iter()
+        .find(|playlist| playlist.is_favorites)
+        .expect("系统歌单应存在")
+        .id;
+    let count_text = |harness: &Harness| -> String {
+        harness
+            .snapshot()
+            .playlists
+            .iter()
+            .find(|playlist| playlist.is_favorites)
+            .unwrap()
+            .count_text
+            .to_string()
+    };
+    assert_eq!(count_text(&harness), "0 首");
+
+    let commands = harness.state.request_toggle_favorite(first);
+    harness.drive(commands);
+    assert_eq!(count_text(&harness), "1 首");
+    let commands = harness.state.request_toggle_favorite(second);
+    harness.drive(commands);
+    assert_eq!(count_text(&harness), "2 首");
+
+    harness.refresh_favorites();
+    let snapshot = harness.snapshot();
+    assert_eq!(snapshot.page_title, "我喜欢的");
+    assert_eq!(snapshot.page_subtitle, "2 首收藏歌曲");
+    assert_eq!(snapshot.active_nav, "playlist");
+    assert_eq!(snapshot.active_playlist_id, favorites_id as i32);
+    assert!(
+        snapshot
+            .playlists
+            .iter()
+            .find(|playlist| playlist.is_favorites)
+            .unwrap()
+            .selected
+    );
+
+    assert!(harness.state.open_edit_playlist_dialog(favorites_id).is_none());
+    assert!(
+        harness
+            .service
+            .playlists()
+            .update_playlist(favorites_id, Some("改名"), None)
+            .is_err()
+    );
+    assert!(
+        harness
+            .service
+            .playlists()
+            .delete_playlist(favorites_id)
+            .is_err()
+    );
+}
+
+#[test]
+fn removing_song_from_favorites_playlist_clears_favorite_flag() {
+    let service = MusicService::in_memory().unwrap();
+    let first = add_song(&service, "BVfavr00011", "一", "作者", 100);
+    service.favorites().add(first).unwrap();
+    let mut harness = Harness::from_service(service);
+    harness.refresh_favorites();
+    assert!(harness.snapshot().current_favorite);
+
+    harness.state.open_song_actions(first);
+    let commands = harness.state.remove_song_from_playlist_action();
+    harness.drive(commands);
+
+    assert!(harness.state.songs.is_empty());
+    assert!(!harness.service.favorites().is_favorite(first).unwrap());
+    assert!(!harness.snapshot().current_favorite);
+    let count_text = harness
+        .snapshot()
+        .playlists
+        .iter()
+        .find(|playlist| playlist.is_favorites)
+        .map(|playlist| playlist.count_text.to_string())
+        .unwrap();
+    assert_eq!(count_text, "0 首");
+}

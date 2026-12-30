@@ -26,7 +26,8 @@ impl PlaylistRepository {
 
     pub fn get(conn: &Connection, id: i64) -> Result<Option<Playlist>, StorageError> {
         let mut stmt = conn.prepare(
-            "SELECT id, name, description, created_at, updated_at FROM playlists WHERE id = ?1",
+            "SELECT id, name, description, created_at, updated_at, is_favorites
+             FROM playlists WHERE id = ?1",
         )?;
         let mut rows = stmt.query_map(params![id], |row| {
             Ok(Playlist {
@@ -35,6 +36,7 @@ impl PlaylistRepository {
                 description: row.get(2)?,
                 created_at: row.get(3)?,
                 updated_at: row.get(4)?,
+                is_favorites: row.get(5)?,
             })
         })?;
         match rows.next() {
@@ -43,10 +45,25 @@ impl PlaylistRepository {
         }
     }
 
+    /// 系统「我喜欢的」歌单 id（迁移后固定存在）。
+    pub fn favorites_id(conn: &Connection) -> Result<i64, StorageError> {
+        conn.query_row(
+            "SELECT id FROM playlists WHERE is_favorites = 1",
+            [],
+            |row| row.get(0),
+        )
+        .map_err(|err| match err {
+            rusqlite::Error::QueryReturnedNoRows => {
+                StorageError::NotFound("favorites playlist".to_string())
+            }
+            other => StorageError::Sqlite(other),
+        })
+    }
+
     pub fn list(conn: &Connection) -> Result<Vec<Playlist>, StorageError> {
         let mut stmt = conn.prepare(
-            "SELECT id, name, description, created_at, updated_at
-             FROM playlists ORDER BY updated_at DESC, id DESC",
+            "SELECT id, name, description, created_at, updated_at, is_favorites
+             FROM playlists ORDER BY is_favorites DESC, updated_at DESC, id DESC",
         )?;
         let items = stmt
             .query_map([], |row| {
@@ -56,10 +73,20 @@ impl PlaylistRepository {
                     description: row.get(2)?,
                     created_at: row.get(3)?,
                     updated_at: row.get(4)?,
+                    is_favorites: row.get(5)?,
                 })
             })?
             .collect::<rusqlite::Result<Vec<_>>>()?;
         Ok(items)
+    }
+
+    pub fn count_songs(conn: &Connection, playlist_id: i64) -> Result<u64, StorageError> {
+        let count: i64 = conn.query_row(
+            "SELECT COUNT(*) FROM playlist_songs WHERE playlist_id = ?1",
+            params![playlist_id],
+            |row| row.get(0),
+        )?;
+        Ok(count.max(0) as u64)
     }
 
     pub fn update(
@@ -268,7 +295,7 @@ impl PlaylistRepository {
         Ok(())
     }
 
-    fn contains_song(
+    pub fn contains_song(
         conn: &Connection,
         playlist_id: i64,
         song_id: i64,

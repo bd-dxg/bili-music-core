@@ -4,7 +4,6 @@ use crate::storage::repositories::settings;
 use crate::storage::{StorageError, now_unix_seconds};
 
 pub const SETTING_LIBRARY_ORDER: &str = "library_custom_order";
-pub const SETTING_FAVORITES_ORDER: &str = "favorites_custom_order";
 
 impl PreferencesService {
     /// 读取视图自定义歌曲顺序；缺失或非法 JSON 返回 None。
@@ -50,11 +49,9 @@ mod tests {
             prefs.load_custom_order(SETTING_LIBRARY_ORDER).unwrap(),
             Some(vec![3, 1, 2])
         );
-        prefs
-            .save_custom_order(SETTING_FAVORITES_ORDER, &[])
-            .unwrap();
+        prefs.save_custom_order(SETTING_LIBRARY_ORDER, &[]).unwrap();
         assert_eq!(
-            prefs.load_custom_order(SETTING_FAVORITES_ORDER).unwrap(),
+            prefs.load_custom_order(SETTING_LIBRARY_ORDER).unwrap(),
             Some(vec![])
         );
         service

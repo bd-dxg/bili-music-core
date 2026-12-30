@@ -3,14 +3,13 @@ use std::collections::HashMap;
 use bili_music_core::music::models::Song;
 use bili_music_core::music::ordering::ordered_ids;
 use bili_music_core::music::{
-    MusicError, MusicService, PageRequest, SETTING_FAVORITES_ORDER, SETTING_LIBRARY_ORDER,
-    SongSort,
+    MusicError, MusicService, PageRequest, SETTING_LIBRARY_ORDER, SongSort,
 };
 
 use crate::ui::cache::cache_statuses;
 use crate::ui::error::music_error;
 use crate::ui::model::{OrderView, PAGE_SIZE, ViewData, WorkerEvent};
-use crate::ui::service_query::{all_favorites, favorite_ids, ui_song};
+use crate::ui::service_query::{favorite_ids, ui_song};
 
 const ORDER_PAGE_LIMIT: u32 = 1000;
 
@@ -19,7 +18,6 @@ impl OrderView {
     pub(crate) fn setting_key(self) -> &'static str {
         match self {
             Self::Library => SETTING_LIBRARY_ORDER,
-            Self::Favorites => SETTING_FAVORITES_ORDER,
         }
     }
 }
@@ -51,7 +49,6 @@ fn default_ordered_songs(
 ) -> Result<Vec<Song>, MusicError> {
     match view {
         OrderView::Library => all_library_songs(service),
-        OrderView::Favorites => all_favorites(service),
     }
 }
 
@@ -76,33 +73,23 @@ fn page_slice(songs: Vec<Song>, offset: u32, limit: u32) -> Vec<Song> {
 }
 
 /// 已启用自定义顺序的列表视图：按持久化顺序分页并补齐收藏/缓存状态。
-/// `all_favorite` 为真时（「我喜欢的」视图）所有歌曲直接标记为已收藏，无需再查收藏集合。
 pub(crate) fn custom_ordered_view(
     service: &MusicService,
     songs: Vec<Song>,
     custom: &[i64],
     offset: u32,
-    all_favorite: bool,
 ) -> Result<ViewData, MusicError> {
     let ordered = apply_custom_order(songs, custom);
     let total = ordered.len() as u64;
     let page = page_slice(ordered, offset, PAGE_SIZE);
-    let favorites = if all_favorite {
-        None
-    } else {
-        Some(favorite_ids(service)?)
-    };
+    let favorites = favorite_ids(service)?;
     let statuses = cache_statuses(service, &page);
     let items = page
         .iter()
         .map(|song| {
-            let favorite = favorites
-                .as_ref()
-                .map(|set| set.contains(&song.id))
-                .unwrap_or(true);
             ui_song(
                 song,
-                favorite,
+                favorites.contains(&song.id),
                 statuses.get(&(song.bvid.clone(), song.cid)).copied(),
             )
         })
@@ -170,7 +157,6 @@ mod tests {
             );
         }
         assert_eq!(OrderView::Library.setting_key(), SETTING_LIBRARY_ORDER);
-        assert_eq!(OrderView::Favorites.setting_key(), SETTING_FAVORITES_ORDER);
         assert!(move_view_song(&service, OrderView::Library, 1, 1).is_ok());
         assert_eq!(
             service
@@ -214,13 +200,13 @@ mod tests {
 
         let new_id = add_song(&service, "BVsp0000099", "丁", "作者", 100);
         let songs = all_library_songs(&service).unwrap();
-        let first = custom_ordered_view(&service, songs.clone(), &saved, 0, false).unwrap();
+        let first = custom_ordered_view(&service, songs.clone(), &saved, 0).unwrap();
         assert_eq!(
             first.items.iter().map(|item| item.id).collect::<Vec<_>>(),
             vec![new_id, b, c, a]
         );
         assert_eq!(first.total, 4);
-        let second = custom_ordered_view(&service, songs, &saved, 2, false).unwrap();
+        let second = custom_ordered_view(&service, songs, &saved, 2).unwrap();
         assert_eq!(second.items.iter().map(|item| item.id).collect::<Vec<_>>(), vec![c, a]);
         assert_eq!(second.total, 4);
     }

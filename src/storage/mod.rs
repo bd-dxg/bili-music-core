@@ -3,7 +3,7 @@ pub mod migrations;
 pub mod repositories;
 
 pub use database::{default_database_path, Database};
-pub use repositories::{FavoriteRepository, PlaylistRepository, SongRepository};
+pub use repositories::{PlaylistRepository, SongRepository};
 
 use std::fmt;
 use std::time::{SystemTime, UNIX_EPOCH};

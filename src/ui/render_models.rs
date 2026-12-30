@@ -51,6 +51,7 @@ pub(crate) fn playlist_items(state: &AppState, active_playlist_id: i32) -> Vec<P
             description: playlist.description.clone().into(),
             count_text: format!("{} 首", playlist.song_count).into(),
             selected: active_playlist_id == to_slint_id(playlist.id),
+            is_favorites: playlist.is_favorites,
         })
         .collect()
 }

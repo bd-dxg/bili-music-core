@@ -1,6 +1,4 @@
-use bili_music_core::music::{
-    MusicService, SETTING_FAVORITES_ORDER, SETTING_LIBRARY_ORDER,
-};
+use bili_music_core::music::{MusicService, SETTING_LIBRARY_ORDER};
 
 use crate::ui::model::WorkerCommand;
 use crate::ui::test_support::{add_song, Harness};
@@ -141,7 +139,7 @@ fn library_move_persists_custom_order_and_puts_new_song_first() {
 }
 
 #[test]
-fn favorites_move_persists_custom_order() {
+fn favorites_playlist_reorders_like_normal_playlist() {
     let service = MusicService::in_memory().unwrap();
     let s1 = add_song(&service, "BVfav0000001", "甲", "作者", 100);
     let s2 = add_song(&service, "BVfav0000002", "乙", "作者", 100);
@@ -150,27 +148,34 @@ fn favorites_move_persists_custom_order() {
         service.favorites().add(id).unwrap();
     }
     let mut harness = Harness::from_service(service);
-    let commands = harness.state.navigate_favorites();
-    harness.drive(commands);
-    assert_eq!(view_ids(&harness), vec![s3, s2, s1]);
+    harness.refresh_favorites();
+    assert_eq!(view_ids(&harness), vec![s1, s2, s3]);
 
     let commands = harness.state.reorder_songs_command(0, 2);
     assert!(matches!(
         commands.as_slice(),
-        [WorkerCommand::MoveFavoriteSong { from_index: 0, to_index: 2 }]
+        [WorkerCommand::MovePlaylistSong { from_index: 0, to_index: 2, .. }]
     ));
     harness.drive(commands);
-    assert_eq!(view_ids(&harness), vec![s2, s1, s3]);
-    assert_eq!(
-        harness
-            .service
-            .preferences()
-            .load_custom_order(SETTING_FAVORITES_ORDER)
-            .unwrap(),
-        Some(vec![s2, s1, s3])
-    );
+    assert_eq!(view_ids(&harness), vec![s2, s3, s1]);
+    let favorites_id = harness
+        .state
+        .playlists
+        .iter()
+        .find(|playlist| playlist.is_favorites)
+        .unwrap()
+        .id;
+    let stored: Vec<i64> = harness
+        .service
+        .playlists()
+        .playlist_songs(favorites_id)
+        .unwrap()
+        .into_iter()
+        .map(|item| item.song.id)
+        .collect();
+    assert_eq!(stored, vec![s2, s3, s1]);
     harness.refresh_favorites();
-    assert_eq!(view_ids(&harness), vec![s2, s1, s3]);
+    assert_eq!(view_ids(&harness), vec![s2, s3, s1]);
 }
 
 #[test]

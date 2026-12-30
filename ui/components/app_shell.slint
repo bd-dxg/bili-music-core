@@ -31,7 +31,6 @@ export component AppShell inherits Rectangle {
     property <bool> queue-open: false;
 
     callback navigate-library();
-    callback navigate-favorites();
     callback navigate-history();
     callback clear-history-request();
     callback open-settings();
@@ -86,9 +85,6 @@ export component AppShell inherits Rectangle {
                 cache-enabled: root.cache-enabled;
                 navigate-library => {
                     root.navigate-library();
-                }
-                navigate-favorites => {
-                    root.navigate-favorites();
                 }
                 navigate-history => {
                     root.navigate-history();

@@ -211,14 +211,6 @@ pub(crate) fn execute(service: &MusicService, command: WorkerCommand) -> WorkerE
                 to_index,
             )
         }
-        WorkerCommand::MoveFavoriteSong { from_index, to_index } => {
-            crate::ui::service_order::handle_move_order(
-                service,
-                OrderView::Favorites,
-                from_index,
-                to_index,
-            )
-        }
         WorkerCommand::LoadAddCandidates { token, playlist_id } => {
             let result = load_add_candidates(service, playlist_id)
                 .map_err(|err| music_error(err, "加载可选歌曲"));

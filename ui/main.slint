@@ -76,7 +76,6 @@ export component MainWindow inherits Window {
     in-out property <string> update-check-label: "检查更新";
 
     callback navigate-library();
-    callback navigate-favorites();
     callback navigate-history();
     callback clear-history-request();
     callback open-settings();
@@ -176,7 +175,6 @@ export component MainWindow inherits Window {
             volume-text: root.volume-text;
             mode-label: root.mode-label;
             navigate-library => { root.navigate-library(); }
-            navigate-favorites => { root.navigate-favorites(); }
             navigate-history => { root.navigate-history(); }
             clear-history-request => { root.clear-history-request(); }
             open-settings => { root.open-settings(); }
