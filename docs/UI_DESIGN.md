@@ -293,7 +293,7 @@ Slint 回调 → UiController/AppState → PlaybackCommand → PlaybackControlle
 
 | 文件 | 职责 |
 | --- | --- |
-| `ui/components/cache_dialog.slint` | `CacheConsentDialog`（首次启用说明：仅个人本地使用、不提供导出/分享、不绕过会员/付费/地区限制、5GB 上限与可关闭清空）与 `CacheManageDialog`（已启用状态、占用/上限、已缓存/失败数量、启用/关闭缓存、重试失败、清空缓存、关闭） |
+| `ui/components/cache_dialog.slint` | `CacheConsentDialog`（首次启用说明：仅个人本地使用、不提供导出/分享、不绕过会员/付费/地区限制、5GB 上限与可关闭清空、超过 60 分钟的超长视频不缓存）与 `CacheManageDialog`（已启用状态、占用/上限、已缓存/失败数量、启用/关闭缓存、重试失败、清空缓存、关闭） |
 | `ui/components/song_row.slint` | 歌曲时长前新增缓存状态文字（缓存中/已缓存/缓存失败，失败红色） |
 | `ui/components/queue_panel.slint` | 队列项显示缓存状态文字 |
 | `ui/components/sidebar.slint` | 底部显示本地缓存“已启用/未启用”与“缓存管理”入口 |

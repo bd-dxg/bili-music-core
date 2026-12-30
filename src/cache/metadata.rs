@@ -143,17 +143,39 @@ pub fn song_key(conn: &Connection, song_id: i64) -> rusqlite::Result<Option<Cach
 }
 
 /// 音乐库中尚未成功缓存（无记录或非 ready）的歌曲键，用于启动/启用时补缓存。
+/// 时长超过上限（60 分钟）的超长视频不参与缓存。
 pub fn library_keys_needing_cache(conn: &Connection) -> rusqlite::Result<Vec<CacheKey>> {
     let mut stmt = conn.prepare(
         "SELECT s.bvid, s.cid FROM songs s
          LEFT JOIN audio_cache c ON c.bvid = s.bvid AND c.cid = s.cid
-         WHERE c.status IS NULL OR c.status != 'ready'
+         WHERE (c.status IS NULL OR c.status != 'ready')
+           AND s.duration <= ?1
          ORDER BY s.id ASC",
     )?;
-    let rows = stmt.query_map([], |row| {
+    let rows = stmt.query_map([crate::cache::MAX_CACHE_DURATION_SECS], |row| {
         Ok(CacheKey::new(row.get::<_, String>(0)?, row.get(1)?))
     })?;
     rows.collect()
+}
+
+/// 按歌曲时长过滤待缓存键：超过缓存时长上限的不缓存；
+/// 库中查不到对应歌曲的键保持原样（兼容已有行为）。
+pub fn filter_cacheable_keys(
+    conn: &Connection,
+    keys: &[CacheKey],
+) -> rusqlite::Result<Vec<CacheKey>> {
+    let mut stmt = conn.prepare("SELECT duration FROM songs WHERE bvid = ?1 AND cid = ?2")?;
+    let mut out = Vec::with_capacity(keys.len());
+    for key in keys {
+        let duration: Option<i64> = stmt
+            .query_row((&key.bvid, key.cid), |row| row.get(0))
+            .optional()?;
+        let too_long = duration.is_some_and(|d| d > crate::cache::MAX_CACHE_DURATION_SECS);
+        if !too_long {
+            out.push(key.clone());
+        }
+    }
+    Ok(out)
 }
 
 /// 删除音乐库中已不存在的歌曲缓存记录，返回被删键以便清理文件。
