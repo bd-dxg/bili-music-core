@@ -21,7 +21,12 @@ pub(crate) fn check_library_songs(
 }
 
 /// 逐首添加歌曲到音乐库：重复跳过，其他错误记下提示并停止后续添加（已添加的保留）。
-pub(crate) fn add_library_songs(service: &MusicService, songs: Vec<VideoCard>) -> AddSongsSummary {
+/// `target` 为 `None` 时加入「我喜欢的」，否则加入指定歌单。
+pub(crate) fn add_library_songs(
+    service: &MusicService,
+    songs: Vec<VideoCard>,
+    target: Option<i64>,
+) -> AddSongsSummary {
     let mut summary = AddSongsSummary {
         added: 0,
         duplicates: 0,
@@ -47,6 +52,26 @@ pub(crate) fn add_library_songs(service: &MusicService, songs: Vec<VideoCard>) -
             Err(err) => {
                 summary.error = Some(music_error(err, "添加歌曲").message);
                 break;
+            }
+        }
+    }
+    if summary.error.is_none() && !summary.added_song_ids.is_empty() {
+        match target {
+            Some(playlist_id) => {
+                if let Err(err) = service
+                    .playlists()
+                    .add_songs_to_playlist(playlist_id, &summary.added_song_ids)
+                {
+                    summary.error = Some(music_error(err, "添加到歌单").message);
+                }
+            }
+            None => {
+                for &song_id in &summary.added_song_ids {
+                    if let Err(err) = service.favorites().add(song_id) {
+                        summary.error = Some(music_error(err, "添加到我喜欢的").message);
+                        break;
+                    }
+                }
             }
         }
     }

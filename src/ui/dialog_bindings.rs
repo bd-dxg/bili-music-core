@@ -172,15 +172,6 @@ impl UiController {
         }
         {
             let ctrl = Rc::clone(self);
-            ui.on_search_add_close(move || {
-                if let Some(ui) = ctrl.ui.upgrade() {
-                    ctrl.with_state(|state| state.close_search_dialog());
-                    ctrl.sync(&ui);
-                }
-            });
-        }
-        {
-            let ctrl = Rc::clone(self);
             ui.on_search_add_submit(move |query| {
                 if let Some(ui) = ctrl.ui.upgrade() {
                     let commands = ctrl.with_state(|state| state.submit_search(query.as_str()));
@@ -199,9 +190,10 @@ impl UiController {
         }
         {
             let ctrl = Rc::clone(self);
-            ui.on_search_add_confirm(move || {
+            ui.on_search_add_confirm(move |target| {
                 if let Some(ui) = ctrl.ui.upgrade() {
-                    let commands = ctrl.with_state(|state| state.confirm_search_add());
+                    let target = (target >= 0).then_some(i64::from(target));
+                    let commands = ctrl.with_state(|state| state.confirm_search_add(target));
                     ctrl.apply_commands(&ui, commands);
                 }
             });

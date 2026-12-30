@@ -236,8 +236,12 @@ pub(crate) fn execute(service: &MusicService, command: WorkerCommand) -> WorkerE
                 .map_err(|err| music_error(err, "检查音乐库歌曲"));
             WorkerEvent::LibrarySongsChecked { token, result }
         }
-        WorkerCommand::AddLibrarySongs { token, songs } => {
-            let result = add_library_songs(service, songs);
+        WorkerCommand::AddLibrarySongs {
+            token,
+            songs,
+            target,
+        } => {
+            let result = add_library_songs(service, songs, target);
             WorkerEvent::LibrarySongsAdded { token, result }
         }
         WorkerCommand::SavePreferences {

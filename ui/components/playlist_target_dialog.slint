@@ -1,0 +1,142 @@
+import { ScrollView } from "std-widgets.slint";
+import { Theme } from "../theme.slint";
+import { PlaylistItem } from "../types.slint";
+import { FlatButton } from "controls.slint";
+
+component TargetRow inherits Rectangle {
+    in property <string> glyph: "♪";
+    in property <string> name;
+    in property <string> count-text: "";
+    in property <bool> selected: false;
+    callback clicked();
+
+    height: 38px;
+    border-radius: 6px;
+    background: root.selected ? Theme.accent-soft : (touch.has-hover ? Theme.bg-row-hover : #00000000);
+
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 10px;
+        spacing: 8px;
+        cross-axis-alignment: center;
+        Text {
+            text: root.glyph;
+            color: root.selected ? Theme.accent-text : Theme.text-muted;
+            font-size: 15px;
+        }
+        Text {
+            text: root.name;
+            horizontal-stretch: 1;
+            overflow: elide;
+            color: root.selected ? Theme.accent-text : Theme.text-primary;
+            font-size: 15px;
+            vertical-alignment: center;
+        }
+        Text {
+            text: root.count-text;
+            color: Theme.text-muted;
+            font-size: 14px;
+            vertical-alignment: center;
+        }
+    }
+
+    touch := TouchArea {
+        clicked => {
+            root.clicked();
+        }
+    }
+}
+
+// 搜索页添加到歌单目标选择弹窗：「我喜欢的」固定排首位并作为默认目标。
+export component PlaylistTargetDialog inherits Rectangle {
+    in property <[PlaylistItem]> playlists: [];
+    in property <int> target-id: -1;
+    callback select(int);
+    callback cancel();
+    callback confirm(int);
+
+    background: #99000000;
+
+    TouchArea {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        height: parent.height;
+    }
+
+    VerticalLayout {
+        width: parent.width;
+        height: parent.height;
+        alignment: center;
+
+        HorizontalLayout {
+            alignment: center;
+
+            Rectangle {
+                width: 360px;
+                height: 300px;
+                border-radius: Theme.radius-md;
+                background: Theme.bg-panel;
+                border-width: 1px;
+                border-color: Theme.border-strong;
+
+                VerticalLayout {
+                    width: parent.width;
+                    height: parent.height;
+                    padding: 16px;
+                    spacing: 10px;
+
+                    Text {
+                        text: "添加到歌单";
+                        color: Theme.text-primary;
+                        font-size: 20px;
+                        font-weight: 700;
+                    }
+                    ScrollView {
+                        vertical-stretch: 1;
+                        content-width: self.width;
+                        VerticalLayout {
+                            width: parent.width;
+                            spacing: 4px;
+                            TargetRow {
+                                glyph: "♥";
+                                name: "我喜欢的";
+                                selected: root.target-id == -1;
+                                clicked => {
+                                    root.select(-1);
+                                }
+                            }
+                            for playlist in root.playlists : TargetRow {
+                                name: playlist.name;
+                                count-text: playlist.count_text;
+                                selected: root.target-id == playlist.id;
+                                clicked => {
+                                    root.select(playlist.id);
+                                }
+                            }
+                        }
+                    }
+                    HorizontalLayout {
+                        spacing: 10px;
+                        alignment: end;
+                        FlatButton {
+                            label: "取消";
+                            min-width: 76px;
+                            clicked => {
+                                root.cancel();
+                            }
+                        }
+                        FlatButton {
+                            label: "确定";
+                            primary: true;
+                            min-width: 78px;
+                            clicked => {
+                                root.confirm(root.target-id);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

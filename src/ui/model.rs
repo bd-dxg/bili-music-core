@@ -101,7 +101,7 @@ pub(crate) struct SearchCandidate {
     pub selected: bool,
 }
 
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Default)]
 pub(crate) struct SearchDialogState {
     pub query: String,
     pub searching: bool,
@@ -112,6 +112,7 @@ pub(crate) struct SearchDialogState {
     pub search_token: u64,
     pub existing_token: u64,
     pub add_token: u64,
+    pub add_target: Option<i64>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

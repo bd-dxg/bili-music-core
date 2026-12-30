@@ -14,13 +14,11 @@ pub(crate) fn page_header(state: &AppState) -> (String, String, String) {
     let loading = state.view_loading && state.songs.is_empty();
     match state.active_view {
         ActiveView::Library => (
-            "音乐库".to_string(),
+            "搜索歌曲".to_string(),
             if state.fatal_error.is_some() {
                 "数据库不可用".to_string()
-            } else if loading {
-                "正在加载音乐库…".to_string()
             } else {
-                format!("{} 首歌曲", state.total_songs)
+                "搜索 B 站音乐并添加到音乐库".to_string()
             },
             "library".to_string(),
         ),

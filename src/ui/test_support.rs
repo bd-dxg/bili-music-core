@@ -163,7 +163,7 @@ pub(crate) fn search_card(bvid: &str, cid: i64, title: &str) -> VideoCard {
 }
 
 pub(crate) fn start_search(harness: &mut Harness, query: &str) -> (u64, String) {
-    assert!(harness.state.open_search_dialog());
+    harness.state.reset_search_dialog();
     let commands = harness.state.submit_search(query);
     let command = commands.into_iter().next().expect("应发出搜索命令");
     match command {

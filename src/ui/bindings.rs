@@ -221,16 +221,5 @@ impl UiController {
                 slint::quit_event_loop().ok();
             });
         }
-        {
-            let ctrl = Rc::clone(self);
-            ui.on_search_add_open(move || {
-                if let Some(ui) = ctrl.ui.upgrade() {
-                    if ctrl.with_state(|state| state.open_search_dialog()) {
-                        ui.set_search_dialog_query("".into());
-                    }
-                    ctrl.sync(&ui);
-                }
-            });
-        }
     }
 }

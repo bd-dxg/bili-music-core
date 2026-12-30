@@ -107,6 +107,7 @@ pub(crate) enum WorkerCommand {
     AddLibrarySongs {
         token: u64,
         songs: Vec<VideoCard>,
+        target: Option<i64>,
     },
     SavePreferences {
         volume: Option<f32>,

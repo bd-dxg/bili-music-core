@@ -9,26 +9,8 @@ use crate::ui::model::{
 use crate::ui::state::{AppState, Notice};
 
 impl AppState {
-    pub(crate) fn open_search_dialog(&mut self) -> bool {
-        if self.blocked_by_fatal() {
-            return false;
-        }
-        self.search_dialog = Some(SearchDialogState {
-            query: String::new(),
-            searching: false,
-            has_searched: false,
-            results: Vec::new(),
-            error: String::new(),
-            submitting: false,
-            search_token: 0,
-            existing_token: 0,
-            add_token: 0,
-        });
-        true
-    }
-
-    pub(crate) fn close_search_dialog(&mut self) {
-        self.search_dialog = None;
+    pub(crate) fn reset_search_dialog(&mut self) {
+        self.search_dialog = Some(SearchDialogState::default());
     }
 
     pub(crate) fn submit_search(&mut self, query: &str) -> Vec<SearchCommand> {
@@ -84,7 +66,7 @@ impl AppState {
         candidate.selected = !candidate.selected;
     }
 
-    pub(crate) fn confirm_search_add(&mut self) -> Vec<WorkerCommand> {
+    pub(crate) fn confirm_search_add(&mut self, target: Option<i64>) -> Vec<WorkerCommand> {
         if self.search_dialog.is_none() {
             return Vec::new();
         }
@@ -101,6 +83,14 @@ impl AppState {
             return Vec::new();
         }
         if self.search_dialog.as_ref().is_some_and(|d| d.submitting) {
+            return Vec::new();
+        }
+        if let Some(playlist_id) = target
+            && !self.playlists.iter().any(|p| p.id == playlist_id)
+        {
+            if let Some(dialog) = self.search_dialog.as_mut() {
+                dialog.error = "歌单不存在，请刷新后重试".to_string();
+            }
             return Vec::new();
         }
         let songs: Vec<VideoCard> = self
@@ -125,9 +115,14 @@ impl AppState {
         if let Some(dialog) = self.search_dialog.as_mut() {
             dialog.submitting = true;
             dialog.add_token = token;
+            dialog.add_target = target;
             dialog.error.clear();
         }
-        vec![WorkerCommand::AddLibrarySongs { token, songs }]
+        vec![WorkerCommand::AddLibrarySongs {
+            token,
+            songs,
+            target,
+        }]
     }
 
     pub(crate) fn handle_search_event(&mut self, event: SearchEvent) -> Vec<WorkerCommand> {
@@ -205,14 +200,25 @@ impl AppState {
         token: u64,
         summary: AddSongsSummary,
     ) -> Vec<WorkerCommand> {
-        let closes_dialog = self
-            .search_dialog
-            .as_ref()
-            .is_some_and(|dialog| dialog.submitting && dialog.add_token == token);
-        if closes_dialog {
-            self.search_dialog = None;
+        let add_target = self.search_dialog.as_ref().and_then(|dialog| {
+            (dialog.submitting && dialog.add_token == token).then_some(dialog.add_target)
+        });
+        if add_target.is_some() {
+            self.reset_search_dialog();
         }
-        let text = format_add_summary(&summary);
+        let target_label = match add_target.flatten() {
+            Some(playlist_id) => self
+                .playlists
+                .iter()
+                .find(|playlist| playlist.id == playlist_id)
+                .map(|playlist| format!("「{}」", playlist.name))
+                .unwrap_or_else(|| "歌单".to_string()),
+            None => "「我喜欢的」".to_string(),
+        };
+        let mut text = format_add_summary(&summary);
+        if !summary.added_song_ids.is_empty() && add_target.is_some() {
+            text.push_str(&format!("，已加入{target_label}"));
+        }
         if !summary.added_song_ids.is_empty() {
             self.pending_cache
                 .push(bili_music_core::cache::CacheCommand::EnqueueSongIds(
@@ -221,7 +227,17 @@ impl AppState {
         }
         let is_error = summary.error.is_some();
         self.notice = Some(Notice { text, is_error });
-        self.view_loading_command().into_iter().collect()
+        let mut commands = Vec::new();
+        if add_target.is_some()
+            && !summary.added_song_ids.is_empty()
+            && let Some(command) = self.playlists_command()
+        {
+            commands.push(command);
+        }
+        if let Some(command) = self.view_loading_command() {
+            commands.push(command);
+        }
+        commands
     }
 }
 

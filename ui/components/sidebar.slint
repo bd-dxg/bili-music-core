@@ -45,13 +45,17 @@ component NavButton inherits Rectangle {
 }
 
 component PlaylistRow inherits Rectangle {
-    in property <PlaylistItem> item;
+    in property <string> glyph: "♪";
+    in property <string> name;
+    in property <string> count-text: "";
+    in property <bool> selected: false;
+    in property <bool> show-more: true;
     callback clicked();
     callback more-clicked();
 
     height: 36px;
     border-radius: 7px;
-    background: root.item.selected ? Theme.accent-soft : (touch.has-hover ? Theme.bg-row-hover : #00000000);
+    background: root.selected ? Theme.accent-soft : (touch.has-hover ? Theme.bg-row-hover : #00000000);
 
     touch := TouchArea {
         x: 0;
@@ -74,25 +78,25 @@ component PlaylistRow inherits Rectangle {
         cross-axis-alignment: center;
 
         Text {
-            text: "♪";
-            color: root.item.selected ? Theme.accent-text : Theme.text-muted;
+            text: root.glyph;
+            color: root.selected ? Theme.accent-text : Theme.text-muted;
             font-size: 15px;
         }
         Text {
-            text: root.item.name;
+            text: root.name;
             horizontal-stretch: 1;
             overflow: elide;
-            color: root.item.selected ? Theme.accent-text : Theme.text-primary;
+            color: root.selected ? Theme.accent-text : Theme.text-primary;
             font-size: 15px;
             vertical-alignment: center;
         }
         Text {
-            text: root.item.count_text;
+            text: root.count-text;
             color: Theme.text-muted;
             font-size: 14px;
             vertical-alignment: center;
         }
-        Rectangle {
+        if (root.show-more) : Rectangle {
             width: 26px;
             height: 28px;
             border-radius: 5px;
@@ -150,19 +154,11 @@ export component Sidebar inherits Rectangle {
         spacing: 8px;
 
         NavButton {
-            label: "音乐库";
-            glyph: "♫";
+            label: "搜索歌曲";
+            glyph: "⌕";
             active: root.active-page == "library";
             clicked => {
                 root.navigate-library();
-            }
-        }
-        NavButton {
-            label: "我喜欢的";
-            glyph: "♥";
-            active: root.active-page == "favorites";
-            clicked => {
-                root.navigate-favorites();
             }
         }
         NavButton {
@@ -203,8 +199,19 @@ export component Sidebar inherits Rectangle {
             VerticalLayout {
                 width: parent.width;
                 spacing: 4px;
+                PlaylistRow {
+                    glyph: "♥";
+                    name: "我喜欢的";
+                    selected: root.active-page == "favorites";
+                    show-more: false;
+                    clicked => {
+                        root.navigate-favorites();
+                    }
+                }
                 for playlist in root.playlists : PlaylistRow {
-                    item: playlist;
+                    name: playlist.name;
+                    count-text: playlist.count_text;
+                    selected: playlist.selected;
                     clicked => {
                         root.select-playlist(playlist.id);
                     }

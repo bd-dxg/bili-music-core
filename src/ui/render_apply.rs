@@ -57,7 +57,6 @@ impl UiSnapshot {
         ui.set_add_dialog_error(self.add_dialog_error.into());
         ui.set_add_dialog_loading(self.add_dialog_loading);
         ui.set_add_dialog_selected_count(self.add_dialog_selected_count);
-        ui.set_search_dialog_open(self.search_dialog_open);
         ui.set_search_dialog_searching(self.search_dialog_searching);
         ui.set_search_dialog_has_searched(self.search_dialog_has_searched);
         ui.set_search_dialog_error(self.search_dialog_error.into());

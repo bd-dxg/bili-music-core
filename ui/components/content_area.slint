@@ -1,0 +1,216 @@
+import { Theme } from "../theme.slint";
+import { SongItem, PlaylistItem, QueueItem, SearchResultItem } from "../types.slint";
+import { HeaderBar } from "header_bar.slint";
+import { SongList } from "song_list.slint";
+import { SearchPage } from "search_page.slint";
+import { QueueOverlay } from "queue_overlay.slint";
+import { BulkActionsBar } from "bulk_actions_bar.slint";
+import { FlatButton } from "controls.slint";
+
+// 主内容区：页头、通知条、批量操作、搜索页/歌曲列表与右侧队列覆盖层。
+export component ContentArea inherits Rectangle {
+    in property <string> page-title;
+    in property <string> page-subtitle;
+    in property <string> active-nav;
+    in property <int> active-playlist-id;
+    in property <bool> loading;
+    in property <[SongItem]> songs;
+    in property <[PlaylistItem]> playlists;
+    in-out property <string> search-query: "";
+    in property <[SearchResultItem]> search-results: [];
+    in property <bool> search-searching: false;
+    in property <bool> search-has-searched: false;
+    in property <string> search-error: "";
+    in property <int> search-selected-count: 0;
+    in property <bool> search-submitting: false;
+    in property <string> empty-title;
+    in property <string> empty-hint;
+    in property <bool> loading-more;
+    in property <bool> has-more;
+    in property <string> notice-text;
+    in property <bool> notice-error;
+    in property <bool> bulk-mode;
+    in property <int> bulk-selected-count: 0;
+    in property <bool> queue-open;
+    in property <[QueueItem]> queue-items;
+    in property <int> queue-count;
+
+    callback clear-history-request();
+    callback toggle-bulk-mode();
+    callback add-songs-open();
+    callback search-submit(string);
+    callback search-toggle(string);
+    callback search-confirm(int);
+    callback dismiss-notice();
+    callback bulk-clear();
+    callback bulk-enqueue();
+    callback bulk-play-next();
+    callback bulk-remove-from-playlist();
+    callback reorder-songs(int, int);
+    callback select-song(int);
+    callback toggle-favorite(int);
+    callback song-more(int);
+    callback load-more();
+    callback select-queue-song(int);
+    callback queue-remove(int);
+    callback queue-move-up(int);
+    callback queue-move-down(int);
+    callback queue-clear();
+    callback close-queue();
+
+    background: Theme.bg-content;
+
+    VerticalLayout {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        height: parent.height;
+        padding-top: 20px;
+        padding-bottom: 12px;
+        padding-left: 24px;
+        padding-right: 24px;
+        spacing: 10px;
+
+        HeaderBar {
+            page-title: root.page-title;
+            page-subtitle: root.page-subtitle;
+            active-nav: root.active-nav;
+            active-playlist-id: root.active-playlist-id;
+            loading: root.loading;
+            bulk-mode: root.bulk-mode;
+            clear-history-request => {
+                root.clear-history-request();
+            }
+            toggle-bulk-mode => {
+                root.toggle-bulk-mode();
+            }
+            add-songs-open => {
+                root.add-songs-open();
+            }
+        }
+
+        if (root.notice-text != "") : Rectangle {
+            height: 36px;
+            border-radius: Theme.radius-sm;
+            background: root.notice-error ? Theme.bg-error : Theme.bg-panel;
+            border-width: 1px;
+            border-color: root.notice-error ? Theme.danger : Theme.accent;
+
+            HorizontalLayout {
+                width: parent.width;
+                height: parent.height;
+                padding-left: 12px;
+                padding-right: 6px;
+                spacing: 8px;
+                cross-axis-alignment: center;
+                Text {
+                    text: root.notice-text;
+                    horizontal-stretch: 1;
+                    color: root.notice-error ? Theme.text-error : Theme.text-primary;
+                    font-size: 15px;
+                    overflow: elide;
+                    vertical-alignment: center;
+                }
+                FlatButton {
+                    label: "知道了";
+                    compact: true;
+                    min-width: 56px;
+                    clicked => {
+                        root.dismiss-notice();
+                    }
+                }
+            }
+        }
+
+        if (root.bulk-mode) : BulkActionsBar {
+            selected-count: root.bulk-selected-count;
+            can-remove: root.active-playlist-id >= 0;
+            clear-selection => {
+                root.bulk-clear();
+            }
+            enqueue => {
+                root.bulk-enqueue();
+            }
+            play-next => {
+                root.bulk-play-next();
+            }
+            remove-from-playlist => {
+                root.bulk-remove-from-playlist();
+            }
+        }
+
+        if (root.active-nav == "library") : SearchPage {
+            vertical-stretch: 1;
+            query <=> root.search-query;
+            playlists: root.playlists;
+            results: root.search-results;
+            searching: root.search-searching;
+            has-searched: root.search-has-searched;
+            error-text: root.search-error;
+            selected-count: root.search-selected-count;
+            submitting: root.search-submitting;
+            submit(text) => {
+                root.search-submit(text);
+            }
+            toggle(key) => {
+                root.search-toggle(key);
+            }
+            confirm(target) => {
+                root.search-confirm(target);
+            }
+        }
+
+        if (root.active-nav != "library") : SongList {
+            vertical-stretch: 1;
+            songs: root.songs;
+            bulk-mode: root.bulk-mode;
+            reorderable: (root.active-nav == "playlist" || root.active-nav == "favorites");
+            empty-title: root.empty-title;
+            empty-hint: root.empty-hint;
+            has-more: root.has-more;
+            loading-more: root.loading-more;
+            select-song(id) => {
+                root.select-song(id);
+            }
+            toggle-favorite(id) => {
+                root.toggle-favorite(id);
+            }
+            song-more(id) => {
+                root.song-more(id);
+            }
+            load-more => {
+                root.load-more();
+            }
+            reorder(from, to) => {
+                root.reorder-songs(from, to);
+            }
+        }
+    }
+
+    QueueOverlay {
+        x: 0; y: 0;
+        width: parent.width;
+        height: parent.height;
+        open: root.queue-open;
+        items: root.queue-items;
+        queue-count: root.queue-count;
+        close => {
+            root.close-queue();
+        }
+        select-song(id) => {
+            root.select-queue-song(id);
+        }
+        remove-song(index) => {
+            root.queue-remove(index);
+        }
+        move-up(index) => {
+            root.queue-move-up(index);
+        }
+        move-down(index) => {
+            root.queue-move-down(index);
+        }
+        clear => {
+            root.queue-clear();
+        }
+    }
+}

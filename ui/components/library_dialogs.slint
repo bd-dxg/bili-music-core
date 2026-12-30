@@ -1,12 +1,11 @@
 import { Theme } from "../theme.slint";
-import { SelectableSong, SearchResultItem } from "../types.slint";
+import { SelectableSong } from "../types.slint";
 import { PlaylistDialog } from "playlist_dialog.slint";
 import { ConfirmDialog } from "confirm_dialog.slint";
 import { SongActionsDialog } from "song_actions_dialog.slint";
 import { AddSongsDialog } from "add_songs_dialog.slint";
-import { SearchAddDialog } from "search_add_dialog.slint";
 
-// 音乐库/歌单/搜索相关的模态弹窗层。
+// 歌单/歌曲操作相关的模态弹窗层。
 export component LibraryDialogs inherits Rectangle {
     in property <bool> playlist-dialog-open;
     in property <string> playlist-dialog-title;
@@ -29,14 +28,6 @@ export component LibraryDialogs inherits Rectangle {
     in property <bool> add-dialog-loading;
     in property <int> add-dialog-selected-count;
     in property <[SelectableSong]> add-dialog-candidates;
-    in property <bool> search-dialog-open;
-    in-out property <string> search-dialog-query;
-    in property <[SearchResultItem]> search-dialog-results;
-    in property <bool> search-dialog-searching;
-    in property <bool> search-dialog-has-searched;
-    in property <string> search-dialog-error;
-    in property <int> search-dialog-selected-count;
-    in property <bool> search-dialog-submitting;
 
     callback playlist-dialog-cancel();
     callback playlist-dialog-confirm(string, string);
@@ -51,10 +42,6 @@ export component LibraryDialogs inherits Rectangle {
     callback add-songs-close();
     callback add-songs-toggle(int);
     callback add-songs-confirm();
-    callback search-add-close();
-    callback search-add-submit(string);
-    callback search-add-toggle(string);
-    callback search-add-confirm();
 
     if root.playlist-dialog-open : PlaylistDialog {
         x: 0;
@@ -140,29 +127,4 @@ export component LibraryDialogs inherits Rectangle {
         }
     }
 
-    if root.search-dialog-open : SearchAddDialog {
-        x: 0;
-        y: 0;
-        width: root.width;
-        height: root.height;
-        query <=> root.search-dialog-query;
-        results: root.search-dialog-results;
-        searching: root.search-dialog-searching;
-        has-searched: root.search-dialog-has-searched;
-        error-text: root.search-dialog-error;
-        selected-count: root.search-dialog-selected-count;
-        submitting: root.search-dialog-submitting;
-        cancel => {
-            root.search-add-close();
-        }
-        submit(text) => {
-            root.search-add-submit(text);
-        }
-        toggle(key) => {
-            root.search-add-toggle(key);
-        }
-        confirm => {
-            root.search-add-confirm();
-        }
-    }
 }
