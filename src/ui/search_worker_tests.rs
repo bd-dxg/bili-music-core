@@ -22,6 +22,7 @@ impl SearchSource for FakeSource {
             artist: "UP主".to_string(),
             cover: String::new(),
             duration: 213,
+            views: 0,
         }])
     }
 }

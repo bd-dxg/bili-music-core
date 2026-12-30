@@ -159,6 +159,7 @@ pub(crate) fn search_card(bvid: &str, cid: i64, title: &str) -> VideoCard {
         artist: "测试UP主".to_string(),
         cover: "https://i0.hdslb.com/example.jpg".to_string(),
         duration: 200,
+        views: 12_345,
     }
 }
 

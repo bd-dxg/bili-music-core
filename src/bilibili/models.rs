@@ -21,7 +21,16 @@ pub struct VideoInfo {
     #[serde(default)]
     pub owner: VideoOwner,
     #[serde(default)]
+    pub stat: VideoStat,
+    #[serde(default)]
     pub pages: Vec<VideoPage>,
+}
+
+/// 视频统计（只保留展示需要的播放量）。
+#[derive(Deserialize, Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct VideoStat {
+    #[serde(default)]
+    pub view: u64,
 }
 
 #[derive(Deserialize, Debug, Clone, Default, PartialEq, Eq)]
@@ -39,6 +48,7 @@ pub struct VideoCard {
     pub artist: String,
     pub cover: String,
     pub duration: i64,
+    pub views: u64,
 }
 
 impl VideoCard {

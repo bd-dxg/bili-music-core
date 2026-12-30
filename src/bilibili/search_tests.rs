@@ -1,5 +1,5 @@
 use super::*;
-use crate::bilibili::models::{ApiEnvelope, SearchData, VideoInfo, VideoOwner};
+use crate::bilibili::models::{ApiEnvelope, SearchData, VideoInfo, VideoOwner, VideoStat};
 
 fn set_cookie(value: &str) -> reqwest::header::HeaderValue {
     reqwest::header::HeaderValue::from_str(value).unwrap()
@@ -48,6 +48,7 @@ fn builds_video_card_from_view_info() {
         owner: VideoOwner {
             name: " 测试UP主 ".into(),
         },
+        stat: VideoStat { view: 456_789 },
         pages: Vec::new(),
     };
     let card = video_card_from_info(info, "BV1GJ411x7h7");
@@ -57,6 +58,7 @@ fn builds_video_card_from_view_info() {
     assert_eq!(card.artist, "测试UP主");
     assert_eq!(card.cover, "https://i0.hdslb.com/bfs/archive/a.jpg");
     assert_eq!(card.duration, 213);
+    assert_eq!(card.views, 456_789);
     assert_eq!(card.key(), "BV1GJ411x7h7:137649199");
 }
 
@@ -69,6 +71,7 @@ fn falls_back_for_empty_title_and_invalid_response_bvid() {
         duration: 0,
         pic: "javascript:alert(1)".into(),
         owner: VideoOwner::default(),
+        stat: Default::default(),
         pages: Vec::new(),
     };
     let card = video_card_from_info(info, "BV1GJ411x7h7");
@@ -76,6 +79,7 @@ fn falls_back_for_empty_title_and_invalid_response_bvid() {
     assert_eq!(card.title, "未命名视频");
     assert_eq!(card.cover, "");
     assert_eq!(card.artist, "");
+    assert_eq!(card.views, 0);
 }
 
 #[test]
@@ -113,5 +117,16 @@ fn parses_video_view_with_owner_and_missing_optional_fields() {
         r#"{"code":0,"message":"OK","data":{"bvid":"BV1GJ411x7h7","cid":1,"title":"t","duration":1}}"#,
     )
     .unwrap();
-    assert_eq!(minimal.data.unwrap().owner.name, "");
+    let minimal = minimal.data.unwrap();
+    assert_eq!(minimal.owner.name, "");
+    assert_eq!(minimal.stat.view, 0);
+}
+
+#[test]
+fn parses_video_view_play_count() {
+    let json = r#"{"code":0,"message":"OK","data":{"bvid":"BV1GJ411x7h7","cid":1,"title":"t","duration":1,"owner":{"name":"UP"},"stat":{"view":123456,"danmaku":7}}}"#;
+    let envelope: ApiEnvelope<VideoInfo> = serde_json::from_str(json).unwrap();
+    let info = envelope.data.unwrap();
+    assert_eq!(info.stat.view, 123_456);
+    assert_eq!(video_card_from_info(info, "BV1GJ411x7h7").views, 123_456);
 }

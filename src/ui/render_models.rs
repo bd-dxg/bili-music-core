@@ -1,6 +1,6 @@
 use crate::ui::cache::cache_display;
 use crate::ui::model::ActiveView;
-use crate::ui::render_text::{format_time, to_slint_id};
+use crate::ui::render_text::{format_play_count, format_time, to_slint_id};
 use crate::ui::state::AppState;
 use crate::{PlaylistItem, QueueItem, SearchResultItem, SelectableSong, SongItem};
 
@@ -116,6 +116,7 @@ pub(crate) fn search_results(state: &AppState) -> Vec<SearchResultItem> {
                     .into(),
                     bvid: candidate.card.bvid.clone().into(),
                     duration: format_time(candidate.card.duration).into(),
+                    play_count: format_play_count(candidate.card.views).into(),
                     accent: (index % 6) as i32,
                     cover: state.cover_image(&candidate.card.cover),
                     in_library: candidate.in_library,

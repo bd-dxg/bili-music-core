@@ -10,6 +10,30 @@ pub(crate) fn to_slint_id(id: i64) -> i32 {
     id.clamp(0, i64::from(i32::MAX)) as i32
 }
 
+/// 播放量文案：不足 1 万显示原数，万/亿保留 1 位小数（整数时省略小数）。
+pub(crate) fn format_play_count(views: u64) -> String {
+    const WAN: f64 = 10_000.0;
+    const YI: f64 = 100_000_000.0;
+    let trimmed = |value: f64| {
+        let text = format!("{value:.1}");
+        text.strip_suffix(".0").unwrap_or(&text).to_string()
+    };
+    let count = views as f64;
+    if count >= YI {
+        format!("{}亿播放", trimmed(count / YI))
+    } else if count >= WAN {
+        let wan = (count / WAN * 10.0).round() / 10.0;
+        // 9999.96 万四舍五入后进位成 1 亿
+        if wan >= 10_000.0 {
+            format!("{}亿播放", trimmed(wan / 10_000.0))
+        } else {
+            format!("{}万播放", trimmed(wan))
+        }
+    } else {
+        format!("{views}播放")
+    }
+}
+
 pub(crate) fn page_header(state: &AppState) -> (String, String, String) {
     let loading = state.view_loading && state.songs.is_empty();
     match state.active_view {
@@ -142,5 +166,21 @@ pub(crate) fn playlist_dialog_fields(state: &AppState) -> (bool, String, String,
             "创建歌单".to_string(),
             false,
         ),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::format_play_count;
+
+    #[test]
+    fn formats_play_count_by_magnitude() {
+        assert_eq!(format_play_count(0), "0播放");
+        assert_eq!(format_play_count(9999), "9999播放");
+        assert_eq!(format_play_count(10_000), "1万播放");
+        assert_eq!(format_play_count(12_345), "1.2万播放");
+        assert_eq!(format_play_count(1_000_000), "100万播放");
+        assert_eq!(format_play_count(99_999_999), "1亿播放");
+        assert_eq!(format_play_count(123_456_789), "1.2亿播放");
     }
 }

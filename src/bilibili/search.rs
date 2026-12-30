@@ -210,6 +210,7 @@ pub(crate) fn video_card_from_info(info: VideoInfo, requested_bvid: &str) -> Vid
         artist: info.owner.name.trim().to_string(),
         cover: normalize_cover(&info.pic),
         duration: i64::try_from(info.duration).unwrap_or(i64::MAX),
+        views: info.stat.view,
     }
 }
 
