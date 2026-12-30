@@ -115,7 +115,7 @@ fn silent_mode_shows_download_progress_and_staged_state() {
     let rendered = harness.snapshot();
     assert_eq!(
         rendered.update_status,
-        "v0.2.0 已下载，将在退出或下次启动时自动安装"
+        "v0.2.0 已下载，将在退出程序时自动安装，下次启动生效"
     );
     assert!(rendered.update_check_enabled);
 }

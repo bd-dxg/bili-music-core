@@ -1,4 +1,4 @@
-//! 静默暂存与失败退避：下载校验通过后写暂存标记，退出或下次启动时交给替换脚本。
+//! 静默暂存与失败退避：下载校验通过后写暂存标记，退出程序时交给替换脚本（下次启动生效）。
 //!
 //! 更新目录为 `%LOCALAPPDATA%\bili-music-core\update`：
 //! - `bili-music-core-update-<版本>.exe`：已校验的更新包；
@@ -224,10 +224,43 @@ pub fn take_verified_staged(dir: &Path) -> Option<LaunchPlan> {
     Some(LaunchPlan { staged, exe })
 }
 
-/// 若暂存校验通过则启动替换脚本，返回是否已启动（调用方据此决定退出进程）。
+/// 残留替换脚本最少保留时长：避开退出后立即重启时脚本仍在执行的窗口。
+const REPLACER_SCRIPT_MIN_AGE: std::time::Duration = std::time::Duration::from_secs(300);
+
+/// 清理历史退出替换脚本残留（`update-<pid>.cmd`）；不影响其他文件。
+/// 只删足够旧的脚本，避免误删刚启动、可能仍在执行的替换脚本。
+pub fn cleanup_replacer_scripts(dir: &Path) {
+    cleanup_replacer_scripts_older_than(dir, REPLACER_SCRIPT_MIN_AGE);
+}
+
+pub(super) fn cleanup_replacer_scripts_older_than(dir: &Path, min_age: std::time::Duration) {
+    let Ok(entries) = std::fs::read_dir(dir) else {
+        return;
+    };
+    for entry in entries.flatten() {
+        let path = entry.path();
+        let is_script = path
+            .file_name()
+            .and_then(|name| name.to_str())
+            .is_some_and(|name| name.starts_with("update-") && name.ends_with(".cmd"));
+        if !is_script {
+            continue;
+        }
+        let old_enough = std::fs::metadata(&path)
+            .and_then(|meta| meta.modified())
+            .ok()
+            .and_then(|modified| modified.elapsed().ok())
+            .is_some_and(|age| age >= min_age);
+        if old_enough {
+            let _ = std::fs::remove_file(path);
+        }
+    }
+}
+
+/// 若暂存校验通过则启动替换脚本，返回是否已启动（调用方据此退出进程）。
 ///
-/// 启动成功后清除暂存标记并记录该版本，避免替换失败旧版重启后重复循环；
-/// 启动失败则记录失败并清理残包。
+/// 替换脚本只覆盖 exe、不自动重启；启动成功后清除暂存标记并记录该版本，
+/// 避免替换失败旧版再次启动后重复循环；启动失败则记录失败并清理残包。
 pub fn launch_if_ready(dir: &Path) -> bool {
     let Some(plan) = take_verified_staged(dir) else {
         return false;

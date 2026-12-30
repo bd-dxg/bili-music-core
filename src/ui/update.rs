@@ -18,7 +18,7 @@ pub(crate) enum UpdateStatus {
     Available { version: String, notes: String },
     /// 正在后台下载，`0..=100`。
     Downloading { version: String, percent: u8 },
-    /// 已下载暂存，等待退出或下次启动安装。
+    /// 已下载暂存，等待退出程序时安装（下次启动生效）。
     Staged { version: String },
     /// 检查或下载失败。
     Failed(String),
@@ -79,7 +79,7 @@ pub(crate) fn update_status_text(mode: UpdateMode, status: &UpdateStatus) -> Str
             format!("正在下载 v{version}：{percent}%")
         }
         UpdateStatus::Staged { version } => {
-            format!("v{version} 已下载，将在退出或下次启动时自动安装")
+            format!("v{version} 已下载，将在退出程序时自动安装，下次启动生效")
         }
         UpdateStatus::Failed(message) => format!("更新失败：{}", truncate_text(message, 120)),
     }

@@ -183,16 +183,36 @@ fn take_verified_staged_cleans_failed_or_tampered() {
 
 #[test]
 fn replacer_script_has_required_steps() {
-    for needle in [
-        "tasklist",
-        "copy /y",
-        "start \"\"",
-        "del \"%~2\"",
-        "%~f0",
-    ] {
+    for needle in ["tasklist", "copy /y", "del \"%~2\""] {
         assert!(
             REPLACER_SCRIPT.contains(needle),
             "替换脚本缺少 {needle}"
         );
     }
+    assert!(
+        !REPLACER_SCRIPT.contains("start \"\""),
+        "退出替换后不应自动重启新进程"
+    );
+    assert!(!REPLACER_SCRIPT.contains("%~f0"), "脚本不应尝试自删");
+}
+
+#[test]
+fn cleanup_removes_stale_replacer_scripts_only() {
+    use std::time::Duration;
+
+    let dir = TempDir::new("cleanup-scripts");
+    let script = dir.0.join("update-1234.cmd");
+    let staged = dir.0.join("bili-music-core-update-9.9.9.exe");
+    let marker = dir.0.join("pending-update.txt");
+    std::fs::write(&script, b"@echo off").unwrap();
+    std::fs::write(&staged, b"exe").unwrap();
+    std::fs::write(&marker, b"9.9.9\n").unwrap();
+    // 新脚本不清理，避免删掉刚启动、可能仍在执行的替换脚本。
+    cleanup_replacer_scripts(&dir.0);
+    assert!(script.exists());
+    // 超过保留时长的旧脚本才清理，其他文件不动。
+    super::staged::cleanup_replacer_scripts_older_than(&dir.0, Duration::ZERO);
+    assert!(!script.exists());
+    assert!(staged.exists());
+    assert!(marker.exists());
 }

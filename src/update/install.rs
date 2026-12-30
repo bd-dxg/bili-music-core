@@ -8,8 +8,8 @@ use super::UpdateError;
 /// 替换脚本正文。参数：`%1` 父进程 pid、`%2` 新 exe、`%3` 当前 exe。
 ///
 /// - 轮询等父进程退出；
-/// - `copy /y` 覆盖成功后启动新版本；
-/// - 删除下载包并自删脚本。
+/// - `copy /y` 覆盖为新版本（不自动重启，下次用户启动即新版本）；
+/// - 删除下载包。脚本文件本身由下次启动时清理残留（`cleanup_replacer_scripts`）。
 pub(super) const REPLACER_SCRIPT: &str = r#"@echo off
 :wait
 tasklist /FI "PID eq %1" /NH 2>nul | find " %1 " >nul
@@ -18,9 +18,7 @@ if not errorlevel 1 (
   goto wait
 )
 copy /y "%~2" "%~3" >nul
-start "" "%~3"
 del "%~2" >nul 2>nul
-(goto) 2>nul & del "%~f0"
 "#;
 
 /// 当前运行程序路径。
