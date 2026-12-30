@@ -9,6 +9,8 @@ const TRAY_ICON_SIZE: u32 = 32;
 const WINDOW_ICON_RGBA: &[u8] = include_bytes!("../assets/icon-64.rgba");
 const TRAY_ICON_RGBA: &[u8] = include_bytes!("../assets/icon-32.rgba");
 const SHORTCUT_ICON_ICO: &[u8] = include_bytes!("../assets/icon.ico");
+const REWARD_CODE_PNG: &[u8] = include_bytes!("../assets/reward-code.png");
+const REWARD_IMAGE_SIZE: u32 = 256;
 
 pub fn window_icon() -> slint::Image {
     let mut buffer = slint::SharedPixelBuffer::<slint::Rgba8Pixel>::new(
@@ -19,6 +21,32 @@ pub fn window_icon() -> slint::Image {
         .make_mut_bytes()
         .copy_from_slice(WINDOW_ICON_RGBA);
     slint::Image::from_rgba8(buffer)
+}
+
+/// 关于页微信赞赏码：解码并缩放为 2x 展示尺寸的 RGBA 缓冲。
+pub fn reward_image() -> slint::Image {
+    match reward_image_from_png(REWARD_CODE_PNG) {
+        Ok(image) => image,
+        Err(err) => {
+            eprintln!("[bili-music] 加载赞赏码图片失败: {err}");
+            slint::Image::default()
+        }
+    }
+}
+
+fn reward_image_from_png(bytes: &[u8]) -> Result<slint::Image, String> {
+    let image = image::load_from_memory_with_format(bytes, image::ImageFormat::Png)
+        .map_err(|err| err.to_string())?;
+    let resized = image.resize_exact(
+        REWARD_IMAGE_SIZE,
+        REWARD_IMAGE_SIZE,
+        image::imageops::FilterType::Triangle,
+    );
+    let rgba = resized.to_rgba8();
+    let mut buffer =
+        slint::SharedPixelBuffer::<slint::Rgba8Pixel>::new(rgba.width(), rgba.height());
+    buffer.make_mut_bytes().copy_from_slice(rgba.as_raw());
+    Ok(slint::Image::from_rgba8(buffer))
 }
 
 pub fn tray_icon() -> Result<tray_icon::Icon, String> {
@@ -107,4 +135,17 @@ pub fn apply_taskbar_icon() -> bool {
 #[cfg(not(windows))]
 pub fn apply_taskbar_icon() -> bool {
     true
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn embedded_reward_image_decodes() {
+        assert!(
+            reward_image_from_png(REWARD_CODE_PNG).is_ok(),
+            "内嵌赞赏码 PNG 应可解码为 Slint 图像"
+        );
+    }
 }

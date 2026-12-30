@@ -3,7 +3,7 @@ use std::rc::Rc;
 use crate::MainWindow;
 use crate::platform::HotKeyConfig;
 use crate::ui::controller::UiController;
-use crate::ui::model::WorkerCommand;
+use crate::ui::model::{UpdateCommand, WorkerCommand};
 
 impl UiController {
     pub(crate) fn bind_settings(self: &Rc<Self>, ui: &MainWindow) {
@@ -82,6 +82,28 @@ impl UiController {
                 }
             });
         }
+        {
+            let ctrl = Rc::clone(self);
+            ui.on_set_update_mode(move |index| {
+                if let Some(ui) = ctrl.ui.upgrade() {
+                    let commands =
+                        ctrl.with_state(|state| state.set_update_mode_command(index));
+                    ctrl.apply_commands(&ui, commands);
+                }
+            });
+        }
+        {
+            let ctrl = Rc::clone(self);
+            ui.on_check_update(move || {
+                if let Some(ui) = ctrl.ui.upgrade() {
+                    let mode = ctrl.with_state(|state| state.request_manual_update_check());
+                    if let Some(mode) = mode {
+                        ctrl.send_update_command(UpdateCommand::Check { mode });
+                    }
+                    ctrl.sync(&ui);
+                }
+            });
+        }
     }
 }
 
@@ -96,6 +118,7 @@ fn apply_hotkeys(ctrl: &Rc<UiController>, ui: &MainWindow, config: Option<HotKey
         play_mode: None,
         close_to_tray: None,
         hotkeys_json: Some(config.to_json()),
+        update_mode: None,
     }];
     ctrl.apply_commands(ui, commands);
 }

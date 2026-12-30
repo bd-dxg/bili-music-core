@@ -53,6 +53,7 @@ fn hotkey_capture_validates_conflicts_and_persists() {
         play_mode: None,
         close_to_tray: None,
         hotkeys_json: Some(config.to_json()),
+        update_mode: None,
     }];
     harness.drive(commands);
     let stored = harness.service.preferences().load().unwrap().hotkeys_json;

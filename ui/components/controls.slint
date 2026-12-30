@@ -191,26 +191,28 @@ export component FlatButton inherits Rectangle {
     in property <bool> primary: false;
     in property <bool> active: false;
     in property <bool> compact: false;
+    in property <bool> enabled: true;
     callback clicked();
 
     height: root.compact ? 28px : 34px;
     min-width: 64px;
     border-radius: Theme.radius-sm;
-    background: root.primary ? (touch.has-hover ? Theme.accent-hover : Theme.accent) : (root.active ? Theme.accent-soft : (touch.has-hover ? Theme.bg-row-hover : Theme.bg-panel));
+    background: !root.enabled ? Theme.bg-panel : (root.primary ? (touch.has-hover ? Theme.accent-hover : Theme.accent) : (root.active ? Theme.accent-soft : (touch.has-hover ? Theme.bg-row-hover : Theme.bg-panel)));
     border-width: 1px;
-    border-color: root.primary ? Theme.accent : (root.active ? Theme.accent : Theme.border-strong);
+    border-color: !root.enabled ? Theme.border : (root.primary ? Theme.accent : (root.active ? Theme.accent : Theme.border-strong));
 
     Text {
         width: parent.width;
         height: parent.height;
         text: root.label;
-        color: root.primary ? #ffffff : (root.active ? Theme.accent-text : Theme.text-primary);
+        color: !root.enabled ? Theme.text-muted : (root.primary ? #ffffff : (root.active ? Theme.accent-text : Theme.text-primary));
         font-size: root.compact ? 14px : 15px;
         horizontal-alignment: center;
         vertical-alignment: center;
     }
 
     touch := TouchArea {
+        enabled: root.enabled;
         clicked => {
             root.clicked();
         }

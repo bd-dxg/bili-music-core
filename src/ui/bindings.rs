@@ -215,6 +215,7 @@ impl UiController {
             let ctrl = Rc::clone(self);
             ui.on_quit_app(move || {
                 ctrl.persist_session_before_quit();
+                ctrl.launch_staged_before_quit();
                 if let Some(ui) = ctrl.ui.upgrade() {
                     ui.hide().ok();
                 }

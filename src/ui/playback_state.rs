@@ -188,6 +188,7 @@ impl AppState {
             play_mode: None,
             close_to_tray: None,
             hotkeys_json: None,
+            update_mode: None,
         });
         Some(PlaybackCommand::SetVolume(ratio))
     }
@@ -199,6 +200,7 @@ impl AppState {
             play_mode: Some(play_mode_key(self.mode.to_audio()).to_string()),
             close_to_tray: None,
             hotkeys_json: None,
+            update_mode: None,
         });
         Some(PlaybackCommand::SetMode(self.mode.to_audio()))
     }

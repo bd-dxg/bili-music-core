@@ -9,7 +9,8 @@ use bili_music_core::playback::PlaybackItem;
 mod model_workers;
 
 pub(crate) use model_workers::{
-    CoverCommand, CoverEvent, SearchCommand, SearchEvent, WorkerCommand, WorkerEvent,
+    CoverCommand, CoverEvent, SearchCommand, SearchEvent, UpdateCommand, UpdateEvent, WorkerCommand,
+    WorkerEvent,
 };
 
 pub(crate) const PAGE_SIZE: u32 = 100;

@@ -3,6 +3,8 @@ import { SettingsDialog } from "settings_dialog.slint";
 
 // 缓存与设置相关的模态弹窗层。
 export component UtilityDialogs inherits Rectangle {
+    in property <image> app-icon;
+    in property <image> reward-image;
     in property <bool> cache-consent-open;
     in property <bool> settings-open;
     in property <bool> close-to-tray;
@@ -14,6 +16,11 @@ export component UtilityDialogs inherits Rectangle {
     in property <string> hotkey-capture-title;
     in-out property <string> hotkey-input;
     in property <string> settings-error;
+    in property <int> update-mode: 2;
+    in property <string> current-version: "";
+    in property <string> update-status: "";
+    in property <bool> update-check-enabled: true;
+    in property <string> update-check-label: "检查更新";
     in property <bool> cache-dialog-open;
     in property <bool> cache-enabled;
     in property <string> cache-toggle-label;
@@ -30,6 +37,8 @@ export component UtilityDialogs inherits Rectangle {
     callback confirm-hotkey-capture(string);
     callback pick-hotkey-key(string);
     callback reset-hotkeys();
+    callback set-update-mode(int);
+    callback check-update();
     callback cache-dialog-close();
     callback cache-toggle();
     callback cache-retry-failed();
@@ -53,6 +62,8 @@ export component UtilityDialogs inherits Rectangle {
         y: 0;
         width: root.width;
         height: root.height;
+        app-icon: root.app-icon;
+        reward-image: root.reward-image;
         close-to-tray: root.close-to-tray;
         hotkey-play-pause: root.hotkey-play-pause;
         hotkey-previous: root.hotkey-previous;
@@ -62,6 +73,11 @@ export component UtilityDialogs inherits Rectangle {
         capture-title: root.hotkey-capture-title;
         hotkey-input <=> root.hotkey-input;
         error-text: root.settings-error;
+        update-mode: root.update-mode;
+        current-version: root.current-version;
+        update-status: root.update-status;
+        update-check-enabled: root.update-check-enabled;
+        update-check-label: root.update-check-label;
         close => {
             root.settings-close();
         }
@@ -82,6 +98,12 @@ export component UtilityDialogs inherits Rectangle {
         }
         reset-hotkeys => {
             root.reset-hotkeys();
+        }
+        set-update-mode(index) => {
+            root.set-update-mode(index);
+        }
+        check-update => {
+            root.check-update();
         }
     }
 

@@ -1,0 +1,167 @@
+import { SelectableSong } from "../types.slint";
+import { LibraryDialogs } from "library_dialogs.slint";
+import { UtilityDialogs } from "utility_dialogs.slint";
+
+// 主窗口模态弹窗层组合：业务/设置/缓存等弹窗统一叠加并转发回调。
+export component MainDialogs inherits Rectangle {
+    in property <image> app-icon;
+    in property <image> reward-image;
+
+    in property <bool> playlist-dialog-open: false;
+    in property <string> playlist-dialog-title: "";
+    in property <string> playlist-dialog-hint: "";
+    in property <string> playlist-dialog-confirm-label: "";
+    in property <string> playlist-dialog-error: "";
+    in property <bool> playlist-dialog-allow-delete: false;
+    in-out property <string> playlist-dialog-name: "";
+    in-out property <string> playlist-dialog-description: "";
+
+    in property <bool> confirm-open: false;
+    in property <string> confirm-title: "";
+    in property <string> confirm-message: "";
+    in property <string> confirm-label: "";
+
+    in property <bool> song-actions-open: false;
+    in property <string> song-actions-title: "";
+    in property <bool> song-actions-can-remove: false;
+
+    in property <bool> add-dialog-open: false;
+    in property <string> add-dialog-playlist: "";
+    in property <string> add-dialog-error: "";
+    in property <bool> add-dialog-loading: false;
+    in property <int> add-dialog-selected-count: 0;
+    in property <[SelectableSong]> add-dialog-candidates: [];
+
+    in property <bool> cache-consent-open: false;
+    in property <bool> settings-open: false;
+    in property <bool> close-to-tray: true;
+    in property <string> hotkey-play-pause;
+    in property <string> hotkey-previous;
+    in property <string> hotkey-next;
+    in property <string> hotkey-toggle-window;
+    in property <int> hotkey-capturing: 0;
+    in property <string> hotkey-capture-title: "";
+    in-out property <string> hotkey-input: "";
+    in property <string> settings-error: "";
+    in property <int> update-mode: 2;
+    in property <string> current-version: "";
+    in property <string> update-status: "";
+    in property <bool> update-check-enabled: true;
+    in property <string> update-check-label: "检查更新";
+    in property <bool> cache-dialog-open: false;
+    in property <bool> cache-enabled: false;
+    in property <string> cache-toggle-label: "";
+    in property <string> cache-usage-text: "";
+    in property <string> cache-count-text: "";
+    in property <bool> cache-has-failed: false;
+
+    callback playlist-dialog-cancel();
+    callback playlist-dialog-confirm(string, string);
+    callback playlist-dialog-delete();
+    callback confirm-cancel();
+    callback confirm-accept();
+    callback song-actions-cancel();
+    callback song-actions-remove();
+    callback song-actions-enqueue();
+    callback song-actions-play-next();
+    callback song-actions-delete();
+    callback add-songs-close();
+    callback add-songs-toggle(int);
+    callback add-songs-confirm();
+    callback cache-consent-accept();
+    callback cache-consent-decline();
+    callback settings-close();
+    callback set-close-to-tray(bool);
+    callback begin-hotkey-capture(int);
+    callback cancel-hotkey-capture();
+    callback confirm-hotkey-capture(string);
+    callback pick-hotkey-key(string);
+    callback reset-hotkeys();
+    callback set-update-mode(int);
+    callback check-update();
+    callback cache-dialog-close();
+    callback cache-toggle();
+    callback cache-retry-failed();
+    callback cache-clear-request();
+
+    LibraryDialogs {
+        x: 0; y: 0; width: parent.width; height: parent.height;
+        playlist-dialog-open: root.playlist-dialog-open;
+        playlist-dialog-title: root.playlist-dialog-title;
+        playlist-dialog-hint: root.playlist-dialog-hint;
+        playlist-dialog-confirm-label: root.playlist-dialog-confirm-label;
+        playlist-dialog-error: root.playlist-dialog-error;
+        playlist-dialog-allow-delete: root.playlist-dialog-allow-delete;
+        playlist-dialog-name <=> root.playlist-dialog-name;
+        playlist-dialog-description <=> root.playlist-dialog-description;
+        confirm-open: root.confirm-open;
+        confirm-title: root.confirm-title;
+        confirm-message: root.confirm-message;
+        confirm-label: root.confirm-label;
+        song-actions-open: root.song-actions-open;
+        song-actions-title: root.song-actions-title;
+        song-actions-can-remove: root.song-actions-can-remove;
+        add-dialog-open: root.add-dialog-open;
+        add-dialog-playlist: root.add-dialog-playlist;
+        add-dialog-error: root.add-dialog-error;
+        add-dialog-loading: root.add-dialog-loading;
+        add-dialog-selected-count: root.add-dialog-selected-count;
+        add-dialog-candidates: root.add-dialog-candidates;
+        playlist-dialog-cancel => { root.playlist-dialog-cancel(); }
+        playlist-dialog-confirm(name, description) => { root.playlist-dialog-confirm(name, description); }
+        playlist-dialog-delete => { root.playlist-dialog-delete(); }
+        confirm-cancel => { root.confirm-cancel(); }
+        confirm-accept => { root.confirm-accept(); }
+        song-actions-cancel => { root.song-actions-cancel(); }
+        song-actions-remove => { root.song-actions-remove(); }
+        song-actions-enqueue => { root.song-actions-enqueue(); }
+        song-actions-play-next => { root.song-actions-play-next(); }
+        song-actions-delete => { root.song-actions-delete(); }
+        add-songs-close => { root.add-songs-close(); }
+        add-songs-toggle(id) => { root.add-songs-toggle(id); }
+        add-songs-confirm => { root.add-songs-confirm(); }
+    }
+
+    UtilityDialogs {
+        x: 0; y: 0; width: parent.width; height: parent.height;
+        app-icon: root.app-icon;
+        reward-image: root.reward-image;
+        cache-consent-open: root.cache-consent-open;
+        settings-open: root.settings-open;
+        close-to-tray: root.close-to-tray;
+        hotkey-play-pause: root.hotkey-play-pause;
+        hotkey-previous: root.hotkey-previous;
+        hotkey-next: root.hotkey-next;
+        hotkey-toggle-window: root.hotkey-toggle-window;
+        hotkey-capturing: root.hotkey-capturing;
+        hotkey-capture-title: root.hotkey-capture-title;
+        hotkey-input <=> root.hotkey-input;
+        settings-error: root.settings-error;
+        update-mode: root.update-mode;
+        current-version: root.current-version;
+        update-status: root.update-status;
+        update-check-enabled: root.update-check-enabled;
+        update-check-label: root.update-check-label;
+        cache-dialog-open: root.cache-dialog-open;
+        cache-enabled: root.cache-enabled;
+        cache-toggle-label: root.cache-toggle-label;
+        cache-usage-text: root.cache-usage-text;
+        cache-count-text: root.cache-count-text;
+        cache-has-failed: root.cache-has-failed;
+        cache-consent-accept => { root.cache-consent-accept(); }
+        cache-consent-decline => { root.cache-consent-decline(); }
+        settings-close => { root.settings-close(); }
+        set-close-to-tray(to-tray) => { root.set-close-to-tray(to-tray); }
+        begin-hotkey-capture(index) => { root.begin-hotkey-capture(index); }
+        cancel-hotkey-capture => { root.cancel-hotkey-capture(); }
+        confirm-hotkey-capture(text) => { root.confirm-hotkey-capture(text); }
+        pick-hotkey-key(token) => { root.pick-hotkey-key(token); }
+        reset-hotkeys => { root.reset-hotkeys(); }
+        set-update-mode(index) => { root.set-update-mode(index); }
+        check-update => { root.check-update(); }
+        cache-dialog-close => { root.cache-dialog-close(); }
+        cache-toggle => { root.cache-toggle(); }
+        cache-retry-failed => { root.cache-retry-failed(); }
+        cache-clear-request => { root.cache-clear-request(); }
+    }
+}

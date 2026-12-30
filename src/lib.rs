@@ -6,3 +6,4 @@ pub mod music;
 pub mod playback;
 pub mod queue;
 pub mod storage;
+pub mod update;

@@ -5,7 +5,7 @@ use bili_music_core::playback::PlaybackCommand;
 
 use crate::MainWindow;
 use crate::platform::HotKeyConfig;
-use crate::ui::model::SearchCommand;
+use crate::ui::model::{SearchCommand, UpdateCommand};
 
 use super::UiController;
 
@@ -32,6 +32,37 @@ impl UiController {
             state.queue_session_save(position);
         });
         self.flush_pending_worker();
+    }
+
+    /// 启动后延迟触发一次性更新检查（关闭模式下自动跳过）。
+    pub fn startup_update_check(&self) {
+        let mode = self.with_state(|state| state.request_startup_update_check());
+        if let Some(mode) = mode {
+            self.send_update_command(UpdateCommand::Check { mode });
+            if let Some(ui) = self.ui.upgrade() {
+                self.sync(&ui);
+            }
+        }
+    }
+
+    pub(crate) fn send_update_command(&self, command: UpdateCommand) {
+        if let Some(connection) = self.update_connection.borrow().as_ref() {
+            let _ = connection.0.send(command);
+        }
+    }
+
+    /// 退出前交接已暂存的静默更新（仅静默模式下启动替换脚本）。
+    pub(crate) fn launch_staged_before_quit(&self) {
+        let silent = self.with_state(|state| {
+            state.update_mode == bili_music_core::update::UpdateMode::Silent
+        });
+        if !silent {
+            return;
+        }
+        let Ok(dir) = bili_music_core::update::update_dir() else {
+            return;
+        };
+        let _ = bili_music_core::update::launch_if_ready(&dir);
     }
 
     pub(crate) fn apply_cache_command(&self, ui: &MainWindow, command: Option<CacheCommand>) {

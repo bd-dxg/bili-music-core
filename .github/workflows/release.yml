@@ -1,0 +1,145 @@
+# 发布：推 tag（v*）后由 CI 构建 release exe、签名清单并上传 Release。
+#
+# 与本地流程等价（scripts/gen-latest-json.ps1）：
+#   dist\bili-music-core-v{版本}-win-x64.exe（自动更新资产）
+#   dist\latest.json（更新清单，仅正式版上传）
+#
+# 需要仓库 secret：
+#   UPDATE_KEY_HEX —— 更新私钥（%USERPROFILE%\.bili-music-core\update.key 的内容，64 位十六进制）。
+#   没有它签名会失败，自动更新也就无从发布。
+#
+# 语义：
+#   - 正式版（tag 不含 "-"，如 v0.2.0）：上传 latest.json，客户端据此自动更新；
+#   - 预发布（tag 含 "-"，如 v0.2.0-beta.1）：标 pre-release 且**不上传** latest.json。
+#   GitHub 的 latest 只指向非 pre-release 的 Release，正式版用户不会被推到测试版。
+
+name: 发布
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release-${{ github.ref_name }}
+  cancel-in-progress: false
+
+env:
+  CARGO_TERM_COLOR: always
+
+jobs:
+  release:
+    name: 构建并发布
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v5
+
+      - uses: dtolnay/rust-toolchain@stable
+
+      - uses: Swatinem/rust-cache@v2
+        with:
+          shared-key: release
+
+      # 版本号是发布唯一事实来源，tag 与 Cargo.toml 对不上就不发（自动更新靠版本号判断新旧）。
+      - name: 校验 tag 与 Cargo.toml 版本一致
+        shell: pwsh
+        run: |
+          $m = Select-String -Path Cargo.toml -Pattern '^version = "(.+)"' | Select-Object -First 1
+          if (-not $m) { throw "无法从 Cargo.toml 读取版本号" }
+          $ver = $m.Matches[0].Groups[1].Value
+          if ($env:GITHUB_REF_NAME -ne "v$ver") { throw "tag $($env:GITHUB_REF_NAME) 与 Cargo.toml 版本 v$ver 不一致" }
+          Write-Host "版本：$ver"
+          Add-Content -Path $env:GITHUB_ENV -Value "APP_VERSION=$ver" -Encoding utf8
+
+      # --locked 是守门：lock 与 Cargo.toml 不一致时直接失败，而不是悄悄更新 lock。
+      # 顺带构建签名工具，避免脚本里再按 debug 配置编译一遍依赖。
+      - name: 构建 release 与签名工具
+        run: cargo build --release --locked --bins --example update-sign
+
+      - name: 整理更新资产
+        shell: pwsh
+        run: |
+          $exe = "target/release/bili-music-core.exe"
+          if (-not (Test-Path $exe)) { throw "缺少 $exe" }
+          $dest = "dist/bili-music-core-v$env:APP_VERSION-win-x64.exe"
+          New-Item -ItemType Directory -Path dist -Force | Out-Null
+          Copy-Item $exe $dest -Force
+          Write-Host "更新资产：$dest"
+          Add-Content -Path $env:GITHUB_ENV -Value "UPDATE_EXE=$dest" -Encoding utf8
+
+      # 私钥只在本 runner 的临时用户目录里存在，不写日志、不进产物。
+      # 预发布不上传 latest.json，也就不需要私钥。
+      - name: 还原更新签名私钥
+        if: ${{ !contains(github.ref_name, '-') }}
+        shell: pwsh
+        env:
+          UPDATE_KEY_HEX: ${{ secrets.UPDATE_KEY_HEX }}
+        run: |
+          $hex = $env:UPDATE_KEY_HEX
+          if (-not $hex) { throw "缺少 secret UPDATE_KEY_HEX（更新私钥的十六进制内容）" }
+          $hex = $hex.Trim()
+          if ($hex -notmatch '^[0-9a-fA-F]{64}$') { throw "UPDATE_KEY_HEX 应为 64 位十六进制（32 字节种子）" }
+          $dir = Join-Path $env:USERPROFILE '.bili-music-core'
+          New-Item -ItemType Directory -Path $dir -Force | Out-Null
+          [IO.File]::WriteAllText((Join-Path $dir 'update.key'), $hex)
+
+      - name: 生成并签名更新清单
+        if: ${{ !contains(github.ref_name, '-') }}
+        shell: pwsh
+        run: |
+          $notesFile = "docs/release-notes/$env:GITHUB_REF_NAME.md"
+          $notes = ''
+          if (Test-Path $notesFile) { $notes = (Get-Content $notesFile -TotalCount 1).Trim() }
+          ./scripts/gen-latest-json.ps1 -Exe $env:UPDATE_EXE -SignExe "target/release/examples/update-sign.exe" -Notes $notes
+
+      # 守门：清单必须能用客户端内置公钥验签通过。
+      - name: 核对清单与资产
+        if: ${{ !contains(github.ref_name, '-') }}
+        run: cargo test --locked --lib update::update_tests::verifies_release_manifest -- --ignored
+
+      - name: 创建 Release 并上传资产
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          $ver = $env:APP_VERSION
+          $tag = $env:GITHUB_REF_NAME
+          $exe = $env:UPDATE_EXE
+          $isPre = $tag.Contains('-')
+          $notesFile = "docs/release-notes/$tag.md"
+          $hasNotes = Test-Path $notesFile
+          $assets = @($exe)
+          if (-not $isPre) { $assets += "dist/latest.json" }
+          foreach ($a in $assets) { if (-not (Test-Path $a)) { throw "缺少发布资产 $a" } }
+
+          gh release view $tag *> $null
+          if ($LASTEXITCODE -eq 0) {
+            Write-Host "Release $tag 已存在，覆盖资产"
+            gh release upload $tag @assets --clobber
+            if ($hasNotes) { gh release edit $tag --notes-file $notesFile }
+          }
+          else {
+            $createArgs = @('release', 'create', $tag, '--title', "bili-music-core $tag", '--verify-tag')
+            if ($hasNotes) { $createArgs += @('--notes-file', $notesFile) } else { $createArgs += '--generate-notes' }
+            if ($isPre) { $createArgs += '--prerelease' }
+            $createArgs += $assets
+            gh @createArgs
+          }
+          if ($LASTEXITCODE -ne 0) { throw "Release 发布失败" }
+
+          Write-Host ""
+          Write-Host "已发布：https://github.com/$env:GITHUB_REPOSITORY/releases/tag/$tag"
+          if (-not $isPre) {
+            Write-Host "清单地址：https://github.com/$env:GITHUB_REPOSITORY/releases/latest/download/latest.json"
+          }
+
+      # 清理 runner 上还原的私钥，不留在临时用户目录里。
+      - name: 清理更新签名私钥
+        if: always()
+        shell: pwsh
+        run: |
+          $key = Join-Path $env:USERPROFILE '.bili-music-core/update.key'
+          if (Test-Path $key) { Remove-Item $key -Force }

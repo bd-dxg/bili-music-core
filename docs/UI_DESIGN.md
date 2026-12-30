@@ -319,7 +319,7 @@ Slint 回调 → UiController/AppState → PlaybackCommand → PlaybackControlle
 
 | 文件 | 职责 |
 | --- | --- |
-| `ui/components/settings_dialog.slint` | 设置弹窗：关闭窗口行为（最小化到托盘 / 直接退出）、音量/播放模式自动保存说明、全局快捷键列表、错误提示、恢复默认与关闭 |
+| `ui/components/settings_dialog.slint` | 设置弹窗：左侧关闭窗口行为（最小化到托盘 / 直接退出）、音量/播放模式自动保存说明、全局快捷键列表、错误提示；右侧关于与更新区（当前版本、更新方式、状态、检查更新，见第 16 节）；底部恢复默认与关闭 |
 | `ui/components/hotkey_row.slint` | 设置弹窗内的单行热键展示（动作名、当前组合、修改按钮） |
 | `ui/components/hotkey_capture.slint` | 热键捕获面板：输入单个字母/数字或点方向键按钮、确定/取消，捕获时替换热键列表避免弹窗溢出 |
 | `ui/components/sidebar.slint` | 新增「最近播放」导航入口与「设置」按钮 |
@@ -371,3 +371,33 @@ Slint 回调 → UiController/AppState → PlaybackCommand → PlaybackControlle
 ### 15.3 验证与已知限制
 
 详见 `docs/PHASE6_VERIFICATION.md`。自动化 lib 117 + bin 109 + 集成测试全部通过，clippy 通过，release 通过（23,926,272 字节）；临时 `LOCALAPPDATA` + cua-driver 验证拖拽排序与重启持久化、队列编辑与清空会话、批量入队与歌单批量移除；用户实机确认通过。已知限制：批量操作不含批量删除与批量加入歌单；搜索过滤时不可拖拽重排。
+
+## 16. 自动更新设置与启动检查 UI 更新
+
+### 16.1 新增与调整的界面模块
+
+| 文件 | 职责 |
+| --- | --- |
+| `ui/components/settings_update_section.slint` | 设置弹窗右侧「关于与更新」区：应用图标/名称/当前版本、更新方式三档按钮（关闭 / 仅提示 / 静默更新）、状态与检查更新按钮、支持作者赞赏码卡片 |
+| `assets/reward-code.png`、`src/app_icon.rs` | 内嵌的微信赞赏码图片与解码/缩放加载（`reward_image`，在 132×132 白色圆角卡片内展示 120×120） |
+| `ui/components/settings_dialog.slint` | 改为 700×520 双栏弹窗：左侧关闭行为与热键区，右侧内嵌 `SettingsUpdateSection`（头部标题与底部按钮保留） |
+| `ui/components/controls.slint` | `FlatButton` 新增 `enabled` 属性（默认 true），禁用时弱化文字与边框且不响应点击 |
+| `ui/components/main_dialogs.slint` | 主窗口模态弹窗层组合（`LibraryDialogs` + `UtilityDialogs`）与回调转发，使 `main.slint` 只保留窗口壳与主布局 |
+| `ui/components/utility_dialogs.slint`、`ui/main.slint` | 透传更新模式、当前版本、状态文本、按钮可用性与标签属性，转发 `set-update-mode(int)` / `check-update` 回调；`main.slint` 挂载 `MainDialogs` |
+| `src/ui/update.rs`、`update_ui_tests.rs` | 更新状态枚举与文案（`Idle` / `Checking` / `UpToDate` / `Available` / `Downloading` / `Staged` / `Failed`）、模式切换命令、手动/启动检查入口与测试 |
+| `src/ui/update_worker.rs`、`update_worker_tests.rs` | 独立更新线程：清单检查、仅提示模式上报新版本、静默模式下载进度节流与暂存事件，可注入检查/暂存以便单测 |
+| `src/update/{mode,check}.rs`、`src/music/preferences.rs` | 更新模式 `off/notify/silent`（默认 silent）及 `settings.update_mode` 持久化；清单检查（镜像回退、验签、版本比较） |
+| `src/ui/{controller,controller_hooks,dispatch,render,render_apply,settings,settings_bindings,state}.rs`、`src/main.rs` | 更新 worker 连接与事件分发、设置区属性绑定、启动后延迟 3 秒一次性检查、静默模式启动/退出时的暂存交接 |
+
+### 16.2 交互与数据流
+
+- 设置弹窗右侧显示应用图标、名称、版本与「更新方式」三档按钮以及「支持作者」赞赏码；点击模式按钮立即写入 `settings.update_mode` 并刷新按钮选中态。
+- 更新方式：`关闭` 时状态显示「自动更新已关闭」且检查按钮禁用；`仅提示` 时检查到新版本显示「发现新版本 vX（仅提示模式，不自动下载）」；`静默更新`（默认）时后台下载并暂存，状态显示下载百分比，完成后提示「将在退出或下次启动时自动安装」。
+- 启动 3 秒后触发一次延迟检查（关闭模式跳过）；手动点击「检查更新」在检查/下载期间禁止重入，失败显示原因并可「重试」。
+- 检查与下载在独立后台线程执行，进度按 5% 粒度通过 UI 事件刷新，不阻塞播放与数据库 worker；静默模式退出或下次启动时再次校验暂存包并交给替换脚本。
+
+### 16.3 验证状态
+
+- 自动化：`cargo test` 全部通过（lib 153 + bin 119，含更新核心/`update_worker`/设置状态/模式持久化测试），`cargo clippy --all-targets -- -D warnings` 通过。
+- 使用临时 `LOCALAPPDATA`/`APPDATA` + `cua-driver` 观察设置弹窗：双栏布局无裁剪，当前版本/三档模式/状态文本显示正常；关闭模式禁用按钮、仅提示模式检查中状态与失败原因可显示。
+- 三档模式与更新状态、赞赏码显示效果已由用户实机确认。

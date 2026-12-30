@@ -4,7 +4,7 @@ use std::sync::{Arc, Mutex, MutexGuard};
 use slint::Weak;
 
 use crate::MainWindow;
-use crate::ui::model::{CoverCommand, SearchEvent, WorkerCommand, WorkerEvent};
+use crate::ui::model::{CoverCommand, SearchEvent, UpdateEvent, WorkerCommand, WorkerEvent};
 use crate::ui::platform::{PlatformSlot, sync_platform};
 use crate::ui::render;
 use crate::ui::render_text;
@@ -64,6 +64,26 @@ pub(super) fn dispatch_from_worker(
         }
     }) {
         eprintln!("[bili-music] 无法投递界面事件: {err}");
+    }
+}
+
+pub(super) fn dispatch_update_event(
+    event: UpdateEvent,
+    state: Arc<Mutex<AppState>>,
+    ui: Weak<MainWindow>,
+) {
+    if let Err(err) = slint::invoke_from_event_loop(move || {
+        let Some(ui) = ui.upgrade() else {
+            return;
+        };
+        lock_state(&state).handle_update_event(event);
+        let snapshot = {
+            let state = lock_state(&state);
+            render::snapshot(&state)
+        };
+        snapshot.apply(&ui);
+    }) {
+        eprintln!("[bili-music] 无法投递更新事件: {err}");
     }
 }
 
