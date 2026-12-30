@@ -113,7 +113,6 @@ pub(crate) enum WorkerCommand {
         volume: Option<f32>,
         play_mode: Option<String>,
         close_to_tray: Option<bool>,
-        autostart: Option<bool>,
         hotkeys_json: Option<String>,
     },
     SavePlaybackSession {

@@ -37,15 +37,6 @@ impl UiController {
         }
         {
             let ctrl = Rc::clone(self);
-            ui.on_toggle_autostart(move || {
-                if let Some(ui) = ctrl.ui.upgrade() {
-                    let commands = ctrl.with_state(|state| state.toggle_autostart_command());
-                    ctrl.apply_commands(&ui, commands);
-                }
-            });
-        }
-        {
-            let ctrl = Rc::clone(self);
             ui.on_begin_hotkey_capture(move |index| {
                 if let Some(ui) = ctrl.ui.upgrade() {
                     ctrl.with_state(|state| state.begin_hotkey_capture(index));
@@ -104,7 +95,6 @@ fn apply_hotkeys(ctrl: &Rc<UiController>, ui: &MainWindow, config: Option<HotKey
         volume: None,
         play_mode: None,
         close_to_tray: None,
-        autostart: None,
         hotkeys_json: Some(config.to_json()),
     }];
     ctrl.apply_commands(ui, commands);

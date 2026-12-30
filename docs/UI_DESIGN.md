@@ -319,7 +319,7 @@ Slint 回调 → UiController/AppState → PlaybackCommand → PlaybackControlle
 
 | 文件 | 职责 |
 | --- | --- |
-| `ui/components/settings_dialog.slint` | 设置弹窗：关闭窗口行为（最小化到托盘 / 直接退出）、开机启动开关、音量/播放模式自动保存说明、全局快捷键列表、错误提示、恢复默认与关闭 |
+| `ui/components/settings_dialog.slint` | 设置弹窗：关闭窗口行为（最小化到托盘 / 直接退出）、音量/播放模式自动保存说明、全局快捷键列表、错误提示、恢复默认与关闭 |
 | `ui/components/hotkey_row.slint` | 设置弹窗内的单行热键展示（动作名、当前组合、修改按钮） |
 | `ui/components/hotkey_capture.slint` | 热键捕获面板：输入单个字母/数字或点方向键按钮、确定/取消，捕获时替换热键列表避免弹窗溢出 |
 | `ui/components/sidebar.slint` | 新增「最近播放」导航入口与「设置」按钮 |
@@ -328,10 +328,10 @@ Slint 回调 → UiController/AppState → PlaybackCommand → PlaybackControlle
 | `ui/components/header_bar.slint` | 页头区域：页面标题/副标题、加载提示、清空历史、批量操作与搜索添加/添加/新建按钮 |
 | `ui/components/library_dialogs.slint` | 音乐库/歌单/搜索相关模态弹窗层（Playlist/Confirm/SongActions/AddSongs/SearchAdd） |
 | `ui/components/utility_dialogs.slint` | 缓存与设置相关模态弹窗层（CacheConsent/Settings/CacheManage） |
-| `src/ui/settings.rs`、`settings_bindings.rs`、`settings_tests.rs` | 设置弹窗状态、关闭行为/开机启动/热键捕获校验与持久化、平台热键更新、失败项提示、测试 |
+| `src/ui/settings.rs`、`settings_bindings.rs`、`settings_tests.rs` | 设置弹窗状态、关闭行为/热键捕获校验与持久化、平台热键更新、失败项提示、测试 |
 | `src/ui/playback_events.rs`、`src/ui/service_history.rs` | 播放事件写入历史与会话节流保存；历史视图加载与启动恢复会话组装 |
 | `src/music/preferences.rs`、`preferences_session.rs`、`history.rs` | 偏好与服务会话持久化、播放历史服务 |
-| `src/platform/autostart.rs`、`src/platform/types.rs` 等 | 开机启动注册表读写；`HotKeyConfig` 热键配置与平台层动态注册 |
+| `src/platform/types.rs` 等 | `HotKeyConfig` 热键配置与平台层动态注册 |
 
 ### 14.2 交互与数据流
 
@@ -339,11 +339,11 @@ Slint 回调 → UiController/AppState → PlaybackCommand → PlaybackControlle
 - 播放开始时记录历史（重复播放更新播放时间，最多 200 条）；播放进度变化按 ≥5 秒或状态变化触发会话保存，退出前额外保存当前进度。
 - 启动时加载偏好与会话：恢复当前歌曲与进度并保持暂停，点播放通过 `PlayQueueAt` 从原位置继续；音量与播放模式变更即持久化。
 - 设置弹窗：「修改」某热键后进入捕获面板（不改变弹窗高度），输入字母/数字或点方向键；重复按键或非法输入在弹窗内显示错误并保留捕获态；保存后立即向平台线程发送 `UpdateHotKeys` 注销旧注册并按新配置注册，注册失败项通过 `HotKeysUpdated` 事件回传并在弹窗提示。
-- 关闭行为：主窗口关闭请求读取共享设置，选择「直接退出」时先保存播放会话再退出事件循环，否则保持隐藏到托盘。开机启动开启/关闭时同步写入/删除 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run` 的 `bili-music-core` 值。
+- 关闭行为：主窗口关闭请求读取共享设置，选择「直接退出」时先保存播放会话再退出事件循环，否则保持隐藏到托盘。
 
 ### 14.3 验证与已知限制
 
-详见 `docs/PHASE5E_VERIFICATION.md`。用户实机确认除开机启动外均 OK；开机启动由助手验证注册表读写，用户未测试重启自启。`ui/main.slint` 已按职责拆分为 `app_shell.slint`（布局）、`header_bar.slint`（页头）、`library_dialogs.slint` / `utility_dialogs.slint`（弹窗层），全部 `.slint` 文件均 ≤300 行；拖动音量逐次写 settings 单行；部分 UI/UX 问题后续再调整。
+详见 `docs/PHASE5E_VERIFICATION.md`。`ui/main.slint` 已按职责拆分为 `app_shell.slint`（布局）、`header_bar.slint`（页头）、`library_dialogs.slint` / `utility_dialogs.slint`（弹窗层），全部 `.slint` 文件均 ≤300 行；拖动音量逐次写 settings 单行；部分 UI/UX 问题后续再调整。
 
 ## 15. Phase 6 队列编辑、歌单拖拽排序与批量操作 UI 更新
 

@@ -10,7 +10,6 @@ impl AppState {
         self.volume = prefs.volume.clamp(0.0, 1.0);
         self.mode = crate::ui::state::PlayMode::from_audio(prefs.play_mode);
         self.close_to_tray = prefs.close_to_tray;
-        self.autostart = prefs.autostart;
         self.hotkeys = HotKeyConfig::from_json(&prefs.hotkeys_json);
     }
 
@@ -35,23 +34,6 @@ impl AppState {
             volume: None,
             play_mode: None,
             close_to_tray: Some(to_tray),
-            autostart: None,
-            hotkeys_json: None,
-        }]
-    }
-
-    pub(crate) fn toggle_autostart_command(&mut self) -> Vec<WorkerCommand> {
-        if self.pending_autostart.is_some() {
-            return Vec::new();
-        }
-        let desired = !self.autostart;
-        self.pending_autostart = Some(desired);
-        self.settings_error.clear();
-        vec![WorkerCommand::SavePreferences {
-            volume: None,
-            play_mode: None,
-            close_to_tray: None,
-            autostart: Some(desired),
             hotkeys_json: None,
         }]
     }
@@ -100,17 +82,9 @@ impl AppState {
         &mut self,
         result: &Result<(), crate::ui::model::UiError>,
     ) {
-        match result {
-            Ok(()) => {
-                if let Some(desired) = self.pending_autostart.take() {
-                    self.autostart = desired;
-                }
-            }
-            Err(err) => {
-                self.pending_autostart = None;
-                self.settings_error = err.message.clone();
-                self.set_error(err.message.clone());
-            }
+        if let Err(err) = result {
+            self.settings_error = err.message.clone();
+            self.set_error(err.message.clone());
         }
     }
 

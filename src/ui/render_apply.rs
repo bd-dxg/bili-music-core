@@ -72,7 +72,6 @@ impl UiSnapshot {
         ui.set_cache_has_failed(self.cache_has_failed);
         ui.set_settings_open(self.settings_open);
         ui.set_close_to_tray(self.close_to_tray);
-        ui.set_autostart(self.autostart);
         ui.set_hotkey_play_pause(self.hotkey_play_pause.into());
         ui.set_hotkey_previous(self.hotkey_previous.into());
         ui.set_hotkey_next(self.hotkey_next.into());

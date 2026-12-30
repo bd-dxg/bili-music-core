@@ -5,7 +5,6 @@ import { HotkeyCapture } from "hotkey_capture.slint";
 
 export component SettingsDialog inherits Rectangle {
     in property <bool> close-to-tray: true;
-    in property <bool> autostart: false;
     in property <string> hotkey-play-pause;
     in property <string> hotkey-previous;
     in property <string> hotkey-next;
@@ -17,7 +16,6 @@ export component SettingsDialog inherits Rectangle {
 
     callback close();
     callback set-close-to-tray(bool);
-    callback toggle-autostart();
     callback begin-capture(int);
     callback cancel-capture();
     callback confirm-capture(string);
@@ -92,27 +90,6 @@ export component SettingsDialog inherits Rectangle {
                             active: !root.close-to-tray;
                             clicked => {
                                 root.set-close-to-tray(false);
-                            }
-                        }
-                    }
-
-                    HorizontalLayout {
-                        spacing: 8px;
-                        cross-axis-alignment: center;
-                        Text {
-                            text: "开机启动";
-                            horizontal-stretch: 1;
-                            color: Theme.text-primary;
-                            font-size: 15px;
-                            vertical-alignment: center;
-                        }
-                        FlatButton {
-                            label: root.autostart ? "已开启（点击关闭）" : "已关闭（点击开启）";
-                            compact: true;
-                            min-width: 152px;
-                            active: root.autostart;
-                            clicked => {
-                                root.toggle-autostart();
                             }
                         }
                     }

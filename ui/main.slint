@@ -60,7 +60,7 @@ export component MainWindow inherits Window {
     in-out property <bool> cache-enabled: false; in-out property <string> cache-toggle-label: "启用缓存";
     in-out property <string> cache-usage-text: "0 B / 5.00 GB"; in-out property <string> cache-count-text: "已缓存 0 首 · 失败 0 首";
     in-out property <bool> cache-has-failed: false; in-out property <bool> settings-open: false;
-    in-out property <bool> close-to-tray: true; in-out property <bool> autostart: false;
+    in-out property <bool> close-to-tray: true;
     in-out property <string> hotkey-play-pause: "Ctrl+Alt+P";
     in-out property <string> hotkey-previous: "Ctrl+Alt+←";
     in-out property <string> hotkey-next: "Ctrl+Alt+→";
@@ -77,7 +77,6 @@ export component MainWindow inherits Window {
     callback open-settings();
     callback settings-close();
     callback set-close-to-tray(bool);
-    callback toggle-autostart();
     callback begin-hotkey-capture(int);
     callback cancel-hotkey-capture();
     callback confirm-hotkey-capture(string);
@@ -250,7 +249,6 @@ export component MainWindow inherits Window {
             cache-consent-open: root.cache-consent-open;
             settings-open: root.settings-open;
             close-to-tray: root.close-to-tray;
-            autostart: root.autostart;
             hotkey-play-pause: root.hotkey-play-pause;
             hotkey-previous: root.hotkey-previous;
             hotkey-next: root.hotkey-next;
@@ -269,7 +267,6 @@ export component MainWindow inherits Window {
             cache-consent-decline => { root.cache-consent-decline(); }
             settings-close => { root.settings-close(); }
             set-close-to-tray(to-tray) => { root.set-close-to-tray(to-tray); }
-            toggle-autostart => { root.toggle-autostart(); }
             begin-hotkey-capture(index) => { root.begin-hotkey-capture(index); }
             cancel-hotkey-capture => { root.cancel-hotkey-capture(); }
             confirm-hotkey-capture(text) => { root.confirm-hotkey-capture(text); }
