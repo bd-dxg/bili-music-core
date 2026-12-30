@@ -15,19 +15,17 @@ pub use order::{SETTING_FAVORITES_ORDER, SETTING_LIBRARY_ORDER};
 pub const SETTING_VOLUME: &str = "volume";
 pub const SETTING_PLAY_MODE: &str = "play_mode";
 pub const SETTING_CLOSE_ACTION: &str = "close_action";
-pub const SETTING_AUTOSTART: &str = "autostart";
 pub const SETTING_HOTKEYS: &str = "hotkeys";
 
 pub const DEFAULT_VOLUME: f32 = 0.7;
 pub const DEFAULT_PLAY_MODE: PlayMode = PlayMode::RepeatAll;
 
-/// 应用级偏好：音量、播放模式、关闭行为、开机启动与全局热键配置 JSON。
+/// 应用级偏好：音量、播放模式、关闭行为与全局热键配置 JSON。
 #[derive(Clone, Debug, PartialEq)]
 pub struct AppPreferences {
     pub volume: f32,
     pub play_mode: PlayMode,
     pub close_to_tray: bool,
-    pub autostart: bool,
     pub hotkeys_json: String,
 }
 
@@ -37,7 +35,6 @@ impl Default for AppPreferences {
             volume: DEFAULT_VOLUME,
             play_mode: DEFAULT_PLAY_MODE,
             close_to_tray: true,
-            autostart: false,
             hotkeys_json: String::new(),
         }
     }
@@ -95,9 +92,6 @@ impl PreferencesService {
             if let Some(value) = read(SETTING_CLOSE_ACTION)? {
                 prefs.close_to_tray = value != "exit";
             }
-            if let Some(value) = read(SETTING_AUTOSTART)? {
-                prefs.autostart = value == "1";
-            }
             if let Some(value) = read(SETTING_HOTKEYS)? {
                 prefs.hotkeys_json = value;
             }
@@ -123,10 +117,6 @@ impl PreferencesService {
             SETTING_CLOSE_ACTION,
             if close_to_tray { "tray" } else { "exit" },
         )
-    }
-
-    pub fn set_autostart(&self, enabled: bool) -> Result<(), MusicError> {
-        self.set(SETTING_AUTOSTART, if enabled { "1" } else { "0" })
     }
 
     pub fn set_hotkeys_json(&self, json: &str) -> Result<(), MusicError> {
@@ -162,13 +152,11 @@ mod tests {
         prefs.set_volume(0.35).unwrap();
         prefs.set_play_mode(PlayMode::Shuffle).unwrap();
         prefs.set_close_to_tray(false).unwrap();
-        prefs.set_autostart(true).unwrap();
         prefs.set_hotkeys_json("{\"play_pause\":65}").unwrap();
         let loaded = prefs.load().unwrap();
         assert!((loaded.volume - 0.35).abs() < 0.001);
         assert_eq!(loaded.play_mode, PlayMode::Shuffle);
         assert!(!loaded.close_to_tray);
-        assert!(loaded.autostart);
         assert_eq!(loaded.hotkeys_json, "{\"play_pause\":65}");
 
         service

@@ -6,7 +6,6 @@ export component UtilityDialogs inherits Rectangle {
     in property <bool> cache-consent-open;
     in property <bool> settings-open;
     in property <bool> close-to-tray;
-    in property <bool> autostart;
     in property <string> hotkey-play-pause;
     in property <string> hotkey-previous;
     in property <string> hotkey-next;
@@ -26,7 +25,6 @@ export component UtilityDialogs inherits Rectangle {
     callback cache-consent-decline();
     callback settings-close();
     callback set-close-to-tray(bool);
-    callback toggle-autostart();
     callback begin-hotkey-capture(int);
     callback cancel-hotkey-capture();
     callback confirm-hotkey-capture(string);
@@ -56,7 +54,6 @@ export component UtilityDialogs inherits Rectangle {
         width: root.width;
         height: root.height;
         close-to-tray: root.close-to-tray;
-        autostart: root.autostart;
         hotkey-play-pause: root.hotkey-play-pause;
         hotkey-previous: root.hotkey-previous;
         hotkey-next: root.hotkey-next;
@@ -70,9 +67,6 @@ export component UtilityDialogs inherits Rectangle {
         }
         set-close-to-tray(to-tray) => {
             root.set-close-to-tray(to-tray);
-        }
-        toggle-autostart => {
-            root.toggle-autostart();
         }
         begin-capture(index) => {
             root.begin-hotkey-capture(index);

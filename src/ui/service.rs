@@ -40,17 +40,9 @@ fn save_preferences(
     volume: Option<f32>,
     play_mode: Option<String>,
     close_to_tray: Option<bool>,
-    autostart: Option<bool>,
     hotkeys_json: Option<String>,
 ) -> Result<(), crate::ui::model::UiError> {
     let prefs = service.preferences();
-    if let Some(enabled) = autostart {
-        crate::platform::set_autostart(enabled)
-            .map_err(|message| crate::ui::model::UiError { message })?;
-        prefs
-            .set_autostart(enabled)
-            .map_err(|err| music_error(err, "保存设置"))?;
-    }
     let result = (|| -> Result<(), MusicError> {
         if let Some(volume) = volume {
             prefs.set_volume(volume)?;
@@ -248,7 +240,6 @@ pub(crate) fn execute(service: &MusicService, command: WorkerCommand) -> WorkerE
             volume,
             play_mode,
             close_to_tray,
-            autostart,
             hotkeys_json,
         } => WorkerEvent::PreferencesSaved {
             result: save_preferences(
@@ -256,7 +247,6 @@ pub(crate) fn execute(service: &MusicService, command: WorkerCommand) -> WorkerE
                 volume,
                 play_mode,
                 close_to_tray,
-                autostart,
                 hotkeys_json,
             ),
         },

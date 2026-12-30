@@ -1,5 +1,5 @@
 use crate::platform::{GlobalHotKey, HotKeyConfig};
-use crate::ui::model::{UiError, WorkerCommand, WorkerEvent};
+use crate::ui::model::{WorkerCommand, WorkerEvent};
 use crate::ui::test_support::Harness;
 
 #[test]
@@ -20,36 +20,6 @@ fn close_action_toggle_updates_state_and_persists() {
     let commands = harness.state.set_close_to_tray_command(true);
     harness.drive(commands);
     assert!(harness.service.preferences().load().unwrap().close_to_tray);
-}
-
-#[test]
-fn autostart_toggle_waits_for_saved_result() {
-    let mut harness = Harness::in_memory();
-    let commands = harness.state.toggle_autostart_command();
-    assert!(matches!(
-        commands.as_slice(),
-        [WorkerCommand::SavePreferences {
-            autostart: Some(true),
-            ..
-        }]
-    ));
-    assert!(!harness.state.autostart);
-    // 处理中再次点击不重复发送命令。
-    assert!(harness.state.toggle_autostart_command().is_empty());
-    harness
-        .state
-        .handle_event(WorkerEvent::PreferencesSaved { result: Ok(()) });
-    assert!(harness.state.autostart);
-
-    let _ = harness.state.toggle_autostart_command();
-    harness.state.handle_event(WorkerEvent::PreferencesSaved {
-        result: Err(UiError {
-            message: "写入开机启动项失败".to_string(),
-        }),
-    });
-    assert!(harness.state.autostart);
-    assert_eq!(harness.state.settings_error, "写入开机启动项失败");
-    assert!(harness.state.notice.is_some());
 }
 
 #[test]
@@ -82,7 +52,6 @@ fn hotkey_capture_validates_conflicts_and_persists() {
         volume: None,
         play_mode: None,
         close_to_tray: None,
-        autostart: None,
         hotkeys_json: Some(config.to_json()),
     }];
     harness.drive(commands);

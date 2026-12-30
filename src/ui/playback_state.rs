@@ -187,7 +187,6 @@ impl AppState {
             volume: Some(ratio),
             play_mode: None,
             close_to_tray: None,
-            autostart: None,
             hotkeys_json: None,
         });
         Some(PlaybackCommand::SetVolume(ratio))
@@ -199,7 +198,6 @@ impl AppState {
             volume: None,
             play_mode: Some(play_mode_key(self.mode.to_audio()).to_string()),
             close_to_tray: None,
-            autostart: None,
             hotkeys_json: None,
         });
         Some(PlaybackCommand::SetMode(self.mode.to_audio()))

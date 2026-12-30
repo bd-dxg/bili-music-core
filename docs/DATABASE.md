@@ -130,7 +130,7 @@ PRAGMA journal_mode = WAL;     -- 仅文件数据库；内存库跳过
 当前使用的键：
 
 - 缓存：`cache_enabled`（`1`/`0`，默认关闭）、`cache_consent_seen`（首次启用说明已确认）、`cache_limit_bytes`（缺省 5GB）
-- 应用偏好：`volume`（0.0～1.0 浮点字符串）、`play_mode`（`sequential` / `repeat_one` / `repeat_all` / `shuffle`）、`close_action`（`tray` / `exit`）、`autostart`（`1`/`0`）、`hotkeys`（四项热键虚拟键码 JSON）
+- 应用偏好：`volume`（0.0～1.0 浮点字符串）、`play_mode`（`sequential` / `repeat_one` / `repeat_all` / `shuffle`）、`close_action`（`tray` / `exit`）、`hotkeys`（四项热键虚拟键码 JSON）
 - 播放会话：`playback_queue_ids`（队列歌曲 id 的 JSON 数组）、`playback_current_index`、`playback_position_secs`
 
 ### 3.9 播放历史表 `playback_history`（迁移 v3）
