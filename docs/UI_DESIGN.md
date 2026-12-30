@@ -387,14 +387,14 @@ Slint 回调 → UiController/AppState → PlaybackCommand → PlaybackControlle
 | `src/ui/update.rs`、`update_ui_tests.rs` | 更新状态枚举与文案（`Idle` / `Checking` / `UpToDate` / `Available` / `Downloading` / `Staged` / `Failed`）、模式切换命令、手动/启动检查入口与测试 |
 | `src/ui/update_worker.rs`、`update_worker_tests.rs` | 独立更新线程：清单检查、仅提示模式上报新版本、静默模式下载进度节流与暂存事件，可注入检查/暂存以便单测 |
 | `src/update/{mode,check}.rs`、`src/music/preferences.rs` | 更新模式 `off/notify/silent`（默认 silent）及 `settings.update_mode` 持久化；清单检查（镜像回退、验签、版本比较） |
-| `src/ui/{controller,controller_hooks,dispatch,render,render_apply,settings,settings_bindings,state}.rs`、`src/main.rs` | 更新 worker 连接与事件分发、设置区属性绑定、启动后延迟 3 秒一次性检查、静默模式启动/退出时的暂存交接 |
+| `src/ui/{controller,controller_hooks,dispatch,render,render_apply,settings,settings_bindings,state}.rs`、`src/main.rs` | 更新 worker 连接与事件分发、设置区属性绑定、启动后延迟 3 秒一次性检查、静默模式退出时交接暂存包（不自动重启，下次启动生效） |
 
 ### 16.2 交互与数据流
 
 - 设置弹窗右侧显示应用图标、名称、版本与「更新方式」三档按钮以及「支持作者」赞赏码；点击模式按钮立即写入 `settings.update_mode` 并刷新按钮选中态。
-- 更新方式：`关闭` 时状态显示「自动更新已关闭」且检查按钮禁用；`仅提示` 时检查到新版本显示「发现新版本 vX（仅提示模式，不自动下载）」；`静默更新`（默认）时后台下载并暂存，状态显示下载百分比，完成后提示「将在退出或下次启动时自动安装」。
+- 更新方式：`关闭` 时状态显示「自动更新已关闭」且检查按钮禁用；`仅提示` 时检查到新版本显示「发现新版本 vX（仅提示模式，不自动下载）」；`静默更新`（默认）时后台下载并暂存，状态显示下载百分比，完成后提示「将在退出程序时自动安装，下次启动生效」。
 - 启动 3 秒后触发一次延迟检查（关闭模式跳过）；手动点击「检查更新」在检查/下载期间禁止重入，失败显示原因并可「重试」。
-- 检查与下载在独立后台线程执行，进度按 5% 粒度通过 UI 事件刷新，不阻塞播放与数据库 worker；静默模式退出或下次启动时再次校验暂存包并交给替换脚本。
+- 检查与下载在独立后台线程执行，进度按 5% 粒度通过 UI 事件刷新，不阻塞播放与数据库 worker；静默模式退出时再次校验暂存包并交给替换脚本，脚本只覆写 exe 不自动重启，用户下次自行启动即运行新版本。
 
 ### 16.3 验证状态
 

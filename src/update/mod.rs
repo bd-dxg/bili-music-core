@@ -20,9 +20,9 @@ pub use manifest::{
 };
 pub use mode::UpdateMode;
 pub use staged::{
-    FAILED_FILE, LaunchPlan, PENDING_FILE, Staged, clear_failed, clear_staged, failed_for,
-    file_sha256, launch_if_ready, mark_failed, read_staged, stage_update, staged_exe_path,
-    take_verified_staged, update_dir, verify_staged, write_staged,
+    FAILED_FILE, LaunchPlan, PENDING_FILE, Staged, cleanup_replacer_scripts, clear_failed,
+    clear_staged, failed_for, file_sha256, launch_if_ready, mark_failed, read_staged, stage_update,
+    staged_exe_path, take_verified_staged, update_dir, verify_staged, write_staged,
 };
 pub use version::{Version, current};
 

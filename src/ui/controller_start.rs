@@ -33,13 +33,9 @@ impl UiController {
         let startup_prefs = load_startup_preferences();
         self.set_exit_on_close(!startup_prefs.close_to_tray);
         self.with_state(|state| state.apply_preferences(&startup_prefs));
-        // 上次退出未完成的静默更新：本次启动兜底交接，交给替换脚本后退出当前进程。
-        if startup_prefs.update_mode == bili_music_core::update::UpdateMode::Silent
-            && let Ok(dir) = bili_music_core::update::update_dir()
-            && bili_music_core::update::launch_if_ready(&dir)
-        {
-            slint::quit_event_loop().ok();
-            return;
+        // 清理上次退出替换留下的命令脚本（只删残留脚本，不执行任何东西）。
+        if let Ok(dir) = bili_music_core::update::update_dir() {
+            bili_music_core::update::cleanup_replacer_scripts(&dir);
         }
         let cover_sender = start_cover_worker(
             &self.cover_worker,
