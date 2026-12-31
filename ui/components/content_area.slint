@@ -31,6 +31,7 @@ export component ContentArea inherits Rectangle {
     in property <bool> notice-error;
     in property <bool> bulk-mode;
     in property <int> bulk-selected-count: 0;
+    in property <string> bulk-remove-label: "从歌单移除";
     in property <bool> queue-open;
     in property <[QueueItem]> queue-items;
     in property <int> queue-count;
@@ -124,6 +125,7 @@ export component ContentArea inherits Rectangle {
 
         if (root.bulk-mode) : BulkActionsBar {
             selected-count: root.bulk-selected-count;
+            remove-label: root.bulk-remove-label;
             can-remove: root.active-playlist-id >= 0;
             clear-selection => {
                 root.bulk-clear();

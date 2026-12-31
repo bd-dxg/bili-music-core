@@ -1,3 +1,5 @@
+use bili_music_core::music::DeletedSong;
+
 use crate::ui::model::{ActiveView, PlaylistDialogMode, PlaylistMeta, UiError, WorkerCommand};
 use crate::ui::state::AppState;
 
@@ -72,25 +74,31 @@ impl AppState {
     pub(crate) fn handle_playlist_deleted(
         &mut self,
         playlist_id: i64,
+        deleted_songs: Vec<DeletedSong>,
         result: Result<(), UiError>,
     ) -> Vec<WorkerCommand> {
         match result {
             Ok(()) => {
+                let has_deleted = !deleted_songs.is_empty();
+                self.cleanup_deleted_songs(&deleted_songs);
                 self.playlists.retain(|playlist| playlist.id != playlist_id);
                 let mut commands = Vec::new();
-                if matches!(
+                let in_view = matches!(
                     self.active_view,
                     ActiveView::Playlist(id) if id == playlist_id
-                ) {
+                );
+                if in_view {
                     self.exit_bulk_mode();
                     self.active_view = ActiveView::Library;
                     self.songs.clear();
                     self.total_songs = 0;
                     self.selected_id = None;
                     self.loading_more = false;
-                    if let Some(command) = self.view_loading_command() {
-                        commands.push(command);
-                    }
+                }
+                if (in_view || has_deleted)
+                    && let Some(command) = self.view_loading_command()
+                {
+                    commands.push(command);
                 }
                 if let Some(command) = self.playlists_command() {
                     commands.push(command);

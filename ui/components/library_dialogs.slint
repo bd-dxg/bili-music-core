@@ -22,6 +22,7 @@ export component LibraryDialogs inherits Rectangle {
     in property <bool> song-actions-open;
     in property <string> song-actions-title;
     in property <bool> song-actions-can-remove;
+    in property <string> song-actions-remove-label;
     in property <bool> add-dialog-open;
     in property <string> add-dialog-playlist;
     in property <string> add-dialog-error;
@@ -38,7 +39,6 @@ export component LibraryDialogs inherits Rectangle {
     callback song-actions-remove();
     callback song-actions-enqueue();
     callback song-actions-play-next();
-    callback song-actions-delete();
     callback add-songs-close();
     callback add-songs-toggle(int);
     callback add-songs-confirm();
@@ -89,6 +89,7 @@ export component LibraryDialogs inherits Rectangle {
         height: root.height;
         song-title: root.song-actions-title;
         can-remove-from-playlist: root.song-actions-can-remove;
+        remove-label: root.song-actions-remove-label;
         cancel => {
             root.song-actions-cancel();
         }
@@ -100,9 +101,6 @@ export component LibraryDialogs inherits Rectangle {
         }
         play-next => {
             root.song-actions-play-next();
-        }
-        delete-song => {
-            root.song-actions-delete();
         }
     }
 

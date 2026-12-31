@@ -136,7 +136,6 @@ pub(crate) struct PlaylistDialogState {
 
 #[derive(Clone, Debug)]
 pub(crate) enum ConfirmAction {
-    DeleteSong { id: i64 },
     DeletePlaylist { id: i64 },
     ClearCache,
     ClearHistory,

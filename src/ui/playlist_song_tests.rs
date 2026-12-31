@@ -139,7 +139,7 @@ fn remove_song_from_playlist_only_removes_association() {
 }
 
 #[test]
-fn deleting_song_updates_playlist_order_and_counts() {
+fn removing_song_updates_playlist_order_and_counts_until_orphan() {
     let service = MusicService::in_memory().unwrap();
     let s1 = add_song(&service, "BVpd0000001", "一", "作者", 100);
     let s2 = add_song(&service, "BVpd0000002", "二", "作者", 100);
@@ -157,9 +157,9 @@ fn deleting_song_updates_playlist_order_and_counts() {
     let mut harness = Harness::from_service(service);
     harness.open_playlist(playlist.id);
 
+    // 仍属于其他歌单时，从当前歌单移除不会删歌。
     harness.state.open_song_actions(s2);
-    harness.state.delete_song_from_actions();
-    let commands = harness.state.accept_confirm_dialog();
+    let commands = harness.state.remove_song_from_playlist_action();
     harness.drive(commands);
 
     assert_eq!(ordered_ids(&harness, playlist.id), vec![s1, s3]);
@@ -181,14 +181,27 @@ fn deleting_song_updates_playlist_order_and_counts() {
         .map(|item| item.position)
         .collect();
     assert_eq!(positions, vec![0, 1]);
-    assert!(ordered_ids(&harness, other.id).is_empty());
+    assert_eq!(ordered_ids(&harness, other.id), vec![s2]);
+    assert_eq!(harness.service.library().song_count().unwrap(), 3);
     for item in &harness.state.playlists {
         if item.id == playlist.id {
             assert_eq!(item.song_count, 2);
         }
         if item.id == other.id {
+            assert_eq!(item.song_count, 1);
+        }
+    }
+
+    // 从最后一个所属歌单也移除后，歌曲一并删除。
+    harness.open_playlist(other.id);
+    harness.state.open_song_actions(s2);
+    let commands = harness.state.remove_song_from_playlist_action();
+    harness.drive(commands);
+    assert!(ordered_ids(&harness, other.id).is_empty());
+    assert_eq!(harness.service.library().song_count().unwrap(), 2);
+    for item in &harness.state.playlists {
+        if item.id == other.id {
             assert_eq!(item.song_count, 0);
         }
     }
-    assert_eq!(harness.service.library().song_count().unwrap(), 2);
 }

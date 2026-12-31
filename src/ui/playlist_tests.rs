@@ -128,9 +128,11 @@ fn rename_playlist_keeps_id_and_updates_nav_and_title() {
 }
 
 #[test]
-fn delete_playlist_requires_confirmation_and_returns_to_library() {
+fn delete_playlist_removes_orphan_songs_and_returns_to_library() {
     let service = MusicService::in_memory().unwrap();
-    let song = add_song(&service, "BVpld000001", "保留歌曲", "作者", 100);
+    let song = add_song(&service, "BVpld000001", "孤儿歌曲", "作者", 100);
+    let kept = add_song(&service, "BVpld000002", "保留歌曲", "作者", 100);
+    service.favorites().add(kept).unwrap();
     let playlist = service.playlists().create_playlist("删除我", "").unwrap();
     service
         .playlists()
@@ -145,6 +147,12 @@ fn delete_playlist_requires_confirmation_and_returns_to_library() {
     assert!(harness.state.playlist_dialog.is_none());
     assert!(harness.snapshot().confirm_open);
     assert_eq!(harness.snapshot().confirm_title, "删除歌单");
+    assert!(
+        harness
+            .snapshot()
+            .confirm_message
+            .contains("只属于这个歌单的歌曲会从本地一并移除")
+    );
 
     harness.state.cancel_confirm_dialog();
     assert_eq!(harness.service.playlists().list_playlists().unwrap().len(), 2);
@@ -159,8 +167,9 @@ fn delete_playlist_requires_confirmation_and_returns_to_library() {
     assert!(harness.state.playlists[0].is_favorites);
     assert_eq!(
         harness.state.songs.iter().map(|s| s.id).collect::<Vec<_>>(),
-        vec![song]
+        vec![kept]
     );
+    assert!(harness.service.library().get_song(song).is_err());
     assert_eq!(
         harness.service.playlists().list_playlists().unwrap().len(),
         1

@@ -21,6 +21,7 @@ export component AppShell inherits Rectangle {
     in property <bool> loading-more; in property <bool> has-more;
     in property <string> notice-text; in property <bool> notice-error;
     in property <bool> bulk-mode; in property <int> bulk-selected-count: 0;
+    in property <string> bulk-remove-label: "从歌单移除";
     in property <bool> cache-enabled;
     in property <string> current-title; in property <string> current-artist;
     in property <string> current-duration; in property <string> current-time;
@@ -130,6 +131,7 @@ export component AppShell inherits Rectangle {
                 notice-error: root.notice-error;
                 bulk-mode: root.bulk-mode;
                 bulk-selected-count: root.bulk-selected-count;
+                bulk-remove-label: root.bulk-remove-label;
                 queue-open: root.queue-open;
                 queue-items: root.queue-items;
                 queue-count: root.queue-count;

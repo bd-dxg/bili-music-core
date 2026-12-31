@@ -6,6 +6,22 @@ use crate::music::service::{MusicError, normalize_required};
 use crate::storage::repositories::{PlaylistRepository, SongRepository};
 use crate::storage::{Database, StorageError, now_unix_seconds};
 
+/// 随移除操作一并删除的歌曲信息（用于清理本地缓存）。
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct DeletedSong {
+    pub id: i64,
+    pub bvid: String,
+    pub cid: i64,
+}
+
+/// 从歌单移除歌曲的结果：`removed` 为实际移除的关联数，`deleted_songs` 为
+/// 不再属于任何歌单、随之从歌曲表删除的歌曲。
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub struct RemovalOutcome {
+    pub removed: usize,
+    pub deleted_songs: Vec<DeletedSong>,
+}
+
 #[derive(Clone)]
 pub struct PlaylistService {
     db: Arc<Database>,
@@ -76,18 +92,24 @@ impl PlaylistService {
         Ok(playlist)
     }
 
-    pub fn delete_playlist(&self, id: i64) -> Result<(), MusicError> {
-        self.db.with_conn(|conn| {
-            let playlist = PlaylistRepository::get(conn, id)?
-                .ok_or(MusicError::PlaylistNotFound(id))?;
-            if playlist.is_favorites {
-                return Err(MusicError::InvalidInput(
-                    "「我喜欢的」是系统歌单，不能删除".to_string(),
-                ));
-            }
-            PlaylistRepository::delete(conn, id)?;
-            Ok(())
-        })
+    /// 删除歌单；原本只属于该歌单的歌曲会一并删除并返回其信息。
+    pub fn delete_playlist(&self, id: i64) -> Result<Vec<DeletedSong>, MusicError> {
+        self.db
+            .transaction(|tx| -> Result<Vec<DeletedSong>, MusicError> {
+                let playlist = PlaylistRepository::get(tx, id)?
+                    .ok_or(MusicError::PlaylistNotFound(id))?;
+                if playlist.is_favorites {
+                    return Err(MusicError::InvalidInput(
+                        "「我喜欢的」是系统歌单，不能删除".to_string(),
+                    ));
+                }
+                let song_ids: Vec<i64> = PlaylistRepository::list_songs(tx, id)?
+                    .into_iter()
+                    .map(|item| item.song.id)
+                    .collect();
+                PlaylistRepository::delete(tx, id)?;
+                cleanup_orphan_songs(tx, &song_ids)
+            })
     }
 
     pub fn add_song_to_playlist(
@@ -128,36 +150,51 @@ impl PlaylistService {
         })
     }
 
+    /// 从歌单移除歌曲；若歌曲已不属于任何歌单，一并从歌曲表删除。
     pub fn remove_song_from_playlist(
         &self,
         playlist_id: i64,
         song_id: i64,
-    ) -> Result<bool, MusicError> {
+    ) -> Result<RemovalOutcome, MusicError> {
         let now = now_unix_seconds();
         self.db.transaction(|tx| {
             ensure_playlist_exists(tx, playlist_id)?;
             ensure_song_exists(tx, song_id)?;
             let removed = PlaylistRepository::remove_song(tx, playlist_id, song_id, now)?;
-            Ok(removed)
+            let deleted_songs = if removed {
+                cleanup_orphan_songs(tx, &[song_id])?
+            } else {
+                Vec::new()
+            };
+            Ok(RemovalOutcome {
+                removed: usize::from(removed),
+                deleted_songs,
+            })
         })
     }
 
-    /// 批量从歌单移除歌曲（同一事务）；不存在的歌曲或关联跳过，返回实际移除数。
+    /// 批量从歌单移除歌曲（同一事务）；不存在的歌曲或关联跳过。
     pub fn remove_songs_from_playlist(
         &self,
         playlist_id: i64,
         song_ids: &[i64],
-    ) -> Result<usize, MusicError> {
+    ) -> Result<RemovalOutcome, MusicError> {
         let now = now_unix_seconds();
         self.db.transaction(|tx| {
             ensure_playlist_exists(tx, playlist_id)?;
             let mut removed = 0;
+            let mut candidates = Vec::new();
             for &song_id in song_ids {
                 if PlaylistRepository::remove_song(tx, playlist_id, song_id, now)? {
                     removed += 1;
+                    candidates.push(song_id);
                 }
             }
-            Ok(removed)
+            let deleted_songs = cleanup_orphan_songs(tx, &candidates)?;
+            Ok(RemovalOutcome {
+                removed,
+                deleted_songs,
+            })
         })
     }
 
@@ -192,6 +229,30 @@ impl PlaylistService {
         })?;
         Ok(count)
     }
+}
+
+/// 删除已不属于任何歌单的歌曲记录，返回被删除歌曲的信息。
+pub(crate) fn cleanup_orphan_songs(
+    conn: &rusqlite::Connection,
+    song_ids: &[i64],
+) -> Result<Vec<DeletedSong>, MusicError> {
+    let mut deleted = Vec::new();
+    for &song_id in song_ids {
+        if !PlaylistRepository::playlist_ids_for_song(conn, song_id)?.is_empty() {
+            continue;
+        }
+        let Some(song) = SongRepository::get(conn, song_id)? else {
+            continue;
+        };
+        if SongRepository::delete(conn, song_id)? {
+            deleted.push(DeletedSong {
+                id: song.id,
+                bvid: song.bvid,
+                cid: song.cid,
+            });
+        }
+    }
+    Ok(deleted)
 }
 
 fn ensure_playlist_exists(

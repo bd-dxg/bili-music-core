@@ -13,7 +13,7 @@ pub use library::LibraryService;
 pub use models::{
     NewSong, Page, PageRequest, Playlist, PlaylistDetail, PlaylistSong, Song, SongSort, SongUpdate,
 };
-pub use playlist::PlaylistService;
+pub use playlist::{DeletedSong, PlaylistService, RemovalOutcome};
 pub use preferences::{
     AppPreferences, PlaybackSession, PreferencesService, SETTING_LIBRARY_ORDER,
     SETTING_UPDATE_MODE,

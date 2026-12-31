@@ -1,56 +1,41 @@
 use std::collections::HashSet;
 
+use bili_music_core::cache::{CacheCommand, CacheKey};
+use bili_music_core::music::{DeletedSong, RemovalOutcome};
+
 use crate::ui::model::{ActiveView, UiError, WorkerCommand};
 use crate::ui::state::AppState;
 
 impl AppState {
-    pub(crate) fn handle_song_deleted(
-        &mut self,
-        song_id: i64,
-        result: Result<(), UiError>,
-    ) -> Vec<WorkerCommand> {
-        match result {
-            Ok(()) => {
-                let key = self
-                    .songs
-                    .iter()
-                    .find(|song| song.id == song_id)
-                    .or_else(|| self.current_song.as_ref().filter(|song| song.id == song_id))
-                    .map(|song| bili_music_core::cache::CacheKey::new(song.bvid.clone(), song.cid));
-                if let Some(key) = key {
-                    self.pending_cache
-                        .push(bili_music_core::cache::CacheCommand::RemoveKeys(vec![key]));
-                }
-                let before = self.songs.len();
-                self.songs.retain(|song| song.id != song_id);
-                self.bulk_selected.remove(&song_id);
-                if self.songs.len() < before {
-                    self.total_songs = self.total_songs.saturating_sub(1);
-                }
-                if self.selected_id == Some(song_id) {
-                    self.selected_id = None;
-                }
-                if self
-                    .current_song
-                    .as_ref()
-                    .is_some_and(|song| song.id == song_id)
-                    && self.playback_current_song_id() != Some(song_id)
-                {
-                    self.current_song = None;
-                }
-                let mut commands = Vec::new();
-                if let Some(command) = self.view_loading_command() {
-                    commands.push(command);
-                }
-                if let Some(command) = self.playlists_command() {
-                    commands.push(command);
-                }
-                self.clear_notice();
-                commands
+    /// 已从歌曲表删除的歌曲：清本地缓存，从当前列表移除并清理选择/播放栏引用。
+    pub(crate) fn cleanup_deleted_songs(&mut self, deleted_songs: &[DeletedSong]) {
+        if deleted_songs.is_empty() {
+            return;
+        }
+        let keys: Vec<CacheKey> = deleted_songs
+            .iter()
+            .map(|song| CacheKey::new(song.bvid.clone(), song.cid))
+            .collect();
+        self.pending_cache.push(CacheCommand::RemoveKeys(keys));
+        let deleted_ids: HashSet<i64> = deleted_songs.iter().map(|song| song.id).collect();
+        let before = self.songs.len();
+        self.songs.retain(|song| !deleted_ids.contains(&song.id));
+        if self.songs.len() < before {
+            let removed = (before - self.songs.len()) as u64;
+            self.total_songs = self.total_songs.saturating_sub(removed);
+        }
+        for &song_id in &deleted_ids {
+            self.bulk_selected.remove(&song_id);
+            if self.selected_id == Some(song_id) {
+                self.selected_id = None;
             }
-            Err(err) => {
-                self.set_error(err.message);
-                self.view_loading_command().into_iter().collect()
+            if self
+                .current_song
+                .as_ref()
+                .is_some_and(|song| song.id == song_id)
+                && self.playback_current_song_id() != Some(song_id)
+            {
+                self.current_song = None;
             }
         }
     }
@@ -115,44 +100,43 @@ impl AppState {
         &mut self,
         playlist_id: i64,
         song_id: i64,
-        result: Result<bool, UiError>,
+        result: Result<RemovalOutcome, UiError>,
     ) -> Vec<WorkerCommand> {
         match result {
-            Ok(removed) => {
-                if removed {
-                    if self.is_favorites_playlist(playlist_id) {
-                        self.apply_favorite_flag(&[song_id], false);
-                    }
-                    if matches!(
-                        self.active_view,
-                        ActiveView::Playlist(id) if id == playlist_id
-                    ) {
-                        let before = self.songs.len();
-                        self.songs.retain(|song| song.id != song_id);
-                        if self.songs.len() < before {
-                            self.total_songs = self.total_songs.saturating_sub(1);
-                        }
-                        if self.selected_id == Some(song_id) {
-                            self.selected_id = None;
-                        }
-                    }
-                    let mut commands = Vec::new();
-                    if matches!(
-                        self.active_view,
-                        ActiveView::Playlist(id) if id == playlist_id
-                    ) && let Some(command) = self.view_loading_command()
-                    {
-                        commands.push(command);
-                    }
-                    if let Some(command) = self.playlists_command() {
-                        commands.push(command);
-                    }
+            Ok(outcome) => {
+                if outcome.removed == 0 {
                     self.clear_notice();
-                    commands
-                } else {
-                    self.clear_notice();
-                    Vec::new()
+                    return Vec::new();
                 }
+                if self.is_favorites_playlist(playlist_id) {
+                    self.apply_favorite_flag(&[song_id], false);
+                }
+                self.cleanup_deleted_songs(&outcome.deleted_songs);
+                let in_view = matches!(
+                    self.active_view,
+                    ActiveView::Playlist(id) if id == playlist_id
+                );
+                if in_view {
+                    let before = self.songs.len();
+                    self.songs.retain(|song| song.id != song_id);
+                    if self.songs.len() < before {
+                        self.total_songs = self.total_songs.saturating_sub(1);
+                    }
+                }
+                if self.selected_id == Some(song_id) {
+                    self.selected_id = None;
+                }
+                let mut commands = Vec::new();
+                if (in_view || !outcome.deleted_songs.is_empty())
+                    && let Some(command) = self.view_loading_command()
+                {
+                    commands.push(command);
+                }
+                if let Some(command) = self.playlists_command() {
+                    commands.push(command);
+                }
+                self.clear_notice();
+                commands
             }
             Err(err) => {
                 self.set_error(err.message);
@@ -172,34 +156,41 @@ impl AppState {
         &mut self,
         playlist_id: i64,
         song_ids: Vec<i64>,
-        result: Result<usize, UiError>,
+        result: Result<RemovalOutcome, UiError>,
     ) -> Vec<WorkerCommand> {
         match result {
-            Ok(removed) => {
+            Ok(outcome) => {
                 let in_view = matches!(
                     self.active_view,
                     ActiveView::Playlist(id) if id == playlist_id
                 );
-                if removed > 0 && self.is_favorites_playlist(playlist_id) {
+                if outcome.removed > 0 && self.is_favorites_playlist(playlist_id) {
                     self.apply_favorite_flag(&song_ids, false);
                 }
-                if removed > 0 && in_view {
+                self.cleanup_deleted_songs(&outcome.deleted_songs);
+                if outcome.removed > 0 && in_view {
+                    let before = self.songs.len();
                     self.songs.retain(|song| !song_ids.contains(&song.id));
-                    self.total_songs = self.total_songs.saturating_sub(removed as u64);
+                    if self.songs.len() < before {
+                        let removed = (before - self.songs.len()) as u64;
+                        self.total_songs = self.total_songs.saturating_sub(removed);
+                    }
                     if self.selected_id.is_some_and(|id| song_ids.contains(&id)) {
                         self.selected_id = None;
                     }
                 }
                 self.bulk_selected.retain(|id| !song_ids.contains(id));
                 let mut commands = Vec::new();
-                if in_view && let Some(command) = self.view_loading_command() {
+                if (outcome.removed > 0 && in_view || !outcome.deleted_songs.is_empty())
+                    && let Some(command) = self.view_loading_command()
+                {
                     commands.push(command);
                 }
                 if let Some(command) = self.playlists_command() {
                     commands.push(command);
                 }
-                if removed > 0 {
-                    self.set_success(format!("已从歌单移除 {removed} 首歌曲"));
+                if outcome.removed > 0 {
+                    self.set_success(format!("已从歌单移除 {} 首歌曲", outcome.removed));
                 } else {
                     self.clear_notice();
                 }

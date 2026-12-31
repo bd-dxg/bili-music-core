@@ -40,18 +40,11 @@ fn favorite_and_unfavorite_through_controller_updates_service_and_ui() {
     assert!(harness.snapshot().current_favorite);
     let commands = harness.state.request_toggle_current_favorite();
     harness.drive(commands);
-    assert!(!harness.service.favorites().is_favorite(first).unwrap());
+    // 歌曲不再属于任何歌单，取消收藏时一并删除。
     assert_eq!(harness.service.favorites().count().unwrap(), 0);
+    assert!(harness.service.library().get_song(first).is_err());
     assert!(!harness.snapshot().current_favorite);
-    assert!(
-        !harness
-            .state
-            .songs
-            .iter()
-            .find(|song| song.id == first)
-            .unwrap()
-            .favorite
-    );
+    assert!(harness.state.songs.iter().all(|song| song.id != first));
 }
 
 #[test]
@@ -114,8 +107,7 @@ fn deleting_song_updates_favorites_view_immediately() {
     assert_eq!(harness.state.songs.len(), 2);
 
     harness.state.open_song_actions(first);
-    harness.state.delete_song_from_actions();
-    let commands = harness.state.accept_confirm_dialog();
+    let commands = harness.state.remove_song_from_playlist_action();
     harness.drive(commands);
 
     assert_eq!(song_ids(&harness), vec![second]);
@@ -204,7 +196,7 @@ fn removing_song_from_favorites_playlist_clears_favorite_flag() {
     harness.drive(commands);
 
     assert!(harness.state.songs.is_empty());
-    assert!(!harness.service.favorites().is_favorite(first).unwrap());
+    assert!(harness.service.library().get_song(first).is_err());
     assert!(!harness.snapshot().current_favorite);
     let count_text = harness
         .snapshot()

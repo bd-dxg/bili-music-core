@@ -27,6 +27,7 @@ impl UiSnapshot {
         ui.set_notice_error(self.notice_error);
         ui.set_bulk_mode(self.bulk_mode);
         ui.set_bulk_selected_count(self.bulk_selected_count);
+        ui.set_bulk_remove_label(self.bulk_remove_label.into());
         ui.set_current_title(self.current_title.into());
         ui.set_current_artist(self.current_artist.into());
         ui.set_current_duration(self.current_duration.into());
@@ -52,6 +53,7 @@ impl UiSnapshot {
         ui.set_song_actions_open(self.song_actions_open);
         ui.set_song_actions_title(self.song_actions_title.into());
         ui.set_song_actions_can_remove(self.song_actions_can_remove);
+        ui.set_song_actions_remove_label(self.song_actions_remove_label.into());
         ui.set_add_dialog_open(self.add_dialog_open);
         ui.set_add_dialog_playlist(self.add_dialog_playlist.into());
         ui.set_add_dialog_error(self.add_dialog_error.into());
