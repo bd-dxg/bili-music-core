@@ -192,6 +192,19 @@ export component SettingsDialog inherits Rectangle {
                             Rectangle {
                                 vertical-stretch: 1;
                             }
+
+                            // 免费声明（左栏底部）：本软件永久免费，收费渠道均非作者行为。
+                            // 文本按产品最小字号 14px，与上方错误提示保持一致。
+                            Rectangle {
+                                height: 1px;
+                                background: Theme.border;
+                            }
+                            Text {
+                                text: "本软件永久免费，无任何付费版本、无广告、无内购。如果你是通过第三方购买的，那并非作者授权，请向卖方申请退款。";
+                                color: Theme.text-muted;
+                                font-size: 14px;
+                                wrap: word-wrap;
+                            }
                         }
 
                         Rectangle {
