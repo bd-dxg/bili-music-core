@@ -1,4 +1,4 @@
-use crate::bilibili::client::valid_bvid;
+use crate::bilibili::error::valid_bvid;
 
 const SHORT_HOSTS: [&str; 2] = ["b23.tv", "bili2233.cn"];
 const VIDEO_HOSTS: [&str; 3] = ["www.bilibili.com", "bilibili.com", "m.bilibili.com"];
@@ -7,7 +7,10 @@ const VIDEO_HOSTS: [&str; 3] = ["www.bilibili.com", "bilibili.com", "m.bilibili.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum VideoInput {
     Keyword(String),
+    /// 仅 BV 号（无 p 参数）：多 P 视频需要展开成多首供用户选择。
     Bvid(String),
+    /// 带 `p=` 参数的链接：直接定位到某个分 P。
+    BvidPage { bvid: String, page: u32 },
     ShortLink(String),
     Invalid(String),
 }
@@ -39,7 +42,10 @@ pub fn parse_video_input(input: &str) -> VideoInput {
             if is_video_host(&host)
                 && let Some(bvid) = bvid_from_url(raw)
             {
-                return VideoInput::Bvid(bvid);
+                return match page_from_url(raw) {
+                    Some(page) => VideoInput::BvidPage { bvid, page },
+                    None => VideoInput::Bvid(bvid),
+                };
             }
         }
         if urls.iter().any(|raw| is_bilibili_url(raw)) {
@@ -65,6 +71,16 @@ pub fn parse_video_input(input: &str) -> VideoInput {
 
 fn is_short_host(host: &str) -> bool {
     SHORT_HOSTS.contains(&host)
+}
+
+/// 从 B 站视频链接的 `p` 查询参数读取分 P 序号（1 起）。
+/// 非正整数、或链接不带 `p` 时返回 `None`。
+pub fn page_from_url(raw: &str) -> Option<u32> {
+    let url = reqwest::Url::parse(raw).ok()?;
+    url.query_pairs()
+        .find(|(key, _)| key == "p")
+        .and_then(|(_, value)| value.trim().parse::<u32>().ok())
+        .filter(|page| *page > 0)
 }
 
 fn is_video_host(host: &str) -> bool {
@@ -152,6 +168,36 @@ fn extract_urls(input: &str) -> Vec<String> {
         }
     }
     urls
+}
+
+/// 去掉分 P 标题前的序号前缀（`7.年少有为`、`07、年少有为`、`12 年少有为` → `年少有为`）。
+/// 仅当数字后紧跟分隔符或空白时才剥离，避免误伤 `2002年的第一场雪` 这类本身以数字开头的标题。
+pub fn clean_page_title(raw: &str) -> String {
+    let trimmed = raw.trim();
+    let digits_end = trimmed
+        .char_indices()
+        .find(|(_, c)| !c.is_ascii_digit())
+        .map(|(i, _)| i)
+        .unwrap_or(trimmed.len());
+    if digits_end == 0 || digits_end == trimmed.len() {
+        return trimmed.to_string();
+    }
+    let after_digits = &trimmed[digits_end..];
+    let has_separator = after_digits.starts_with(|c: char| {
+        c.is_whitespace() || matches!(c, '.' | '、' | '．' | ',' | '，' | ')' | '）' | '-' | '_')
+    });
+    if !has_separator {
+        return trimmed.to_string();
+    }
+    let stripped = after_digits
+        .trim_start()
+        .trim_start_matches(['.', '、', '．', ',', '，', ')', '）', '-', '_'])
+        .trim_start();
+    if stripped.is_empty() {
+        trimmed.to_string()
+    } else {
+        stripped.to_string()
+    }
 }
 
 /// 去除搜索结果标题中的高亮 HTML 标签并还原常见实体；未闭合的 `<` 保留原字符。

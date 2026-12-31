@@ -3,7 +3,7 @@ use std::time::Duration;
 
 use reqwest::redirect::Policy;
 
-use crate::bilibili::client::USER_AGENT;
+use crate::bilibili::constants::USER_AGENT;
 use crate::cover::store::CoverStore;
 use crate::cover::thumbnail::decode_thumbnail;
 use crate::cover::{CoverError, CoverImage, MAX_COVER_RESPONSE_BYTES};
