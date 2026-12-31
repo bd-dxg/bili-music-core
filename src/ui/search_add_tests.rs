@@ -76,7 +76,7 @@ fn marks_existing_songs_and_adds_selected_single_or_batch() {
             .iter()
             .any(|song| song.title == "待添加歌曲二")
     );
-    assert_eq!(snapshot.page_subtitle, "搜索 B 站音乐并添加到音乐库");
+    assert_eq!(snapshot.page_subtitle, "搜索 B 站音乐并添加到歌单");
 
     let stored = harness
         .service
@@ -145,7 +145,7 @@ fn duplicate_add_is_skipped_and_reported() {
     harness.drive(add);
 
     let snapshot = harness.snapshot();
-    assert!(snapshot.notice_text.contains("已在音乐库"));
+    assert!(snapshot.notice_text.contains("已添加"));
     assert_eq!(snapshot.songs.len(), 1);
 }
 

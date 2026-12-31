@@ -13,6 +13,11 @@ component TargetRow inherits Rectangle {
     height: 38px;
     border-radius: 6px;
     background: root.selected ? Theme.accent-soft : (touch.has-hover ? Theme.bg-row-hover : #00000000);
+    accessible-role: button;
+    accessible-label: root.name + "，" + root.count-text;
+    accessible-action-default => {
+        root.clicked();
+    }
 
     HorizontalLayout {
         padding-left: 10px;

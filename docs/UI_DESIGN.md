@@ -27,6 +27,7 @@ Phase 3A 实现播放器主界面骨架、组件拆分、集中管理的模拟�
 - 视觉风格：深/浅色自适应桌面应用（跟随 Windows 应用主题），低装饰、无动画、无系统阴影。
 - 标题条：36px 高、`Theme.bg-app` 背景、无底部分隔线；左侧 16px 应用图标 + “bili-music-core” 14px/600 `Theme.text-primary`；右侧仅一个 46×36px 关闭按钮（× 为 `Theme.text-secondary`，悬停红底 `Theme.danger-solid` + 白叉；无障碍角色为“关闭”按钮），点击走现有 `close()` 请求并受“关闭到托盘”设置控制。
 - 侧栏顶部不再显示品牌大字、副标题与“导航”标题，直接从导航按钮开始。
+- 侧栏导航按钮为 58px 高卡片样式：左侧 32px 圆角图标底座 + 设计稿 SVG 路径绘制的矢量图标（放大镜 / 历史记录时钟，`Path` 按 20px 缩放，不依赖字体字符），右侧主标题 16px 与 14px 辅助说明；未选中为 `Theme.bg-panel` 底 + `Theme.border` 描边，悬停为 `Theme.bg-row-hover`，选中为 `Theme.accent-soft` 底 + `Theme.accent` 描边、图标底座填充 `Theme.accent`、图标白色。
 - 封面占位：`CoverArt` 使用圆角纯色块 + ♪ 字符，颜色按歌曲 `accent` 索引从 6 种主题色中选择。
 - 运行截图：`docs/screenshots/phase3a-main.png`。
 
@@ -57,7 +58,9 @@ Phase 3A 实现播放器主界面骨架、组件拆分、集中管理的模拟�
 | `ui/theme.slint` | `Theme` | 统一颜色、圆角、尺寸常量 |
 | `ui/components/cover_art.slint` | `CoverArt` | 无图片依赖的封面色块占位 |
 | `ui/components/controls.slint` | `HeartButton` / `IconButton` / `FlatButton` / `SeekBar` | 收藏按钮、图标/播放按钮、文字按钮、可点击/拖动进度条 |
-| `ui/components/sidebar.slint` | `Sidebar`（内部 `NavButton` / `PlaylistRow`） | 导航、我喜欢的、歌单列表、新建歌单入口（顶部不再显示品牌大字、副标题与“导航”标题） |
+| `ui/components/sidebar.slint` | `Sidebar` | 左侧栏：顶部导航、歌单列表、新建歌单、底部缓存状态/管理与设置入口 |
+| `ui/components/nav_button.slint` | `NavButton`（内部 `NavIcon`） | 侧栏导航卡片：自绘矢量图标（放大镜/时钟）、主标题、辅助说明、悬停/选中态与无障碍按钮角色 |
+| `ui/components/playlist_row.slint` | `PlaylistRow` | 侧栏歌单行：图标、名称、数量、悬停/选中态与操作入口 |
 | `ui/components/song_list.slint` | `SongList` | 表头、滚动歌曲列表、空状态提示 |
 | `ui/components/song_row.slint` | `SongRow` | 单首歌曲：序号、封面、标题/作者、时长、红心、更多入口、选中/当前/悬停态 |
 | `ui/components/bottom_player.slint` | `BottomPlayer` | 当前歌曲信息、播放控制、收藏、音量、进度、播放模式、队列入口 |

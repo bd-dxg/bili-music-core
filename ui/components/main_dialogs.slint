@@ -56,6 +56,7 @@ export component MainDialogs inherits Rectangle {
     in property <string> cache-usage-text: "";
     in property <string> cache-count-text: "";
     in property <bool> cache-has-failed: false;
+    in property <bool> cache-can-clear: false;
 
     callback playlist-dialog-cancel();
     callback playlist-dialog-confirm(string, string);
@@ -152,6 +153,7 @@ export component MainDialogs inherits Rectangle {
         cache-usage-text: root.cache-usage-text;
         cache-count-text: root.cache-count-text;
         cache-has-failed: root.cache-has-failed;
+        cache-can-clear: root.cache-can-clear;
         cache-consent-accept => { root.cache-consent-accept(); }
         cache-consent-decline => { root.cache-consent-decline(); }
         settings-close => { root.settings-close(); }

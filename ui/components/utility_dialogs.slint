@@ -27,6 +27,7 @@ export component UtilityDialogs inherits Rectangle {
     in property <string> cache-usage-text;
     in property <string> cache-count-text;
     in property <bool> cache-has-failed;
+    in property <bool> cache-can-clear: false;
 
     callback cache-consent-accept();
     callback cache-consent-decline();
@@ -117,6 +118,7 @@ export component UtilityDialogs inherits Rectangle {
         count-text: root.cache-count-text;
         toggle-label: root.cache-toggle-label;
         has-failed: root.cache-has-failed;
+        can-clear-cache: root.cache-can-clear;
         close => {
             root.cache-dialog-close();
         }

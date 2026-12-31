@@ -43,6 +43,7 @@ export component HeaderBar inherits HorizontalLayout {
     if (root.active-nav == "history") : FlatButton {
         label: "清空历史";
         min-width: 84px;
+        danger: true;
         clicked => {
             root.clear-history-request();
         }
@@ -50,7 +51,6 @@ export component HeaderBar inherits HorizontalLayout {
 
     if (root.active-nav != "library") : FlatButton {
         label: root.bulk-mode ? "完成" : "批量操作";
-        compact: true;
         min-width: 76px;
         active: root.bulk-mode;
         clicked => {

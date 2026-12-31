@@ -56,9 +56,9 @@ export component SettingsUpdateSection inherits VerticalLayout {
         spacing: 8px;
         cross-axis-alignment: center;
         FlatButton {
-            label: "关闭";
+            label: "不自动检查";
             compact: true;
-            min-width: 56px;
+            min-width: 92px;
             active: root.update-mode == 0;
             clicked => {
                 root.set-update-mode(0);

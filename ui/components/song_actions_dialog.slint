@@ -25,7 +25,7 @@ export component SongActionsDialog inherits Rectangle {
         height: parent.height;
     }
 
-    VerticalLayout {
+    if (!root.picker-open) : VerticalLayout {
         width: parent.width;
         height: parent.height;
         alignment: center;
@@ -84,6 +84,7 @@ export component SongActionsDialog inherits Rectangle {
                     }
                     if (root.can-remove-from-playlist) : FlatButton {
                         label: root.remove-label;
+                        danger: true;
                         clicked => {
                             root.remove-from-playlist();
                         }

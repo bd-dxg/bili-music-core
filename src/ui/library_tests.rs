@@ -26,8 +26,8 @@ fn empty_database_shows_empty_state_without_mock_songs() {
     assert!(!harness.state.view_loading);
     let snapshot = harness.snapshot();
     assert_eq!(snapshot.page_title, "搜索歌曲");
-    assert_eq!(snapshot.page_subtitle, "搜索 B 站音乐并添加到音乐库");
-    assert_eq!(snapshot.empty_title, "音乐库还是空的");
+    assert_eq!(snapshot.page_subtitle, "搜索 B 站音乐并添加到歌单");
+    assert_eq!(snapshot.empty_title, "还没有添加歌曲");
     assert!(snapshot.songs.is_empty());
     assert_eq!(snapshot.queue_items.len(), 0);
 }
@@ -61,7 +61,7 @@ fn multi_songs_display_title_artist_duration_favorite_and_count() {
     assert!(!second_item.favorite);
 
     let snapshot = harness.snapshot();
-    assert_eq!(snapshot.page_subtitle, "搜索 B 站音乐并添加到音乐库");
+    assert_eq!(snapshot.page_subtitle, "搜索 B 站音乐并添加到歌单");
     assert_eq!(snapshot.songs.len(), 2);
     assert_eq!(snapshot.songs[0].index_text, "1");
     assert_eq!(snapshot.queue_items.len(), 0);

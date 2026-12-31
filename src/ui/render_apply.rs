@@ -72,6 +72,7 @@ impl UiSnapshot {
         ui.set_cache_usage_text(self.cache_usage_text.into());
         ui.set_cache_count_text(self.cache_count_text.into());
         ui.set_cache_has_failed(self.cache_has_failed);
+        ui.set_cache_can_clear(self.cache_can_clear);
         ui.set_settings_open(self.settings_open);
         ui.set_close_to_tray(self.close_to_tray);
         ui.set_hotkey_play_pause(self.hotkey_play_pause.into());

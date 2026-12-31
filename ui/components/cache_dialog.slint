@@ -43,7 +43,7 @@ export component CacheConsentDialog inherits Rectangle {
                         font-weight: 700;
                     }
                     Text {
-                        text: "开启后，添加到音乐库的歌曲会自动缓存完整音频到本机，已缓存歌曲可离线播放；未缓存完成时仍会边下边播并写入缓存。";
+                        text: "开启后，添加到歌单的歌曲会自动缓存完整音频到本机，已缓存歌曲可离线播放；未缓存完成时仍会边下边播并写入缓存。";
                         color: Theme.text-secondary;
                         font-size: 15px;
                         wrap: word-wrap;
@@ -92,6 +92,7 @@ export component CacheManageDialog inherits Rectangle {
     in property <string> count-text;
     in property <string> toggle-label;
     in property <bool> has-failed;
+    in property <bool> can-clear-cache: false;
     callback close();
     callback toggle();
     callback retry-failed();
@@ -202,6 +203,8 @@ export component CacheManageDialog inherits Rectangle {
                         FlatButton {
                             label: "清空缓存";
                             min-width: 84px;
+                            enabled: root.can-clear-cache;
+                            danger: true;
                             clicked => {
                                 root.clear-request();
                             }
