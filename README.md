@@ -1,5 +1,7 @@
 # bili-music-core
 
+<img src="assets/screenshots/poster.webp" alt="BiliMusic 轻量音乐播放器" width="100%">
+
 一个面向 Windows 的轻量 B 站音乐播放器，为「挂着听歌」这件事而做。
 
 它不需要浏览器内核，也没有复杂的页面渲染负担：打开后可以搜索 B 站音乐、整理自己的音乐库和歌单，然后关闭主窗口，让它安静地待在系统托盘里继续播放。
