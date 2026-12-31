@@ -12,23 +12,6 @@ impl UiController {
         self.bind_settings(ui);
         {
             let ctrl = Rc::clone(self);
-            ui.on_minimize_window(move || {
-                if let Some(ui) = ctrl.ui.upgrade() {
-                    ui.window().set_minimized(true);
-                }
-            });
-        }
-        {
-            let ctrl = Rc::clone(self);
-            ui.on_toggle_maximize_window(move || {
-                if let Some(ui) = ctrl.ui.upgrade() {
-                    let maximized = ui.window().is_maximized();
-                    ui.window().set_maximized(!maximized);
-                }
-            });
-        }
-        {
-            let ctrl = Rc::clone(self);
             ui.on_navigate_library(move || {
                 if let Some(ui) = ctrl.ui.upgrade() {
                     let commands = ctrl.with_state(|state| state.navigate_library());
