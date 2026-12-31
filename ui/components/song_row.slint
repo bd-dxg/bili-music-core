@@ -23,6 +23,11 @@ export component SongRow inherits Rectangle {
     border-radius: 8px;
     opacity: root.dragging ? 0.55 : 1.0;
     background: root.item.selected ? Theme.bg-row-selected : (root.dragging ? Theme.accent-soft : (row-touch.has-hover ? Theme.bg-row-hover : #00000000));
+    accessible-role: list-item;
+    accessible-label: root.item.title + "，" + root.item.artist + "，" + root.item.duration;
+    accessible-action-default => {
+        root.select-song(root.item.id);
+    }
 
     if (root.drop-target) : Rectangle {
         x: 0;
@@ -179,8 +184,10 @@ export component SongRow inherits Rectangle {
                 overflow: elide;
             }
         }
-        if (root.item.cache_text != "") : Text {
+        Text {
             text: root.item.cache_text;
+            width: 64px;
+            horizontal-alignment: right;
             color: root.item.cache_state == 4 ? Theme.danger : (root.item.cache_state == 3 ? Theme.accent-text : Theme.text-muted);
             font-size: 14px;
             vertical-alignment: center;
@@ -195,15 +202,21 @@ export component SongRow inherits Rectangle {
         }
         HeartButton {
             active: root.item.favorite;
+            button-size: 34px;
             clicked => {
                 root.toggle-favorite(root.item.id);
             }
         }
         Rectangle {
-            width: 28px;
+            width: 34px;
             height: 28px;
             border-radius: 6px;
-            background: more-touch.has-hover ? Theme.bg-row-hover : #00000000;
+            background: more-touch.pressed ? Theme.bg-row-selected : (more-touch.has-hover ? Theme.bg-row-hover : #00000000);
+            accessible-role: button;
+            accessible-label: "歌曲操作：" + root.item.title;
+            accessible-action-default => {
+                root.more-clicked();
+            }
             Text {
                 width: parent.width;
                 height: parent.height;
@@ -212,6 +225,7 @@ export component SongRow inherits Rectangle {
                 font-size: 16px;
                 horizontal-alignment: center;
                 vertical-alignment: center;
+                accessible-role: none;
             }
             more-touch := TouchArea {
                 clicked => {

@@ -73,7 +73,7 @@ export component PlaylistDialog inherits Rectangle {
                             width: parent.width - 20px;
                             height: parent.height;
                             vertical-alignment: center;
-                            text: root.name-text == "" ? "例如：夜间循环" : "";
+                            text: root.name-text == "" ? "输入歌单名称" : "";
                             color: Theme.text-muted;
                             font-size: 16px;
                         }
@@ -86,6 +86,7 @@ export component PlaylistDialog inherits Rectangle {
                             text <=> root.name-text;
                             color: Theme.text-primary;
                             font-size: 16px;
+                            accessible-label: "歌单名称";
                         }
                     }
                     if (root.error-text != "") : Text {
@@ -103,6 +104,7 @@ export component PlaylistDialog inherits Rectangle {
                         if (root.allow-delete) : FlatButton {
                             label: "删除歌单";
                             min-width: 84px;
+                            danger: true;
                             clicked => {
                                 root.delete-requested();
                             }

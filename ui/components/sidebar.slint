@@ -2,123 +2,10 @@ import { ScrollView } from "std-widgets.slint";
 import { Theme } from "../theme.slint";
 import { PlaylistItem } from "../types.slint";
 import { FlatButton } from "controls.slint";
+import { NavButton } from "nav_button.slint";
+import { PlaylistRow } from "playlist_row.slint";
 
-component NavButton inherits Rectangle {
-    in property <string> label;
-    in property <string> glyph;
-    in property <bool> active: false;
-    callback clicked();
-
-    height: 38px;
-    border-radius: 8px;
-    background: root.active ? Theme.accent-soft : (touch.has-hover ? Theme.bg-row-hover : #00000000);
-
-    HorizontalLayout {
-        padding-left: 12px;
-        padding-right: 12px;
-        spacing: 10px;
-        alignment: start;
-        cross-axis-alignment: center;
-
-        Text {
-            text: root.glyph;
-            width: 18px;
-            horizontal-alignment: center;
-            vertical-alignment: center;
-            color: root.active ? Theme.accent-text : Theme.text-secondary;
-            font-size: 16px;
-        }
-        Text {
-            text: root.label;
-            vertical-alignment: center;
-            color: root.active ? Theme.accent-text : Theme.text-primary;
-            font-size: 16px;
-            font-weight: root.active ? 600 : 400;
-        }
-    }
-
-    touch := TouchArea {
-        clicked => {
-            root.clicked();
-        }
-    }
-}
-
-component PlaylistRow inherits Rectangle {
-    in property <string> glyph: "♪";
-    in property <string> name;
-    in property <string> count-text: "";
-    in property <bool> selected: false;
-    in property <bool> show-more: true;
-    callback clicked();
-    callback more-clicked();
-
-    height: 36px;
-    border-radius: 7px;
-    background: root.selected ? Theme.accent-soft : (touch.has-hover ? Theme.bg-row-hover : #00000000);
-
-    touch := TouchArea {
-        x: 0;
-        y: 0;
-        width: parent.width;
-        height: parent.height;
-        clicked => {
-            root.clicked();
-        }
-    }
-
-    HorizontalLayout {
-        x: 0;
-        y: 0;
-        width: parent.width;
-        height: parent.height;
-        padding-left: 10px;
-        padding-right: 6px;
-        spacing: 8px;
-        cross-axis-alignment: center;
-
-        Text {
-            text: root.glyph;
-            color: root.selected ? Theme.accent-text : Theme.text-muted;
-            font-size: 15px;
-        }
-        Text {
-            text: root.name;
-            horizontal-stretch: 1;
-            overflow: elide;
-            color: root.selected ? Theme.accent-text : Theme.text-primary;
-            font-size: 15px;
-            vertical-alignment: center;
-        }
-        Text {
-            text: root.count-text;
-            color: Theme.text-muted;
-            font-size: 14px;
-            vertical-alignment: center;
-        }
-        if (root.show-more) : Rectangle {
-            width: 26px;
-            height: 28px;
-            border-radius: 5px;
-            background: more-touch.has-hover ? Theme.bg-row-hover : #00000000;
-            Text {
-                width: parent.width;
-                height: parent.height;
-                text: "···";
-                color: Theme.text-muted;
-                font-size: 16px;
-                horizontal-alignment: center;
-                vertical-alignment: center;
-            }
-            more-touch := TouchArea {
-                clicked => {
-                    root.more-clicked();
-                }
-            }
-        }
-    }
-}
-
+// 左侧栏：顶部导航、歌单列表与底部缓存/设置入口。
 export component Sidebar inherits Rectangle {
     in property <[PlaylistItem]> playlists;
     in property <string> active-page: "library";
@@ -146,7 +33,7 @@ export component Sidebar inherits Rectangle {
     VerticalLayout {
         width: parent.width;
         height: parent.height;
-        padding-top: 18px;
+        padding-top: 12px;
         padding-bottom: 14px;
         padding-left: 12px;
         padding-right: 12px;
@@ -154,7 +41,8 @@ export component Sidebar inherits Rectangle {
 
         NavButton {
             label: "搜索歌曲";
-            glyph: "⌕";
+            hint: "搜索 B 站歌曲";
+            icon: "search";
             active: root.active-page == "library";
             clicked => {
                 root.navigate-library();
@@ -162,7 +50,8 @@ export component Sidebar inherits Rectangle {
         }
         NavButton {
             label: "最近播放";
-            glyph: "◷";
+            hint: "200 条播放记录";
+            icon: "history";
             active: root.active-page == "history";
             clicked => {
                 root.navigate-history();

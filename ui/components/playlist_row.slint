@@ -1,0 +1,95 @@
+import { Theme } from "../theme.slint";
+
+// 侧栏歌单列表中的单行（名称、数量与操作入口）。
+export component PlaylistRow inherits Rectangle {
+    in property <string> glyph: "♪";
+    in property <string> name;
+    in property <string> count-text: "";
+    in property <bool> selected: false;
+    in property <bool> show-more: true;
+    callback clicked();
+    callback more-clicked();
+
+    height: 36px;
+    border-radius: 7px;
+    background: root.selected ? Theme.accent-soft : (touch.has-hover ? Theme.bg-row-hover : #00000000);
+    accessible-role: button;
+    accessible-label: root.name + "，" + root.count-text;
+    accessible-action-default => {
+        root.clicked();
+    }
+
+    touch := TouchArea {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        height: parent.height;
+        clicked => {
+            root.clicked();
+        }
+    }
+
+    HorizontalLayout {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        height: parent.height;
+        padding-left: 10px;
+        padding-right: 6px;
+        spacing: 8px;
+        cross-axis-alignment: center;
+
+        Text {
+            text: root.glyph;
+            color: root.selected ? Theme.accent-text : Theme.text-muted;
+            font-size: 15px;
+            accessible-role: none;
+        }
+        Text {
+            text: root.name;
+            horizontal-stretch: 1;
+            overflow: elide;
+            color: root.selected ? Theme.accent-text : Theme.text-primary;
+            font-size: 15px;
+            vertical-alignment: center;
+            accessible-role: none;
+        }
+        Text {
+            text: root.count-text;
+            color: Theme.text-muted;
+            font-size: 14px;
+            vertical-alignment: center;
+            accessible-role: none;
+        }
+        if (root.show-more) : Rectangle {
+            width: 26px;
+            height: 28px;
+            border-radius: 5px;
+            background: more-touch.has-hover ? Theme.bg-row-hover : #00000000;
+            accessible-role: button;
+            accessible-label: root.name + " 操作";
+            accessible-action-default => {
+                root.more-clicked();
+            }
+            Text {
+                width: parent.width;
+                height: parent.height;
+                text: "···";
+                color: Theme.text-muted;
+                font-size: 16px;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                accessible-role: none;
+            }
+            more-touch := TouchArea {
+                clicked => {
+                    root.more-clicked();
+                }
+            }
+        }
+        if (!root.show-more) : Rectangle {
+            width: 26px;
+            height: 28px;
+        }
+    }
+}

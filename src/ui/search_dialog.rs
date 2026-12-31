@@ -249,11 +249,11 @@ fn format_add_summary(summary: &AddSongsSummary) -> String {
         return format!("添加歌曲失败：{error}");
     }
     if summary.added == 0 && summary.duplicates > 0 {
-        return format!("所选 {} 首歌曲已在音乐库中", summary.duplicates);
+        return format!("所选 {} 首歌曲已添加过", summary.duplicates);
     }
-    let mut text = format!("已添加 {} 首歌曲到音乐库", summary.added);
+    let mut text = format!("已添加 {} 首歌曲", summary.added);
     if summary.duplicates > 0 {
-        text.push_str(&format!("，跳过 {} 首已存在歌曲", summary.duplicates));
+        text.push_str(&format!("，跳过 {} 首已添加过的歌曲", summary.duplicates));
     }
     text
 }

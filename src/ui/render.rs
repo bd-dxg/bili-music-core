@@ -68,6 +68,7 @@ pub(crate) struct UiSnapshot {
     pub(crate) cache_usage_text: String,
     pub(crate) cache_count_text: String,
     pub(crate) cache_has_failed: bool,
+    pub(crate) cache_can_clear: bool,
     pub(crate) light_theme: bool,
     pub(crate) search_results: Vec<SearchResultItem>,
     pub(crate) settings_open: bool,
@@ -238,6 +239,9 @@ pub(crate) fn snapshot(state: &AppState) -> UiSnapshot {
             state.cache_ready_count, state.cache_failed_count
         ),
         cache_has_failed: state.cache_failed_count > 0,
+        cache_can_clear: state.cache_used_bytes > 0
+            || state.cache_ready_count > 0
+            || state.cache_failed_count > 0,
         light_theme: state.light_theme,
         search_results,
         settings_open: state.settings_open,

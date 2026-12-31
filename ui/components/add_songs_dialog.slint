@@ -10,6 +10,13 @@ component CandidateRow inherits Rectangle {
     height: 50px;
     border-radius: 6px;
     background: root.item.selected ? Theme.accent-soft : (row-touch.has-hover && !root.item.in_playlist ? Theme.bg-row-hover : #00000000);
+    accessible-role: checkbox;
+    accessible-label: root.item.title + "，" + root.item.artist + (root.item.in_playlist ? "，已在歌单" : "");
+    accessible-action-default => {
+        if (!root.item.in_playlist) {
+            root.clicked();
+        }
+    }
 
     row-touch := TouchArea {
         x: 0;
@@ -132,7 +139,7 @@ export component AddSongsDialog inherits Rectangle {
                         overflow: elide;
                     }
                     Text {
-                        text: "可多选歌曲，添加后顺序按歌曲列表顺序追加；已加入歌单的歌曲不可重复选择。";
+                        text: "多选后按列表顺序添加，已加入歌单的不可重复选择。";
                         color: Theme.text-muted;
                         font-size: 14px;
                         wrap: word-wrap;
@@ -161,7 +168,7 @@ export component AddSongsDialog inherits Rectangle {
                         if (!root.loading && root.candidates.length == 0) : Text {
                             width: parent.width;
                             height: parent.height;
-                            text: "音乐库中没有可添加的歌曲";
+                            text: "还没有可添加的歌曲";
                             color: Theme.text-secondary;
                             font-size: 15px;
                             horizontal-alignment: center;
@@ -204,6 +211,7 @@ export component AddSongsDialog inherits Rectangle {
                         FlatButton {
                             label: "添加选中";
                             primary: true;
+                            enabled: root.selected-count > 0;
                             min-width: 96px;
                             clicked => {
                                 root.confirm();

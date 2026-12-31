@@ -42,7 +42,7 @@ pub(crate) fn page_header(state: &AppState) -> (String, String, String) {
             if state.fatal_error.is_some() {
                 "数据库不可用".to_string()
             } else {
-                "搜索 B 站音乐并添加到音乐库".to_string()
+                "搜索 B 站音乐并添加到歌单".to_string()
             },
             "library".to_string(),
         ),
@@ -85,17 +85,17 @@ pub(crate) fn page_header(state: &AppState) -> (String, String, String) {
 pub(crate) fn empty_state(state: &AppState) -> (String, String) {
     if state.fatal_error.is_some() {
         return (
-            "音乐库无法加载".to_string(),
+            "无法加载歌曲".to_string(),
             "请查看上方错误信息，修复后重新启动应用".to_string(),
         );
     }
     if state.view_loading && state.songs.is_empty() {
-        return ("正在加载音乐库…".to_string(), "请稍候".to_string());
+        return ("正在加载…".to_string(), "请稍候".to_string());
     }
     match state.active_view {
         ActiveView::Library => (
-            "音乐库还是空的".to_string(),
-            "歌曲加入本地音乐库后会显示在这里".to_string(),
+            "还没有添加歌曲".to_string(),
+            "搜索 B 站音乐并添加到歌单".to_string(),
         ),
         ActiveView::History => (
             "还没有播放历史".to_string(),
@@ -110,7 +110,7 @@ pub(crate) fn empty_state(state: &AppState) -> (String, String) {
             } else {
                 (
                     "这个歌单还没有歌曲".to_string(),
-                    "点击「＋ 添加歌曲」从音乐库选择歌曲".to_string(),
+                    "点击「＋ 添加歌曲」从已添加的歌曲中选择".to_string(),
                 )
             }
         }
@@ -121,7 +121,7 @@ pub(crate) fn player_fields(state: &AppState) -> (String, String, String, String
     let Some(song) = state.current_song.as_ref() else {
         return (
             "未选择歌曲".to_string(),
-            "从音乐库选择一首歌曲".to_string(),
+            "从歌曲列表选择一首歌曲".to_string(),
             "0:00".to_string(),
             "0:00".to_string(),
             0,
@@ -158,7 +158,7 @@ pub(crate) fn playlist_dialog_fields(state: &AppState) -> (bool, String, String,
         Some(PlaylistDialogMode::Edit { .. }) => (
             true,
             "编辑歌单".to_string(),
-            "修改歌单名称或描述，也可以删除当前歌单".to_string(),
+            "修改歌单名称，也可以删除当前歌单".to_string(),
             "保存修改".to_string(),
             true,
         ),

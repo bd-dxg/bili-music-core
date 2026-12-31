@@ -3,6 +3,7 @@ import { SongItem, PlaylistItem, QueueItem, SearchResultItem } from "../types.sl
 import { Sidebar } from "sidebar.slint";
 import { ContentArea } from "content_area.slint";
 import { BottomPlayer } from "bottom_player.slint";
+import { NoticeToast } from "notice_toast.slint";
 
 export component AppShell inherits Rectangle {
     in property <string> page-title; in property <string> page-subtitle;
@@ -127,8 +128,6 @@ export component AppShell inherits Rectangle {
                 empty-hint: root.empty-hint;
                 loading-more: root.loading-more;
                 has-more: root.has-more;
-                notice-text: root.notice-text;
-                notice-error: root.notice-error;
                 bulk-mode: root.bulk-mode;
                 bulk-selected-count: root.bulk-selected-count;
                 bulk-remove-label: root.bulk-remove-label;
@@ -152,9 +151,6 @@ export component AppShell inherits Rectangle {
                 }
                 search-confirm(target) => {
                     root.search-confirm(target);
-                }
-                dismiss-notice => {
-                    root.dismiss-notice();
                 }
                 bulk-clear => {
                     root.bulk-clear();
@@ -242,6 +238,18 @@ export component AppShell inherits Rectangle {
             toggle-queue => {
                 root.queue-open = !root.queue-open;
             }
+        }
+    }
+
+    NoticeToast {
+        x: 0;
+        y: parent.height - Theme.player-height - self.height;
+        width: parent.width;
+        height: 64px;
+        text: root.notice-text;
+        error: root.notice-error;
+        dismiss => {
+            root.dismiss-notice();
         }
     }
 }

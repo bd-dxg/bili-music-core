@@ -33,6 +33,7 @@ export component BulkActionsBar inherits Rectangle {
             label: "加入播放队列";
             compact: true;
             min-width: 98px;
+            enabled: root.selected-count > 0;
             clicked => {
                 root.enqueue();
             }
@@ -41,6 +42,7 @@ export component BulkActionsBar inherits Rectangle {
             label: "下一首播放";
             compact: true;
             min-width: 84px;
+            enabled: root.selected-count > 0;
             clicked => {
                 root.play-next();
             }
@@ -49,6 +51,8 @@ export component BulkActionsBar inherits Rectangle {
             label: root.remove-label;
             compact: true;
             min-width: 92px;
+            enabled: root.selected-count > 0;
+            danger: true;
             clicked => {
                 root.remove-from-playlist();
             }
@@ -57,6 +61,7 @@ export component BulkActionsBar inherits Rectangle {
             label: "清空选择";
             compact: true;
             min-width: 76px;
+            enabled: root.selected-count > 0;
             clicked => {
                 root.clear-selection();
             }

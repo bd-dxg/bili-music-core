@@ -19,14 +19,14 @@ export component MainWindow inherits Window {
     min-height: 520px;
     background: Theme.bg-app;
 
-    in-out property <string> page-title: "音乐库"; in-out property <string> page-subtitle: "正在加载音乐库…";
+    in-out property <string> page-title: "搜索歌曲"; in-out property <string> page-subtitle: "正在加载…";
     in-out property <string> active-nav: "library";
     in-out property <int> active-playlist-id: -1;
     in-out property <[SongItem]> songs: [];
     in-out property <[PlaylistItem]> playlists: [];
     in-out property <[QueueItem]> queue-items: [];
     in-out property <int> queue-count: 0;
-    in-out property <string> empty-title: "正在加载音乐库…"; in-out property <string> empty-hint: "请稍候";
+    in-out property <string> empty-title: "正在加载…"; in-out property <string> empty-hint: "请稍候";
     in-out property <bool> loading: true; in-out property <bool> loading-more: false;
     in-out property <bool> has-more: false;
     in-out property <string> notice-text: "";
@@ -34,7 +34,7 @@ export component MainWindow inherits Window {
     in-out property <bool> bulk-mode: false;
     in-out property <int> bulk-selected-count: 0;
     in-out property <string> bulk-remove-label: "从歌单移除";
-    in-out property <string> current-title: "未选择歌曲"; in-out property <string> current-artist: "从音乐库选择一首歌曲";
+    in-out property <string> current-title: "未选择歌曲"; in-out property <string> current-artist: "从歌曲列表选择一首歌曲";
     in-out property <string> current-duration: "0:00"; in-out property <string> current-time: "0:00";
     in-out property <int> current-accent: 0; in-out property <image> current-cover;
     in-out property <bool> current-favorite: false; in-out property <bool> playing: false;
@@ -60,7 +60,7 @@ export component MainWindow inherits Window {
     in-out property <bool> cache-consent-open: false; in-out property <bool> cache-dialog-open: false;
     in-out property <bool> cache-enabled: false; in-out property <string> cache-toggle-label: "启用缓存";
     in-out property <string> cache-usage-text: "0 B / 5.00 GB"; in-out property <string> cache-count-text: "已缓存 0 首 · 失败 0 首";
-    in-out property <bool> cache-has-failed: false; in-out property <bool> settings-open: false;
+    in-out property <bool> cache-has-failed: false; in-out property <bool> cache-can-clear: false; in-out property <bool> settings-open: false;
     in-out property <bool> close-to-tray: true;
     in-out property <string> hotkey-play-pause: "Ctrl+Alt+P";
     in-out property <string> hotkey-previous: "Ctrl+Alt+←";
@@ -78,6 +78,8 @@ export component MainWindow inherits Window {
 
     callback navigate-library();
     callback navigate-history();
+    callback minimize-window();
+    callback toggle-maximize-window();
     callback clear-history-request();
     callback open-settings();
     callback settings-close();
@@ -134,7 +136,7 @@ export component MainWindow inherits Window {
     Rectangle {
         x: 0; y: 0; width: root.width; height: root.height; background: Theme.bg-app;
 
-        title-bar := TitleBar { x: 0; y: 0; width: parent.width; app-icon: root.app-icon; close-requested => { root.close(); } }
+        title-bar := TitleBar { x: 0; y: 0; width: parent.width; app-icon: root.app-icon; minimize-requested => { root.minimize-window(); } maximize-requested => { root.toggle-maximize-window(); } close-requested => { root.close(); } }
 
         AppShell {
             x: 0; y: title-bar.height; width: parent.width; height: parent.height - title-bar.height;
@@ -262,6 +264,7 @@ export component MainWindow inherits Window {
             cache-usage-text: root.cache-usage-text;
             cache-count-text: root.cache-count-text;
             cache-has-failed: root.cache-has-failed;
+            cache-can-clear: root.cache-can-clear;
             playlist-dialog-cancel => { root.playlist-dialog-cancel(); }
             playlist-dialog-confirm(name, description) => { root.playlist-dialog-confirm(name, description); }
             playlist-dialog-delete => { root.playlist-dialog-delete(); }

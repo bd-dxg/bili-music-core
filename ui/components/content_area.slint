@@ -5,9 +5,8 @@ import { SongList } from "song_list.slint";
 import { SearchPage } from "search_page.slint";
 import { QueueOverlay } from "queue_overlay.slint";
 import { BulkActionsBar } from "bulk_actions_bar.slint";
-import { FlatButton } from "controls.slint";
 
-// 主内容区：页头、通知条、批量操作、搜索页/歌曲列表与右侧队列覆盖层。
+// 主内容区：页头、批量操作、搜索页/歌曲列表与右侧队列覆盖层。
 export component ContentArea inherits Rectangle {
     in property <string> page-title;
     in property <string> page-subtitle;
@@ -27,8 +26,6 @@ export component ContentArea inherits Rectangle {
     in property <string> empty-hint;
     in property <bool> loading-more;
     in property <bool> has-more;
-    in property <string> notice-text;
-    in property <bool> notice-error;
     in property <bool> bulk-mode;
     in property <int> bulk-selected-count: 0;
     in property <string> bulk-remove-label: "从歌单移除";
@@ -42,7 +39,6 @@ export component ContentArea inherits Rectangle {
     callback search-submit(string);
     callback search-toggle(string);
     callback search-confirm(int);
-    callback dismiss-notice();
     callback bulk-clear();
     callback bulk-enqueue();
     callback bulk-play-next();
@@ -87,39 +83,6 @@ export component ContentArea inherits Rectangle {
             }
             add-songs-open => {
                 root.add-songs-open();
-            }
-        }
-
-        if (root.notice-text != "") : Rectangle {
-            height: 36px;
-            border-radius: Theme.radius-sm;
-            background: root.notice-error ? Theme.bg-error : Theme.bg-panel;
-            border-width: 1px;
-            border-color: root.notice-error ? Theme.danger : Theme.accent;
-
-            HorizontalLayout {
-                width: parent.width;
-                height: parent.height;
-                padding-left: 12px;
-                padding-right: 6px;
-                spacing: 8px;
-                cross-axis-alignment: center;
-                Text {
-                    text: root.notice-text;
-                    horizontal-stretch: 1;
-                    color: root.notice-error ? Theme.text-error : Theme.text-primary;
-                    font-size: 15px;
-                    overflow: elide;
-                    vertical-alignment: center;
-                }
-                FlatButton {
-                    label: "知道了";
-                    compact: true;
-                    min-width: 56px;
-                    clicked => {
-                        root.dismiss-notice();
-                    }
-                }
             }
         }
 

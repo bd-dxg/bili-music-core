@@ -15,6 +15,11 @@ component QueueRow inherits Rectangle {
     height: 52px;
     border-radius: 7px;
     background: root.item.current ? Theme.accent-soft : (touch.has-hover ? Theme.bg-row-hover : #00000000);
+    accessible-role: button;
+    accessible-label: root.item.title + "，" + root.item.artist;
+    accessible-action-default => {
+        root.clicked();
+    }
 
     // 行点击层声明在操作按钮之前，避免覆盖图标按钮的点击。
     touch := TouchArea {
@@ -60,6 +65,7 @@ component QueueRow inherits Rectangle {
         }
         if (root.can-move-up) : IconButton {
             glyph: "↑";
+            a11y-label: "上移";
             button-size: 22px;
             glyph-size: 14px;
             clicked => {
@@ -68,6 +74,7 @@ component QueueRow inherits Rectangle {
         }
         if (root.can-move-down) : IconButton {
             glyph: "↓";
+            a11y-label: "下移";
             button-size: 22px;
             glyph-size: 14px;
             clicked => {
@@ -76,6 +83,7 @@ component QueueRow inherits Rectangle {
         }
         IconButton {
             glyph: "×";
+            a11y-label: "从队列移除";
             button-size: 22px;
             glyph-size: 15px;
             clicked => {
@@ -129,12 +137,7 @@ export component QueuePanel inherits Rectangle {
                 HorizontalLayout {
                     spacing: 4px;
                     Text {
-                        text: root.queue-count;
-                        color: Theme.text-muted;
-                        font-size: 14px;
-                    }
-                    Text {
-                        text: "首歌曲 · 播放队列";
+                        text: "播放队列 · " + root.queue-count + " 首歌曲";
                         color: Theme.text-muted;
                         font-size: 14px;
                     }
@@ -144,6 +147,7 @@ export component QueuePanel inherits Rectangle {
                 label: "清空";
                 compact: true;
                 min-width: 52px;
+                danger: true;
                 clicked => {
                     root.clear();
                 }
@@ -161,7 +165,17 @@ export component QueuePanel inherits Rectangle {
             height: 1px;
             background: Theme.border;
         }
-        ScrollView {
+        if (root.items.length == 0) : Text {
+            width: parent.width;
+            height: parent.height;
+            text: "播放队列是空的\n在歌曲操作里选择「加入播放队列」或「下一首播放」";
+            color: Theme.text-secondary;
+            font-size: 14px;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            wrap: word-wrap;
+        }
+        if (root.items.length > 0) : ScrollView {
             vertical-stretch: 1;
             content-width: self.width;
             VerticalLayout {

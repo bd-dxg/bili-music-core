@@ -1,0 +1,71 @@
+import { Theme } from "../theme.slint";
+
+// 轻通知 Toast：宽度随文案自适应，成功后 3 秒、错误后 6 秒自动关闭；点击通知可提前关闭。
+export component NoticeToast inherits Rectangle {
+    in property <string> text;
+    in property <bool> error: false;
+    callback dismiss();
+
+    background: #00000000;
+
+    Timer {
+        interval: root.error ? 6000ms : 3000ms;
+        running: root.text != "";
+        triggered => {
+            root.dismiss();
+        }
+    }
+
+    if (root.text != "") : Rectangle {
+        x: 0;
+        y: 12px;
+        width: parent.width;
+        height: 40px;
+        background: #00000000;
+
+        toast := Rectangle {
+            x: (parent.width - self.width) / 2;
+            width: min(body.preferred-width + 2px, parent.width - 32px);
+            height: 40px;
+            border-radius: 20px;
+            background: root.error ? Theme.bg-error : Theme.bg-panel;
+            border-width: 1px;
+            border-color: root.error ? Theme.danger : Theme.accent;
+            accessible-role: button;
+            accessible-label: root.text + "，点击关闭";
+            accessible-action-default => {
+                root.dismiss();
+            }
+
+            body := HorizontalLayout {
+                width: parent.width;
+                height: parent.height;
+                padding-left: 14px;
+                padding-right: 14px;
+                spacing: 8px;
+                cross-axis-alignment: center;
+
+                Rectangle {
+                    width: 8px;
+                    height: 8px;
+                    border-radius: 4px;
+                    background: root.error ? Theme.danger : Theme.accent;
+                }
+                Text {
+                    text: root.text;
+                    horizontal-stretch: 1;
+                    color: root.error ? Theme.text-error : Theme.text-primary;
+                    font-size: 14px;
+                    overflow: elide;
+                    vertical-alignment: center;
+                    accessible-role: none;
+                }
+            }
+            touch := TouchArea {
+                clicked => {
+                    root.dismiss();
+                }
+            }
+        }
+    }
+}

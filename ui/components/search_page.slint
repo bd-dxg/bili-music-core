@@ -12,6 +12,13 @@ component SearchResultRow inherits Rectangle {
     height: 58px;
     border-radius: 6px;
     background: root.item.selected ? Theme.accent-soft : (row-touch.has-hover && !root.item.in_library ? Theme.bg-row-hover : #00000000);
+    accessible-role: checkbox;
+    accessible-label: root.item.title + "，" + root.item.artist;
+    accessible-action-default => {
+        if (!root.item.in_library) {
+            root.clicked();
+        }
+    }
 
     row-touch := TouchArea {
         x: 0;
@@ -99,10 +106,11 @@ component SearchResultRow inherits Rectangle {
             vertical-alignment: center;
         }
         if (root.item.in_library) : Text {
-            text: "已在音乐库";
+            text: "已添加";
             color: Theme.text-muted;
             font-size: 14px;
             vertical-alignment: center;
+            accessible-role: none;
         }
     }
 }
@@ -130,7 +138,7 @@ export component SearchPage inherits Rectangle {
         spacing: 10px;
 
         Text {
-            text: "输入关键词、BV 号或 B 站视频链接（支持 b23.tv 短链），搜索后勾选要添加的歌曲。播放地址只在播放时获取，不会写入音乐库。";
+            text: "输入关键词、BV 号或 B 站视频链接（支持 b23.tv 短链），搜索后勾选歌曲添加到歌单。";
             color: Theme.text-muted;
             font-size: 14px;
             wrap: word-wrap;
@@ -153,7 +161,7 @@ export component SearchPage inherits Rectangle {
                     width: parent.width - 24px;
                     height: parent.height;
                     vertical-alignment: center;
-                    text: root.query == "" ? "输入关键词、BV 号或 B 站视频链接" : "";
+                    text: root.query == "" ? "输入关键词、BV 号或视频链接" : "";
                     color: Theme.text-muted;
                     font-size: 15px;
                     overflow: elide;
@@ -167,6 +175,7 @@ export component SearchPage inherits Rectangle {
                     text <=> root.query;
                     color: Theme.text-primary;
                     font-size: 15px;
+                    accessible-label: "搜索内容";
                     accepted => {
                         root.submit(root.query);
                     }
@@ -205,7 +214,7 @@ export component SearchPage inherits Rectangle {
             if (!root.searching && root.results.length == 0 && !root.has-searched) : Text {
                 width: parent.width;
                 height: parent.height;
-                text: "支持关键词（如 夜航星）、BV 号（如 BV1GJ411x7h7）或视频链接";
+                text: "试试搜索「夜航星」、BV1GJ411x7h7 或贴入视频链接";
                 color: Theme.text-secondary;
                 font-size: 15px;
                 horizontal-alignment: center;
@@ -249,7 +258,8 @@ export component SearchPage inherits Rectangle {
             }
             FlatButton {
                 label: root.submitting ? "添加中…" : "添加到歌单";
-                primary: true;
+                primary: root.selected-count > 0 && !root.submitting;
+                enabled: root.selected-count > 0 && !root.submitting;
                 min-width: 112px;
                 clicked => {
                     root.target-id = root.playlists.length > 0 ? root.playlists[0].id : -1;

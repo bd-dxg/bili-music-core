@@ -65,6 +65,7 @@ export component ConfirmDialog inherits Rectangle {
                         FlatButton {
                             label: root.confirm-label;
                             primary: true;
+                            danger: true;
                             min-width: 96px;
                             clicked => {
                                 root.confirm();

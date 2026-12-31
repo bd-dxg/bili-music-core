@@ -1,15 +1,17 @@
 import { Theme } from "../theme.slint";
 
-// 无边框窗口的自绘标题条：左侧应用图标与应用名，右侧仅保留关闭按钮。
+// 无边框窗口的自绘标题条：左侧应用图标与应用名，右侧最小化/最大化/关闭。
 export component TitleBar inherits Rectangle {
     in property <image> app-icon;
+    callback minimize-requested();
+    callback maximize-requested();
     callback close-requested();
 
-    property <length> close-width: 46px;
+    property <length> control-width: 46px;
     height: 36px;
     background: Theme.bg-app;
 
-    // 整条标题栏可拖动窗口；关闭按钮作为上层兄弟元素，不触发拖动。
+    // 整条标题栏可拖动窗口；右侧按钮作为上层兄弟元素，不触发拖动。
     WindowMoveArea {
         x: 0;
         y: 0;
@@ -22,7 +24,7 @@ export component TitleBar inherits Rectangle {
             width: parent.width;
             height: parent.height;
             padding-left: 12px;
-            padding-right: root.close-width;
+            padding-right: root.control-width * 3;
             spacing: 8px;
             cross-axis-alignment: center;
 
@@ -46,11 +48,67 @@ export component TitleBar inherits Rectangle {
     }
 
     Rectangle {
-        x: parent.width - root.close-width;
+        x: parent.width - root.control-width * 3;
         y: 0;
-        width: root.close-width;
+        width: root.control-width;
         height: parent.height;
-        background: close-touch.has-hover ? Theme.danger-solid : #00000000;
+        background: min-touch.pressed ? Theme.bg-row-selected : (min-touch.has-hover ? Theme.bg-row-hover : #00000000);
+        accessible-role: button;
+        accessible-label: "最小化";
+        accessible-action-default => {
+            root.minimize-requested();
+        }
+
+        Rectangle {
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            width: 10px;
+            height: 1.5px;
+            background: Theme.text-secondary;
+        }
+
+        min-touch := TouchArea {
+            clicked => {
+                root.minimize-requested();
+            }
+        }
+    }
+
+    Rectangle {
+        x: parent.width - root.control-width * 2;
+        y: 0;
+        width: root.control-width;
+        height: parent.height;
+        background: max-touch.pressed ? Theme.bg-row-selected : (max-touch.has-hover ? Theme.bg-row-hover : #00000000);
+        accessible-role: button;
+        accessible-label: "最大化或还原";
+        accessible-action-default => {
+            root.maximize-requested();
+        }
+
+        Rectangle {
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            width: 10px;
+            height: 10px;
+            border-width: 1px;
+            border-color: Theme.text-secondary;
+            background: #00000000;
+        }
+
+        max-touch := TouchArea {
+            clicked => {
+                root.maximize-requested();
+            }
+        }
+    }
+
+    Rectangle {
+        x: parent.width - root.control-width;
+        y: 0;
+        width: root.control-width;
+        height: parent.height;
+        background: close-touch.pressed ? Theme.danger-solid : (close-touch.has-hover ? Theme.danger-solid : #00000000);
         accessible-role: button;
         accessible-label: "关闭";
         accessible-action-default => {

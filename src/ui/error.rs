@@ -71,7 +71,7 @@ fn friendly_music_error(err: &MusicError) -> String {
         }
         MusicError::SongNotFound(_) => "歌曲不存在，可能已被删除".to_string(),
         MusicError::PlaylistNotFound(_) => "歌单不存在，可能已被删除".to_string(),
-        MusicError::DuplicateSong { .. } => "歌曲已在音乐库中".to_string(),
+        MusicError::DuplicateSong { .. } => "歌曲已添加".to_string(),
         MusicError::DuplicatePlaylistSong { .. } => {
             "歌曲已在所选歌单中".to_string()
         }
@@ -93,7 +93,7 @@ fn friendly_music_error(err: &MusicError) -> String {
             format!("音乐库不可用：{msg}")
         }
         MusicError::Storage(StorageError::NotFound(_)) => "记录不存在，请刷新后重试".to_string(),
-        MusicError::Storage(StorageError::DuplicateSong { .. }) => "歌曲已在音乐库中".to_string(),
+        MusicError::Storage(StorageError::DuplicateSong { .. }) => "歌曲已添加".to_string(),
         MusicError::Storage(StorageError::DuplicatePlaylistSong { .. }) => {
             "歌曲已在所选歌单中".to_string()
         }
