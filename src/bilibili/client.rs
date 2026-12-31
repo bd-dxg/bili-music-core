@@ -1,103 +1,12 @@
+//! B 站 HTTP 客户端：负责 view / playurl 请求与登录会话，不长期保存播放 URL。
+
 use crate::audio_core::source::ResolvedAudio;
-use crate::bilibili::models::{ApiEnvelope, DashAudio, PlayData, VideoInfo};
-use std::collections::HashSet;
+use crate::bilibili::constants::{USER_AGENT, WEB_ORIGIN, WEB_ORIGIN_BARE};
+use crate::bilibili::error::{BilibiliError, valid_bvid};
+use crate::bilibili::models::{ApiEnvelope, PlayData, VideoCard, VideoInfo};
 use std::time::Duration;
 
-pub const USER_AGENT: &str = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/140.0.0.0 Safari/537.36";
-const WEB_ORIGIN: &str = "https://www.bilibili.com/";
 const API_ORIGIN: &str = "https://api.bilibili.com";
-
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub enum BilibiliError {
-    InvalidBvid,
-    InvalidInput(String),
-    Http(u16),
-    Network(String),
-    Api { code: i64, message: String },
-    AccessRestricted,
-    PreviewOnly,
-    NoSupportedAudio(String),
-    Parse(String),
-}
-
-impl std::fmt::Display for BilibiliError {
-    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
-        match self {
-            Self::InvalidBvid => write!(f, "无效的 BV 号"),
-            Self::InvalidInput(msg) => write!(f, "无效输入: {msg}"),
-            Self::Http(status) => write!(f, "B 站接口返回 HTTP {status}"),
-            Self::Network(msg) => write!(f, "B 站接口网络错误: {msg}"),
-            Self::Api { code, message } => write!(f, "B 站接口错误 {code}: {message}"),
-            Self::AccessRestricted => write!(f, "该音源受访问权限限制"),
-            Self::PreviewOnly => write!(f, "仅提供试看片段，拒绝播放"),
-            Self::NoSupportedAudio(detail) => write!(f, "没有 Symphonia 可解码的音轨: {detail}"),
-            Self::Parse(msg) => write!(f, "解析 B 站响应失败: {msg}"),
-        }
-    }
-}
-
-pub fn valid_bvid(value: &str) -> bool {
-    value.len() == 12
-        && value.starts_with("BV")
-        && value[2..].chars().all(|c| c.is_ascii_alphanumeric())
-}
-
-fn valid_https_url(raw: &str) -> bool {
-    reqwest::Url::parse(raw).is_ok_and(|url| {
-        url.scheme() == "https"
-            && url.host_str().is_some()
-            && url.username().is_empty()
-            && url.password().is_none()
-    })
-}
-
-/// 从 playurl 的 dash.audio 中选择 Symphonia 可解码的 AAC-LC（mp4a.40.2）音轨；
-/// 跳过 HE-AAC（mp4a.40.5，Symphonia 0.6 不支持）。
-pub fn select_aac_lc(audio: &[DashAudio]) -> Result<ResolvedAudio, BilibiliError> {
-    let mut codecs_seen: Vec<String> = Vec::new();
-    let mut candidates: Vec<&DashAudio> = Vec::new();
-    for track in audio {
-        if !codecs_seen.iter().any(|c| c == &track.codecs) {
-            codecs_seen.push(track.codecs.clone());
-        }
-        if track.codecs.eq_ignore_ascii_case("mp4a.40.2")
-            && !track.main_url().is_empty()
-            && valid_https_url(track.main_url())
-        {
-            candidates.push(track);
-        }
-    }
-    let Some(best) = candidates.into_iter().max_by_key(|track| track.bandwidth) else {
-        let detail = if codecs_seen.is_empty() {
-            "音轨列表为空".to_string()
-        } else {
-            format!("仅包含不受支持的编码: {}", codecs_seen.join(", "))
-        };
-        return Err(BilibiliError::NoSupportedAudio(detail));
-    };
-
-    let mut urls = Vec::new();
-    let mut seen = HashSet::new();
-    for raw in std::iter::once(best.main_url()).chain(best.backups().iter().map(String::as_str)) {
-        if valid_https_url(raw) && seen.insert(raw.to_string()) {
-            urls.push(raw.to_string());
-        }
-    }
-    if urls.is_empty() {
-        return Err(BilibiliError::NoSupportedAudio(
-            "音轨地址无效或不是 HTTPS".to_string(),
-        ));
-    }
-    Ok(ResolvedAudio {
-        urls,
-        headers: vec![
-            ("User-Agent".into(), USER_AGENT.into()),
-            ("Referer".into(), WEB_ORIGIN.into()),
-            ("Origin".into(), "https://www.bilibili.com".into()),
-        ],
-        ..ResolvedAudio::default()
-    })
-}
 
 /// B 站客户端：负责 video/view 与 playurl 请求，不长期保存播放 URL。
 pub struct BilibiliClient {
@@ -119,7 +28,7 @@ impl BilibiliClient {
         );
         headers.insert(
             reqwest::header::ORIGIN,
-            reqwest::header::HeaderValue::from_static("https://www.bilibili.com"),
+            reqwest::header::HeaderValue::from_static(WEB_ORIGIN_BARE),
         );
         headers.insert(
             reqwest::header::REFERER,
@@ -239,6 +148,25 @@ impl BilibiliClient {
             .ok_or_else(|| BilibiliError::Parse("view 响应缺少 data".into()))
     }
 
+    /// 把视频展开为可添加的歌曲列表：多 P 视频逐个分 P 展开，单 P 只返回一条。
+    pub async fn video_cards(&self, bvid: &str) -> Result<Vec<VideoCard>, BilibiliError> {
+        let info = self.video_info(bvid).await?;
+        Ok(crate::bilibili::pages::expand_cards(&info, bvid))
+    }
+
+    /// 按分 P 序号取对应歌曲卡片；`page` 为 None 时取第一 P。
+    pub async fn video_card_at(
+        &self,
+        bvid: &str,
+        page: Option<u32>,
+    ) -> Result<VideoCard, BilibiliError> {
+        let Some(page) = page else {
+            return self.video_card(bvid).await;
+        };
+        let info = self.video_info(bvid).await?;
+        crate::bilibili::pages::card_at_page(&info, bvid, page)
+    }
+
     /// 解析可播放音源；`cid` 为空时取视频第一 P 的 CID。
     pub async fn resolve_audio(
         &self,
@@ -277,7 +205,7 @@ impl BilibiliClient {
         let dash = play
             .dash
             .ok_or_else(|| BilibiliError::NoSupportedAudio("未返回 DASH 音轨".into()))?;
-        select_aac_lc(&dash.audio)
+        crate::bilibili::audio::select_aac_lc(&dash.audio)
     }
 }
 

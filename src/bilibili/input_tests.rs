@@ -16,7 +16,6 @@ fn recognizes_direct_bvid_and_text_bvid() {
 fn recognizes_bilibili_video_links() {
     for raw in [
         "https://www.bilibili.com/video/BV1GJ411x7h7",
-        "https://m.bilibili.com/video/BV1GJ411x7h7?p=1&share_source=copy",
         "https://bilibili.com/video/BV1GJ411x7h7/?spm_id_from=333",
         "分享【标题】 https://www.bilibili.com/video/BV1GJ411x7h7?vd_source=123 快来听",
     ] {
@@ -26,6 +25,14 @@ fn recognizes_bilibili_video_links() {
             "input: {raw}"
         );
     }
+    // 带 p 参数时保留分 P 序号，供直接定位到该分 P。
+    assert_eq!(
+        parse_video_input("https://m.bilibili.com/video/BV1GJ411x7h7?p=1&share_source=copy"),
+        VideoInput::BvidPage {
+            bvid: "BV1GJ411x7h7".to_string(),
+            page: 1
+        }
+    );
 }
 
 #[test]

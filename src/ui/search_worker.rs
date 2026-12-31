@@ -132,17 +132,17 @@ impl SearchSource for BilibiliSearchSource {
             VideoInput::Keyword(keyword) => self
                 .runtime
                 .block_on(self.client.search_video_cards(&keyword)),
-            VideoInput::Bvid(bvid) => self
+            // 裸 BV 号：多 P 视频展开成多首供用户勾选。
+            VideoInput::Bvid(bvid) => self.runtime.block_on(self.client.video_cards(&bvid)),
+            // 带 p= 的链接：直接定位到该分 P，只返回这一首。
+            VideoInput::BvidPage { bvid, page } => self
                 .runtime
-                .block_on(self.client.video_card(&bvid))
+                .block_on(self.client.video_card_at(&bvid, Some(page)))
                 .map(|card| vec![card]),
-            VideoInput::ShortLink(link) => self
-                .runtime
-                .block_on(async {
-                    let bvid = self.client.resolve_short_bvid(&link).await?;
-                    self.client.video_card(&bvid).await
-                })
-                .map(|card| vec![card]),
+            VideoInput::ShortLink(link) => self.runtime.block_on(async {
+                let bvid = self.client.resolve_short_bvid(&link).await?;
+                self.client.video_cards(&bvid).await
+            }),
             VideoInput::Invalid(message) => return Err(UiError { message }),
         };
         result.map_err(|err| bilibili_error(err, "搜索歌曲"))

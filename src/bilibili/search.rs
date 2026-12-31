@@ -1,7 +1,9 @@
 use std::collections::HashSet;
 use std::time::Duration;
 
-use crate::bilibili::client::{BilibiliClient, BilibiliError, USER_AGENT};
+use crate::bilibili::client::BilibiliClient;
+use crate::bilibili::constants::USER_AGENT;
+use crate::bilibili::error::BilibiliError;
 use crate::bilibili::input::{
     bvid_from_url, clean_title, is_allowed_bilibili_link, normalize_cover,
 };
@@ -71,7 +73,7 @@ impl BilibiliClient {
             .into_iter()
             .flatten()
             .filter(|item| item.item_type.is_empty() || item.item_type == "video")
-            .filter(|item| crate::bilibili::client::valid_bvid(&item.bvid))
+            .filter(|item| crate::bilibili::error::valid_bvid(&item.bvid))
             .take(SEARCH_LIMIT)
             .map(|item| SearchDataItem {
                 bvid: item.bvid,
@@ -193,7 +195,7 @@ pub struct SearchDataItem {
 }
 
 pub(crate) fn video_card_from_info(info: VideoInfo, requested_bvid: &str) -> VideoCard {
-    let bvid = if crate::bilibili::client::valid_bvid(&info.bvid) {
+    let bvid = if crate::bilibili::error::valid_bvid(&info.bvid) {
         info.bvid
     } else {
         requested_bvid.to_string()
