@@ -76,6 +76,59 @@ fn clear_history_requires_confirm_and_refreshes_view() {
 }
 
 #[test]
+fn history_song_can_be_added_to_playlist_from_song_actions() {
+    let (mut harness, ids) = harness_with_history();
+    let commands = harness.state.navigate_history();
+    harness.drive(commands);
+
+    harness.state.open_create_playlist_dialog();
+    let commands = harness.state.confirm_playlist_dialog("稍后再听", "");
+    harness.drive(commands);
+    let playlist_id = harness
+        .state
+        .playlists
+        .iter()
+        .find(|playlist| playlist.name == "稍后再听")
+        .unwrap()
+        .id;
+
+    // 创建歌单后当前视图切到该歌单，这里回到最近播放再添加。
+    let commands = harness.state.navigate_history();
+    harness.drive(commands);
+
+    harness.state.open_song_actions(ids[0]);
+    assert!(!harness.snapshot().song_actions_can_remove);
+    let commands = harness.state.add_song_to_playlist_from_actions(playlist_id);
+    harness.drive(commands);
+
+    let song_ids: Vec<i64> = harness
+        .service
+        .playlists()
+        .playlist_songs(playlist_id)
+        .unwrap()
+        .into_iter()
+        .map(|item| item.song.id)
+        .collect();
+    assert_eq!(song_ids, vec![ids[0]]);
+    let playlist_item = harness
+        .state
+        .playlists
+        .iter()
+        .find(|playlist| playlist.id == playlist_id)
+        .unwrap();
+    assert_eq!(playlist_item.song_count, 1);
+    assert!(harness.state.song_actions.is_none());
+    assert!(
+        harness
+            .state
+            .notice
+            .as_ref()
+            .is_some_and(|notice| notice.text.contains("已添加 1 首歌曲"))
+    );
+    assert_eq!(harness.state.active_view, ActiveView::History);
+}
+
+#[test]
 fn deleting_song_removes_it_from_history_view() {
     let (mut harness, ids) = harness_with_history();
     let commands = harness.state.navigate_history();

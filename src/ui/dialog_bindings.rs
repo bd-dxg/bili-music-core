@@ -126,6 +126,18 @@ impl UiController {
         }
         {
             let ctrl = Rc::clone(self);
+            ui.on_song_actions_add_to_playlist(move |playlist_id| {
+                if let Some(ui) = ctrl.ui.upgrade() {
+                    let id = i64::from(playlist_id);
+                    let commands = ctrl.with_state(|state| {
+                        state.add_song_to_playlist_from_actions(id)
+                    });
+                    ctrl.apply_commands(&ui, commands);
+                }
+            });
+        }
+        {
+            let ctrl = Rc::clone(self);
             ui.on_add_songs_open(move || {
                 if let Some(ui) = ctrl.ui.upgrade() {
                     let commands = ctrl.with_state(|state| state.open_add_songs_dialog());
