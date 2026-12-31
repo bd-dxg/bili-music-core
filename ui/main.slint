@@ -78,8 +78,6 @@ export component MainWindow inherits Window {
 
     callback navigate-library();
     callback navigate-history();
-    callback minimize-window();
-    callback toggle-maximize-window();
     callback clear-history-request();
     callback open-settings();
     callback settings-close();
@@ -136,7 +134,7 @@ export component MainWindow inherits Window {
     Rectangle {
         x: 0; y: 0; width: root.width; height: root.height; background: Theme.bg-app;
 
-        title-bar := TitleBar { x: 0; y: 0; width: parent.width; app-icon: root.app-icon; minimize-requested => { root.minimize-window(); } maximize-requested => { root.toggle-maximize-window(); } close-requested => { root.close(); } }
+        title-bar := TitleBar { x: 0; y: 0; width: parent.width; app-icon: root.app-icon; close-requested => { root.close(); } }
 
         AppShell {
             x: 0; y: title-bar.height; width: parent.width; height: parent.height - title-bar.height;
