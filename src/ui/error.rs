@@ -73,7 +73,7 @@ fn friendly_music_error(err: &MusicError) -> String {
         MusicError::PlaylistNotFound(_) => "歌单不存在，可能已被删除".to_string(),
         MusicError::DuplicateSong { .. } => "歌曲已在音乐库中".to_string(),
         MusicError::DuplicatePlaylistSong { .. } => {
-            "所选歌曲中包含歌单里已有的歌曲，请重新选择".to_string()
+            "歌曲已在所选歌单中".to_string()
         }
         MusicError::InvalidPlaylistOrder(_) => "歌单歌曲顺序无效".to_string(),
         MusicError::Storage(StorageError::Sqlite(e)) => {
@@ -95,7 +95,7 @@ fn friendly_music_error(err: &MusicError) -> String {
         MusicError::Storage(StorageError::NotFound(_)) => "记录不存在，请刷新后重试".to_string(),
         MusicError::Storage(StorageError::DuplicateSong { .. }) => "歌曲已在音乐库中".to_string(),
         MusicError::Storage(StorageError::DuplicatePlaylistSong { .. }) => {
-            "所选歌曲中包含歌单里已有的歌曲，请重新选择".to_string()
+            "歌曲已在所选歌单中".to_string()
         }
     }
 }

@@ -1,14 +1,20 @@
 import { Theme } from "../theme.slint";
 import { FlatButton } from "controls.slint";
+import { PlaylistItem } from "../types.slint";
+import { PlaylistTargetDialog } from "playlist_target_dialog.slint";
 
 export component SongActionsDialog inherits Rectangle {
     in property <string> song-title;
     in property <bool> can-remove-from-playlist: false;
     in property <string> remove-label: "从当前歌单移除";
+    in property <[PlaylistItem]> playlists: [];
+    property <bool> picker-open: false;
+    property <int> target-id: -1;
     callback cancel();
     callback remove-from-playlist();
     callback enqueue();
     callback play-next();
+    callback add-to-playlist(int);
 
     background: #99000000;
 
@@ -29,7 +35,7 @@ export component SongActionsDialog inherits Rectangle {
 
             Rectangle {
                 width: 370px;
-                height: 380px;
+                height: 430px;
                 border-radius: Theme.radius-md;
                 background: Theme.bg-panel;
                 border-width: 1px;
@@ -69,6 +75,13 @@ export component SongActionsDialog inherits Rectangle {
                             root.play-next();
                         }
                     }
+                    FlatButton {
+                        label: "添加到歌单";
+                        clicked => {
+                            root.target-id = root.playlists.length > 0 ? root.playlists[0].id : -1;
+                            root.picker-open = true;
+                        }
+                    }
                     if (root.can-remove-from-playlist) : FlatButton {
                         label: root.remove-label;
                         clicked => {
@@ -90,6 +103,25 @@ export component SongActionsDialog inherits Rectangle {
                     }
                 }
             }
+        }
+    }
+
+    if (root.picker-open) : PlaylistTargetDialog {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        height: parent.height;
+        playlists: root.playlists;
+        target-id: root.target-id;
+        select(id) => {
+            root.target-id = id;
+        }
+        cancel => {
+            root.picker-open = false;
+        }
+        confirm(target) => {
+            root.picker-open = false;
+            root.add-to-playlist(target);
         }
     }
 }

@@ -81,7 +81,7 @@ fn add_songs_multi_select_preserves_order_and_duplicate_rule() {
     );
     let follow_ups = harness.state.handle_event(event);
     let dialog = harness.state.add_dialog.as_ref().unwrap();
-    assert!(dialog.error.contains("已有"));
+    assert!(dialog.error.contains("已在所选歌单中"));
     assert_eq!(ordered_ids(&harness, playlist.id), chosen);
     assert_eq!(harness.service.library().song_count().unwrap(), 3);
     harness.drive(follow_ups);

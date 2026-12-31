@@ -152,6 +152,23 @@ impl AppState {
         self.song_actions = None;
     }
 
+    /// 把当前操作弹窗里的歌曲添加到指定歌单。
+    pub(crate) fn add_song_to_playlist_from_actions(
+        &mut self,
+        playlist_id: i64,
+    ) -> Vec<WorkerCommand> {
+        if self.blocked_by_fatal() || playlist_id <= 0 {
+            return Vec::new();
+        }
+        let Some(actions) = self.song_actions.take() else {
+            return Vec::new();
+        };
+        vec![WorkerCommand::AddSongsToPlaylist {
+            playlist_id,
+            song_ids: vec![actions.song_id],
+        }]
+    }
+
     pub(crate) fn remove_song_from_playlist_action(&mut self) -> Vec<WorkerCommand> {
         let Some(actions) = self.song_actions.take() else {
             return Vec::new();

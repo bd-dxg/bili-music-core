@@ -114,6 +114,7 @@ export component MainWindow inherits Window {
     callback confirm-cancel(); callback confirm-accept();
     callback song-actions-cancel(); callback song-actions-remove();
     callback song-actions-enqueue(); callback song-actions-play-next();
+    callback song-actions-add-to-playlist(int);
     callback add-songs-open();
     callback add-songs-close();
     callback add-songs-toggle(int);
@@ -232,6 +233,7 @@ export component MainWindow inherits Window {
             song-actions-title: root.song-actions-title;
             song-actions-can-remove: root.song-actions-can-remove;
             song-actions-remove-label <=> root.song-actions-remove-label;
+            playlists: root.playlists;
             add-dialog-open: root.add-dialog-open;
             add-dialog-playlist: root.add-dialog-playlist;
             add-dialog-error: root.add-dialog-error;
@@ -269,6 +271,7 @@ export component MainWindow inherits Window {
             song-actions-remove => { root.song-actions-remove(); }
             song-actions-enqueue => { root.song-actions-enqueue(); }
             song-actions-play-next => { root.song-actions-play-next(); }
+            song-actions-add-to-playlist(id) => { root.song-actions-add-to-playlist(id); }
             add-songs-close => { root.add-songs-close(); }
             add-songs-toggle(id) => { root.add-songs-toggle(id); }
             add-songs-confirm => { root.add-songs-confirm(); }

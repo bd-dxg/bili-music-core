@@ -1,4 +1,4 @@
-import { SelectableSong } from "../types.slint";
+import { SelectableSong, PlaylistItem } from "../types.slint";
 import { LibraryDialogs } from "library_dialogs.slint";
 import { UtilityDialogs } from "utility_dialogs.slint";
 
@@ -25,6 +25,7 @@ export component MainDialogs inherits Rectangle {
     in property <string> song-actions-title: "";
     in property <bool> song-actions-can-remove: false;
     in property <string> song-actions-remove-label: "";
+    in property <[PlaylistItem]> playlists: [];
 
     in property <bool> add-dialog-open: false;
     in property <string> add-dialog-playlist: "";
@@ -65,6 +66,7 @@ export component MainDialogs inherits Rectangle {
     callback song-actions-remove();
     callback song-actions-enqueue();
     callback song-actions-play-next();
+    callback song-actions-add-to-playlist(int);
     callback add-songs-close();
     callback add-songs-toggle(int);
     callback add-songs-confirm();
@@ -102,6 +104,7 @@ export component MainDialogs inherits Rectangle {
         song-actions-title: root.song-actions-title;
         song-actions-can-remove: root.song-actions-can-remove;
         song-actions-remove-label: root.song-actions-remove-label;
+        playlists: root.playlists;
         add-dialog-open: root.add-dialog-open;
         add-dialog-playlist: root.add-dialog-playlist;
         add-dialog-error: root.add-dialog-error;
@@ -117,6 +120,7 @@ export component MainDialogs inherits Rectangle {
         song-actions-remove => { root.song-actions-remove(); }
         song-actions-enqueue => { root.song-actions-enqueue(); }
         song-actions-play-next => { root.song-actions-play-next(); }
+        song-actions-add-to-playlist(id) => { root.song-actions-add-to-playlist(id); }
         add-songs-close => { root.add-songs-close(); }
         add-songs-toggle(id) => { root.add-songs-toggle(id); }
         add-songs-confirm => { root.add-songs-confirm(); }

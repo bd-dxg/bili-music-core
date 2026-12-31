@@ -1,5 +1,5 @@
 import { Theme } from "../theme.slint";
-import { SelectableSong } from "../types.slint";
+import { SelectableSong, PlaylistItem } from "../types.slint";
 import { PlaylistDialog } from "playlist_dialog.slint";
 import { ConfirmDialog } from "confirm_dialog.slint";
 import { SongActionsDialog } from "song_actions_dialog.slint";
@@ -23,6 +23,7 @@ export component LibraryDialogs inherits Rectangle {
     in property <string> song-actions-title;
     in property <bool> song-actions-can-remove;
     in property <string> song-actions-remove-label;
+    in property <[PlaylistItem]> playlists: [];
     in property <bool> add-dialog-open;
     in property <string> add-dialog-playlist;
     in property <string> add-dialog-error;
@@ -39,6 +40,7 @@ export component LibraryDialogs inherits Rectangle {
     callback song-actions-remove();
     callback song-actions-enqueue();
     callback song-actions-play-next();
+    callback song-actions-add-to-playlist(int);
     callback add-songs-close();
     callback add-songs-toggle(int);
     callback add-songs-confirm();
@@ -90,6 +92,7 @@ export component LibraryDialogs inherits Rectangle {
         song-title: root.song-actions-title;
         can-remove-from-playlist: root.song-actions-can-remove;
         remove-label: root.song-actions-remove-label;
+        playlists: root.playlists;
         cancel => {
             root.song-actions-cancel();
         }
@@ -101,6 +104,9 @@ export component LibraryDialogs inherits Rectangle {
         }
         play-next => {
             root.song-actions-play-next();
+        }
+        add-to-playlist(playlist-id) => {
+            root.song-actions-add-to-playlist(playlist-id);
         }
     }
 
