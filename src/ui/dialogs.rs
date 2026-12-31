@@ -79,7 +79,7 @@ impl AppState {
             action: ConfirmAction::DeletePlaylist { id },
             title: "删除歌单".to_string(),
             message: format!(
-                "确定要删除歌单「{name}」吗？歌单中的歌曲不会被删除，仅移除歌单与歌曲的关联。"
+                "确定要删除歌单「{name}」吗？只属于这个歌单的歌曲会从本地一并移除，同时在其他歌单或「我喜欢的」中的歌曲会保留。"
             ),
             confirm_label: "删除歌单".to_string(),
         });
@@ -108,7 +108,6 @@ impl AppState {
             return Vec::new();
         }
         match dialog.action {
-            ConfirmAction::DeleteSong { id } => vec![WorkerCommand::DeleteSong { id }],
             ConfirmAction::DeletePlaylist { id } => vec![WorkerCommand::DeletePlaylist { id }],
             ConfirmAction::ClearCache => Vec::new(),
             ConfirmAction::ClearHistory => vec![WorkerCommand::ClearHistory],
@@ -167,35 +166,6 @@ impl AppState {
             playlist_id,
             song_id: actions.song_id,
         }]
-    }
-
-    pub(crate) fn delete_song_from_actions(&mut self) {
-        let Some(actions) = self.song_actions.take() else {
-            return;
-        };
-        let Some(song) = self
-            .songs
-            .iter()
-            .find(|song| song.id == actions.song_id)
-            .cloned()
-            .or_else(|| {
-                self.current_song
-                    .as_ref()
-                    .filter(|song| song.id == actions.song_id)
-                    .cloned()
-            })
-        else {
-            return;
-        };
-        self.confirm_dialog = Some(ConfirmDialogState {
-            action: ConfirmAction::DeleteSong { id: song.id },
-            title: "删除歌曲".to_string(),
-            message: format!(
-                "确定要从音乐库删除「{}」吗？该歌曲的收藏和所有歌单中的关联也会一并移除。",
-                song.title
-            ),
-            confirm_label: "删除歌曲".to_string(),
-        });
     }
 
     pub(crate) fn open_add_songs_dialog(&mut self) -> Vec<WorkerCommand> {

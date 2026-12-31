@@ -33,6 +33,7 @@ export component MainWindow inherits Window {
     in-out property <bool> notice-error: false;
     in-out property <bool> bulk-mode: false;
     in-out property <int> bulk-selected-count: 0;
+    in-out property <string> bulk-remove-label: "从歌单移除";
     in-out property <string> current-title: "未选择歌曲"; in-out property <string> current-artist: "从音乐库选择一首歌曲";
     in-out property <string> current-duration: "0:00"; in-out property <string> current-time: "0:00";
     in-out property <int> current-accent: 0; in-out property <image> current-cover;
@@ -48,7 +49,7 @@ export component MainWindow inherits Window {
     in-out property <bool> confirm-open: false; in-out property <string> confirm-title: "";
     in-out property <string> confirm-message: ""; in-out property <string> confirm-label: "确认";
     in-out property <bool> song-actions-open: false; in-out property <string> song-actions-title: "";
-    in-out property <bool> song-actions-can-remove: false; in-out property <bool> add-dialog-open: false;
+    in-out property <bool> song-actions-can-remove: false; in-out property <string> song-actions-remove-label: ""; in-out property <bool> add-dialog-open: false;
     in-out property <string> add-dialog-playlist: ""; in-out property <string> add-dialog-error: "";
     in-out property <bool> add-dialog-loading: false; in-out property <int> add-dialog-selected-count: 0;
     in-out property <[SelectableSong]> add-dialog-candidates: [];
@@ -113,7 +114,6 @@ export component MainWindow inherits Window {
     callback confirm-cancel(); callback confirm-accept();
     callback song-actions-cancel(); callback song-actions-remove();
     callback song-actions-enqueue(); callback song-actions-play-next();
-    callback song-actions-delete();
     callback add-songs-open();
     callback add-songs-close();
     callback add-songs-toggle(int);
@@ -161,6 +161,7 @@ export component MainWindow inherits Window {
             notice-error: root.notice-error;
             bulk-mode: root.bulk-mode;
             bulk-selected-count: root.bulk-selected-count;
+            bulk-remove-label: root.bulk-remove-label;
             cache-enabled: root.cache-enabled;
             current-title: root.current-title;
             current-artist: root.current-artist;
@@ -230,6 +231,7 @@ export component MainWindow inherits Window {
             song-actions-open: root.song-actions-open;
             song-actions-title: root.song-actions-title;
             song-actions-can-remove: root.song-actions-can-remove;
+            song-actions-remove-label <=> root.song-actions-remove-label;
             add-dialog-open: root.add-dialog-open;
             add-dialog-playlist: root.add-dialog-playlist;
             add-dialog-error: root.add-dialog-error;
@@ -267,7 +269,6 @@ export component MainWindow inherits Window {
             song-actions-remove => { root.song-actions-remove(); }
             song-actions-enqueue => { root.song-actions-enqueue(); }
             song-actions-play-next => { root.song-actions-play-next(); }
-            song-actions-delete => { root.song-actions-delete(); }
             add-songs-close => { root.add-songs-close(); }
             add-songs-toggle(id) => { root.add-songs-toggle(id); }
             add-songs-confirm => { root.add-songs-confirm(); }

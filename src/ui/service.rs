@@ -90,16 +90,20 @@ pub(crate) fn execute(service: &MusicService, command: WorkerCommand) -> WorkerE
             WorkerEvent::PlaylistsLoaded { token, result }
         }
         WorkerCommand::SetFavorite { song_id, favorite } => {
+            let mut deleted_songs = Vec::new();
             let result = if favorite {
-                service.favorites().add(song_id)
+                service.favorites().add(song_id).map(|_| ())
             } else {
-                service.favorites().remove(song_id)
+                service.favorites().remove(song_id).map(|outcome| {
+                    deleted_songs = outcome.deleted_songs;
+                })
             };
             match result {
-                Ok(_) => WorkerEvent::FavoriteChanged {
+                Ok(()) => WorkerEvent::FavoriteChanged {
                     song_id,
                     result: Ok(favorite),
                     actual: Some(favorite),
+                    deleted_songs,
                 },
                 Err(err) => {
                     let actual = service.favorites().is_favorite(song_id).ok();
@@ -107,6 +111,7 @@ pub(crate) fn execute(service: &MusicService, command: WorkerCommand) -> WorkerE
                         song_id,
                         result: Err(music_error(err, "修改收藏")),
                         actual,
+                        deleted_songs: Vec::new(),
                     }
                 }
             }
@@ -136,18 +141,13 @@ pub(crate) fn execute(service: &MusicService, command: WorkerCommand) -> WorkerE
                 .playlists()
                 .delete_playlist(id)
                 .map_err(|err| music_error(err, "删除歌单"));
+            let (result, deleted_songs) = match result {
+                Ok(songs) => (Ok(()), songs),
+                Err(err) => (Err(err), Vec::new()),
+            };
             WorkerEvent::PlaylistDeleted {
                 playlist_id: id,
-                result,
-            }
-        }
-        WorkerCommand::DeleteSong { id } => {
-            let result = service
-                .library()
-                .delete_song(id)
-                .map_err(|err| music_error(err, "删除歌曲"));
-            WorkerEvent::SongDeleted {
-                song_id: id,
+                deleted_songs,
                 result,
             }
         }

@@ -94,24 +94,22 @@ fn library_pagination_append_loads_more_songs() {
 }
 
 #[test]
-fn deleting_song_updates_library_favorites_and_playlists() {
+fn removing_last_playlist_membership_deletes_song_and_refreshes_views() {
     let service = MusicService::in_memory().unwrap();
     let first = add_song(&service, "BVdel000001", "一", "作者", 100);
     let second = add_song(&service, "BVdel000002", "二", "作者", 100);
-    service.favorites().add(first).unwrap();
     let playlist = service.playlists().create_playlist("测试歌单", "").unwrap();
     service
         .playlists()
         .add_songs_to_playlist(playlist.id, &[first, second])
         .unwrap();
     let mut harness = Harness::from_service(service);
+    harness.open_playlist(playlist.id);
     harness.state.select_song(first);
 
     harness.state.open_song_actions(first);
     assert!(harness.state.song_actions.is_some());
-    harness.state.delete_song_from_actions();
-    assert!(harness.snapshot().confirm_open);
-    let commands = harness.state.accept_confirm_dialog();
+    let commands = harness.state.remove_song_from_playlist_action();
     harness.drive(commands);
 
     assert!(harness.state.songs.iter().all(|song| song.id != first));
@@ -128,6 +126,13 @@ fn deleting_song_updates_library_favorites_and_playlists() {
     );
     assert_eq!(harness.service.library().song_count().unwrap(), 1);
     assert_eq!(harness.service.favorites().count().unwrap(), 0);
+    assert!(harness.state.pending_cache.iter().any(|command| {
+        matches!(
+            command,
+            bili_music_core::cache::CacheCommand::RemoveKeys(keys)
+                if keys.iter().any(|key| key.bvid == "BVdel000001" && key.cid == 1)
+        )
+    }));
     assert_eq!(ordered_ids(&harness, playlist.id), vec![second]);
     let playlist_item = harness
         .state

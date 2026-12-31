@@ -152,12 +152,33 @@ fn playlist_crud_and_membership() {
         MusicError::SongNotFound(99999)
     ));
 
-    // 移除歌曲后 position 保持从 0 连续。
-    assert!(playlists.remove_song_from_playlist(created.id, s2).unwrap());
-    assert!(!playlists.remove_song_from_playlist(created.id, s2).unwrap());
+    // 移除歌曲后 position 保持从 0 连续；不再属于任何歌单的歌曲一并删除。
+    assert_eq!(
+        playlists
+            .remove_song_from_playlist(created.id, s2)
+            .unwrap()
+            .removed,
+        1
+    );
+    assert!(matches!(
+        playlists
+            .remove_song_from_playlist(created.id, s2)
+            .unwrap_err(),
+        MusicError::SongNotFound(_)
+    ));
     assert_eq!(ordered_ids(&service, created.id), vec![s1, s3, s4, s5]);
     assert_eq!(ordered_positions(&service, created.id), vec![0, 1, 2, 3]);
-    assert!(!playlists.remove_song_from_playlist(created.id, s6).unwrap());
+    assert!(matches!(
+        service.library().get_song(s2).unwrap_err(),
+        MusicError::SongNotFound(_)
+    ));
+    assert_eq!(
+        playlists
+            .remove_song_from_playlist(created.id, s6)
+            .unwrap()
+            .removed,
+        0
+    );
     assert!(matches!(
         playlists
             .remove_song_from_playlist(created.id, 99999)
@@ -165,13 +186,13 @@ fn playlist_crud_and_membership() {
         MusicError::SongNotFound(99999)
     ));
 
-    // 删除歌单不删歌曲，并清理关联。
+    // 删除歌单不删仍在其他歌单中的歌曲，并清理关联。
     playlists.delete_playlist(second.id).unwrap();
     assert!(matches!(
         playlists.get_playlist(second.id).unwrap_err(),
         MusicError::PlaylistNotFound(_)
     ));
-    assert_eq!(service.library().song_count().unwrap(), 6);
+    assert_eq!(service.library().song_count().unwrap(), 5);
     assert_eq!(ordered_ids(&service, created.id), vec![s1, s3, s4, s5]);
 
     // 删除歌曲时清理红心、歌单关联并重排 position。
@@ -261,7 +282,13 @@ fn playlist_reorder_persists_and_invalid_order_rolls_back() {
     ));
 
     // 移除后重排，再抓取顺序确认持久化结果。
-    assert!(playlists.remove_song_from_playlist(playlist.id, s1).unwrap());
+    assert_eq!(
+        playlists
+            .remove_song_from_playlist(playlist.id, s1)
+            .unwrap()
+            .removed,
+        1
+    );
     assert_eq!(ordered_ids(&service, playlist.id), vec![s3, s2]);
     assert_eq!(ordered_positions(&service, playlist.id), vec![0, 1]);
     playlists

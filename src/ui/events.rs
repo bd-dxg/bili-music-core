@@ -63,6 +63,7 @@ impl AppState {
                 song_id,
                 result,
                 actual,
+                deleted_songs,
             } => {
                 if let Some(favorite) = actual {
                     self.apply_favorite_flag(&[song_id], favorite);
@@ -82,8 +83,12 @@ impl AppState {
                         }
                     }
                 }
+                let deleted = !deleted_songs.is_empty();
+                if deleted {
+                    self.cleanup_deleted_songs(&deleted_songs);
+                }
                 let mut commands = Vec::new();
-                if (failed || self.is_viewing_favorites())
+                if (failed || deleted || self.is_viewing_favorites())
                     && let Some(command) = self.view_loading_command()
                 {
                     commands.push(command);
@@ -97,11 +102,9 @@ impl AppState {
             WorkerEvent::PlaylistUpdated { result } => self.handle_playlist_updated(result),
             WorkerEvent::PlaylistDeleted {
                 playlist_id,
+                deleted_songs,
                 result,
-            } => self.handle_playlist_deleted(playlist_id, result),
-            WorkerEvent::SongDeleted { song_id, result } => {
-                self.handle_song_deleted(song_id, result)
-            }
+            } => self.handle_playlist_deleted(playlist_id, deleted_songs, result),
             WorkerEvent::SongsAdded {
                 playlist_id,
                 song_ids,

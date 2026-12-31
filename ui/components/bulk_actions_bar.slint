@@ -4,6 +4,7 @@ import { FlatButton } from "controls.slint";
 export component BulkActionsBar inherits Rectangle {
     in property <int> selected-count: 0;
     in property <bool> can-remove: false;
+    in property <string> remove-label: "从歌单移除";
     callback clear-selection();
     callback enqueue();
     callback play-next();
@@ -45,7 +46,7 @@ export component BulkActionsBar inherits Rectangle {
             }
         }
         if (root.can-remove) : FlatButton {
-            label: "从歌单移除";
+            label: root.remove-label;
             compact: true;
             min-width: 92px;
             clicked => {

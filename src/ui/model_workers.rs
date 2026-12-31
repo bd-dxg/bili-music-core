@@ -1,6 +1,7 @@
 use std::collections::HashSet;
 
 use bili_music_core::bilibili::VideoCard;
+use bili_music_core::music::{DeletedSong, RemovalOutcome};
 use bili_music_core::update::UpdateMode;
 
 use super::{
@@ -92,9 +93,6 @@ pub(crate) enum WorkerCommand {
     DeletePlaylist {
         id: i64,
     },
-    DeleteSong {
-        id: i64,
-    },
     AddSongsToPlaylist {
         playlist_id: i64,
         song_ids: Vec<i64>,
@@ -165,6 +163,7 @@ pub(crate) enum WorkerEvent {
         song_id: i64,
         result: Result<bool, UiError>,
         actual: Option<bool>,
+        deleted_songs: Vec<DeletedSong>,
     },
     PlaylistCreated {
         result: Result<PlaylistMeta, UiError>,
@@ -174,10 +173,7 @@ pub(crate) enum WorkerEvent {
     },
     PlaylistDeleted {
         playlist_id: i64,
-        result: Result<(), UiError>,
-    },
-    SongDeleted {
-        song_id: i64,
+        deleted_songs: Vec<DeletedSong>,
         result: Result<(), UiError>,
     },
     SongsAdded {
@@ -188,12 +184,12 @@ pub(crate) enum WorkerEvent {
     SongRemoved {
         playlist_id: i64,
         song_id: i64,
-        result: Result<bool, UiError>,
+        result: Result<RemovalOutcome, UiError>,
     },
     SongsRemoved {
         playlist_id: i64,
         song_ids: Vec<i64>,
-        result: Result<usize, UiError>,
+        result: Result<RemovalOutcome, UiError>,
     },
     PlaylistSongsMoved {
         playlist_id: i64,

@@ -126,15 +126,6 @@ impl UiController {
         }
         {
             let ctrl = Rc::clone(self);
-            ui.on_song_actions_delete(move || {
-                if let Some(ui) = ctrl.ui.upgrade() {
-                    ctrl.with_state(|state| state.delete_song_from_actions());
-                    ctrl.sync(&ui);
-                }
-            });
-        }
-        {
-            let ctrl = Rc::clone(self);
             ui.on_add_songs_open(move || {
                 if let Some(ui) = ctrl.ui.upgrade() {
                     let commands = ctrl.with_state(|state| state.open_add_songs_dialog());

@@ -130,7 +130,9 @@ fn bulk_remove_from_playlist_requires_confirm_and_refreshes() {
         .find(|item| item.id == playlist_id)
         .unwrap();
     assert_eq!(playlist_item.song_count, 1);
-    assert_eq!(harness.service.library().song_count().unwrap(), 3);
+    assert_eq!(harness.service.library().song_count().unwrap(), 1);
+    assert!(harness.service.library().get_song(ids[0]).is_err());
+    assert!(harness.service.library().get_song(ids[2]).is_err());
     let notice = harness.state.notice.as_ref().unwrap();
     assert!(notice.text.contains("已从歌单移除 2 首"));
 }

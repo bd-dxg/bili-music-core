@@ -84,17 +84,33 @@ impl AppState {
         if song_ids.is_empty() {
             return;
         }
+        let favorites = self.is_favorites_playlist(playlist_id);
         self.confirm_dialog = Some(ConfirmDialogState {
             action: ConfirmAction::RemoveBulkFromPlaylist {
                 playlist_id,
                 song_ids: song_ids.clone(),
             },
-            title: "从歌单移除".to_string(),
-            message: format!(
-                "确定要从当前歌单移除选中的 {} 首歌曲吗？歌曲本身不会被删除。",
-                song_ids.len()
-            ),
-            confirm_label: "移除歌曲".to_string(),
+            title: if favorites {
+                "取消收藏".to_string()
+            } else {
+                "从歌单移除".to_string()
+            },
+            message: if favorites {
+                format!(
+                    "确定要取消收藏选中的 {} 首歌曲吗？不在其他歌单中的歌曲会一并从本地移除。",
+                    song_ids.len()
+                )
+            } else {
+                format!(
+                    "确定要从当前歌单移除选中的 {} 首歌曲吗？只属于当前歌单的歌曲会一并从本地移除。",
+                    song_ids.len()
+                )
+            },
+            confirm_label: if favorites {
+                "取消收藏".to_string()
+            } else {
+                "移除歌曲".to_string()
+            },
         });
     }
 }

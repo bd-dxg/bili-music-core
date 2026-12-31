@@ -1,6 +1,7 @@
 use std::sync::Arc;
 
 use crate::music::models::{Page, PageRequest, Song};
+use crate::music::playlist::{RemovalOutcome, cleanup_orphan_songs};
 use crate::music::service::{MusicError, validate_page};
 use crate::storage::repositories::{PlaylistRepository, SongRepository};
 use crate::storage::{Database, now_unix_seconds};
@@ -31,15 +32,23 @@ impl FavoriteService {
         Ok(added)
     }
 
-    /// 取消收藏（从系统歌单移除）；返回是否确实移除了收藏。
-    pub fn remove(&self, song_id: i64) -> Result<bool, MusicError> {
+    /// 取消收藏（从系统歌单移除）；若歌曲已不属于任何歌单则一并删除。
+    pub fn remove(&self, song_id: i64) -> Result<RemovalOutcome, MusicError> {
         let now = now_unix_seconds();
-        let removed = self.db.transaction(|tx| -> Result<bool, MusicError> {
+        self.db.transaction(|tx| -> Result<RemovalOutcome, MusicError> {
             ensure_song_exists(tx, song_id)?;
             let playlist_id = PlaylistRepository::favorites_id(tx)?;
-            Ok(PlaylistRepository::remove_song(tx, playlist_id, song_id, now)?)
-        })?;
-        Ok(removed)
+            let removed = PlaylistRepository::remove_song(tx, playlist_id, song_id, now)?;
+            let deleted_songs = if removed {
+                cleanup_orphan_songs(tx, &[song_id])?
+            } else {
+                Vec::new()
+            };
+            Ok(RemovalOutcome {
+                removed: usize::from(removed),
+                deleted_songs,
+            })
+        })
     }
 
     pub fn is_favorite(&self, song_id: i64) -> Result<bool, MusicError> {

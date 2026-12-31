@@ -188,8 +188,8 @@ Slint 回调 → UiController/AppState → WorkerCommand → LibraryWorker 线�
 
 ### 9.3 新增交互与弹窗
 
-- `ConfirmDialog`：删除歌曲/删除歌单确认。
-- `SongActionsDialog`：歌曲操作入口，支持删除歌曲、歌单内移除。
+- `ConfirmDialog`：删除歌单/清空历史等确认。
+- `SongActionsDialog`：歌曲操作入口，提供「加入播放队列」「下一首播放」与歌单内移除（「我喜欢的」显示为「取消收藏」），不再提供独立的删除歌曲入口。
 - `AddSongsDialog`：添加歌曲到当前歌单，多选、已加入歌曲标记不可选。
 - `PlaylistDialog` 扩展为新建/编辑两用，显示错误文本并支持删除入口。
 - 主内容区新增统一 notice 条、加载指示与“加载更多”按钮；`QueuePanel` 文案由模拟队列改为当前列表（Phase 3C 进一步改为播放队列）。
@@ -198,7 +198,7 @@ Slint 回调 → UiController/AppState → WorkerCommand → LibraryWorker 线�
 
 - 收藏操作更新当前列表/播放器收藏状态、刷新歌单计数；当前打开「我喜欢的」歌单时重新加载列表；失败重新读取实际状态并刷新视图。
 - 歌单 CRUD 刷新导航；创建/删除歌单同时切换或刷新当前页面；添加/移除歌单歌曲刷新歌单详情与计数；在「我喜欢的」歌单内添加/移除歌曲时同步红心状态与计数。
-- 删除歌曲确认后刷新当前视图、收藏页（若打开）与歌单计数，级联清理由 Phase 2 Service 完成。
+- 从歌单移除/取消收藏后刷新当前视图与歌单计数；若歌曲已不再属于任何歌单，服务层一并删除歌曲本体，界面清理缓存并刷新当前视图与播放栏引用。
 - 所有错误保留完整日志，界面只展示简短中文提示；弹窗内表单错误保持弹窗与用户输入。
 
 ## 10. Phase 3C 真实播放器接入更新
@@ -298,13 +298,13 @@ Slint 回调 → UiController/AppState → PlaybackCommand → PlaybackControlle
 | `ui/components/queue_panel.slint` | 队列项显示缓存状态文字 |
 | `ui/components/sidebar.slint` | 底部显示本地缓存“已启用/未启用”与“缓存管理”入口 |
 | `src/ui/cache.rs`、`cache_tests.rs` | 缓存事件/命令/弹窗状态与文案格式化（字节单位、状态文本）；UI 状态测试 |
-| `src/ui/controller.rs`、`dispatch.rs`、`dialog_bindings.rs` | `CacheWorker` 连接与事件分发、缓存回调绑定、添加/入歌单/删除歌曲触发缓存命令 |
+| `src/ui/controller.rs`、`dispatch.rs`、`dialog_bindings.rs` | `CacheWorker` 连接与事件分发、缓存回调绑定、添加/入歌单触发 `EnqueueSongIds`；移除/取消收藏导致歌曲删除时触发 `RemoveKeys` |
 | `src/ui/model.rs`、`state.rs`、`render.rs`、`render_apply.rs` | `UiSong`/模型新增缓存状态字段、摘要属性与确认弹窗 `ClearCache` 动作 |
 
 ### 13.2 数据流与交互
 
 - 启动时 `CacheWorker` 发出 `CacheEvent::Summary`；若从未确认过首次说明（`cache_consent_seen` 为假）则弹出 `CacheConsentDialog`。默认缓存关闭；选择“同意并启用”后写入启用/已确认设置并触发音乐库未缓存旧歌补缓存；选择“暂不启用”仅记录已确认、保持在线流式播放。
-- 搜索添加到音乐库、歌单内添加歌曲、删除歌曲分别通过 UI 状态生成 `EnqueueSongIds` / `RemoveKeys` 缓存命令，经 `dispatch_from_worker` / `apply_commands` 发送给缓存 worker。
+- 搜索添加到音乐库、歌单内添加歌曲通过 UI 状态生成 `EnqueueSongIds` 缓存命令；从歌单移除或取消收藏导致歌曲被删除时生成 `RemoveKeys`，经 `dispatch_from_worker` / `apply_commands` 发送给缓存 worker。
 - 缓存 worker 状态变化通过 `CacheEvent`（Summary / EntryChanged / EntryRemoved / Cleared）回 UI 线程，更新 `AppState` 歌曲与状态映射并刷新模型；列表加载时同时从 `audio_cache` 表读取初始状态。
 - 缓存管理弹窗展示启用状态、占用/上限（默认 5.00 GB）、已缓存/失败首数；“清空缓存”复用 `ConfirmDialog` 二次确认后发送 `CacheCommand::Clear`；失败数量大于 0 时显示“重试失败”。
 - 关闭缓存仅停止新增后台下载与播放写缓存，已缓存文件保留；清空缓存删除本机音频文件与元数据；更换/离线环境不影响在线流式播放。
@@ -335,7 +335,7 @@ Slint 回调 → UiController/AppState → PlaybackCommand → PlaybackControlle
 
 ### 14.2 交互与数据流
 
-- 侧边栏「最近播放」切换到历史视图：按最近播放时间倒序展示并支持清空历史（复用 ConfirmDialog 二次确认）；空状态提示“还没有播放历史”；删除歌曲后条目自动消失。
+- 侧边栏「最近播放」切换到历史视图：按最近播放时间倒序展示并支持清空历史（复用 ConfirmDialog 二次确认）；空状态提示“还没有播放历史”；歌曲被移除/删除后条目自动消失。
 - 播放开始时记录历史（重复播放更新播放时间，最多 200 条）；播放进度变化按 ≥5 秒或状态变化触发会话保存，退出前额外保存当前进度。
 - 启动时加载偏好与会话：恢复当前歌曲与进度并保持暂停，点播放通过 `PlayQueueAt` 从原位置继续；音量与播放模式变更即持久化。
 - 设置弹窗：「修改」某热键后进入捕获面板（不改变弹窗高度），输入字母/数字或点方向键；重复按键或非法输入在弹窗内显示错误并保留捕获态；保存后立即向平台线程发送 `UpdateHotKeys` 注销旧注册并按新配置注册，注册失败项通过 `HotKeysUpdated` 事件回传并在弹窗提示。
@@ -365,7 +365,7 @@ Slint 回调 → UiController/AppState → PlaybackCommand → PlaybackControlle
 
 - 队列面板：行内 ↑/↓ 调整顺序（保持当前歌曲播放不中断、当前索引跟随）；× 移除（移除当前项时切到下一首或停止，暂停态保持暂停）；顶部「清空」弹出确认弹窗后停止播放并清空；队列为空时写入空会话，重启不再恢复旧队列。
 - 歌曲操作菜单：新增「加入播放队列」（追加末尾）与「下一首播放」（插入当前之后，无当前项时插到开头）；只修改队列不自动切歌。
-- 全局批量：头部「批量操作」进入批量模式，歌曲行显示勾选框，点击行切换选中；操作条显示已选数量并提供入队/下一首播放/从歌单移除/清空选择；切视图、删除歌曲或视图重载时清理失效选中；歌单批量移除弹确认后由服务层事务移除。
+- 全局批量：头部「批量操作」进入批量模式，歌曲行显示勾选框，点击行切换选中；操作条显示已选数量并提供入队/下一首播放/从歌单移除/清空选择；切视图、歌曲被删除或视图重载时清理失效选中；歌单批量移除弹确认后由服务层事务移除，不再属于任何歌单的歌曲一并删除。
 - 歌单拖拽排序：`content_area` 对歌单（含「我喜欢的」系统歌单）计算 `reorderable`，音乐库同样支持；按下手柄或在歌曲行空白处按住并移动超过 6px 进入拖拽（普通点击保持选中），拖动中显示跟随光标的 Ghost 浮层（2px 主题色描边纯色卡片，避免软件渲染模糊阴影卡顿），松手后按视图发 `MovePlaylistSong` / `MoveLibrarySong`；歌单（含「我喜欢的」）写回 `playlist_songs.position`，音乐库将自定义顺序存入 settings（首次拖动后生效，默认仍按添加时间倒序，新增歌曲置前）。
 
 ### 15.3 验证与已知限制

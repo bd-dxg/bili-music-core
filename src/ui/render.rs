@@ -1,5 +1,6 @@
 use crate::platform::GlobalHotKey;
 use crate::ui::cache::format_bytes;
+use crate::ui::model::ActiveView;
 use crate::ui::render_models;
 use crate::ui::render_text::{empty_state, page_header, player_fields, playlist_dialog_fields};
 use crate::ui::state::AppState;
@@ -23,6 +24,7 @@ pub(crate) struct UiSnapshot {
     pub(crate) notice_error: bool,
     pub(crate) bulk_mode: bool,
     pub(crate) bulk_selected_count: i32,
+    pub(crate) bulk_remove_label: String,
     pub(crate) current_title: String,
     pub(crate) current_artist: String,
     pub(crate) current_duration: String,
@@ -48,6 +50,7 @@ pub(crate) struct UiSnapshot {
     pub(crate) song_actions_open: bool,
     pub(crate) song_actions_title: String,
     pub(crate) song_actions_can_remove: bool,
+    pub(crate) song_actions_remove_label: String,
     pub(crate) add_dialog_open: bool,
     pub(crate) add_dialog_playlist: String,
     pub(crate) add_dialog_error: String,
@@ -98,6 +101,11 @@ pub(crate) fn snapshot(state: &AppState) -> UiSnapshot {
         .unwrap_or_default();
 
     let (page_title, page_subtitle, active_nav) = page_header(state);
+    let bulk_remove_label = match state.active_view {
+        ActiveView::Playlist(id) if state.is_favorites_playlist(id) => "取消收藏",
+        _ => "从歌单移除",
+    }
+    .to_string();
     let (empty_title, empty_hint) = empty_state(state);
     let (notice_text, notice_error) = state
         .notice
@@ -123,6 +131,16 @@ pub(crate) fn snapshot(state: &AppState) -> UiSnapshot {
 
     let confirm = state.confirm_dialog.as_ref();
     let song_actions = state.song_actions.as_ref();
+    let song_actions_remove_label = song_actions
+        .and_then(|d| d.playlist_id)
+        .map(|id| {
+            if state.is_favorites_playlist(id) {
+                "取消收藏".to_string()
+            } else {
+                "从当前歌单移除".to_string()
+            }
+        })
+        .unwrap_or_default();
     let add_dialog = state.add_dialog.as_ref();
     let search_dialog = state.search_dialog.as_ref();
 
@@ -144,6 +162,7 @@ pub(crate) fn snapshot(state: &AppState) -> UiSnapshot {
         notice_error,
         bulk_mode: state.bulk_mode,
         bulk_selected_count: state.bulk_selected_count() as i32,
+        bulk_remove_label,
         current_title,
         current_artist,
         current_duration,
@@ -171,6 +190,7 @@ pub(crate) fn snapshot(state: &AppState) -> UiSnapshot {
         song_actions_open: song_actions.is_some(),
         song_actions_title: song_actions.map(|d| d.title.clone()).unwrap_or_default(),
         song_actions_can_remove: song_actions.is_some_and(|d| d.playlist_id.is_some()),
+        song_actions_remove_label,
         add_dialog_open: add_dialog.is_some(),
         add_dialog_playlist: add_dialog
             .map(|d| d.playlist_name.clone())

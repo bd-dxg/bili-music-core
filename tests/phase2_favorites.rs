@@ -23,8 +23,14 @@ fn favorites_add_remove_status_and_errors() {
     assert!(fav.is_favorite(song_id).unwrap());
     assert_eq!(fav.count().unwrap(), 1);
 
-    assert!(fav.remove(song_id).unwrap());
-    assert!(!fav.remove(song_id).unwrap());
+    // 仍在其他歌单中的歌曲取消收藏后保留，重复取消返回 0。
+    let playlist = service.playlists().create_playlist("保留", "").unwrap();
+    service
+        .playlists()
+        .add_song_to_playlist(playlist.id, song_id)
+        .unwrap();
+    assert_eq!(fav.remove(song_id).unwrap().removed, 1);
+    assert_eq!(fav.remove(song_id).unwrap().removed, 0);
     assert!(!fav.is_favorite(song_id).unwrap());
     assert_eq!(fav.count().unwrap(), 0);
 
