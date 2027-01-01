@@ -16,6 +16,8 @@ pub(super) struct PendingRecovery {
     position_secs: f64,
     deadline: Instant,
     next_attempt: Instant,
+    /// 已失败的引擎重建次数，仅用于日志诊断。
+    attempts: u32,
 }
 
 /// 已发起恢复播放、等待数据真正开始的监测窗口：此期间失败（如网卡未就绪）继续按位置重试。
@@ -70,6 +72,7 @@ impl PlaybackWorker {
             position_secs: clamp_position_secs(position_secs, item.duration),
             deadline: now + RECOVERY_TIMEOUT,
             next_attempt: now + RECOVERY_INTERVAL,
+            attempts: 0,
         });
         self.attempt_recovery();
     }
@@ -109,6 +112,7 @@ impl PlaybackWorker {
             position_secs: watch.position_secs,
             deadline: watch.deadline,
             next_attempt: now + RECOVERY_INTERVAL,
+            attempts: 0,
         });
         self.set_status(PlaybackStatus::Paused);
         self.emit_queue();
@@ -166,16 +170,14 @@ impl PlaybackWorker {
         };
         let position = pending.position_secs;
         let deadline = pending.deadline;
+        let attempts = pending.attempts;
         let Some(item) = self.queue.current().cloned() else {
             self.pending_recovery = None;
             return;
         };
         if self.engine.is_none() {
-            match (self.factory)() {
-                Ok(engine) => {
-                    engine.set_volume(self.volume);
-                    self.engine = Some(engine);
-                }
+            match self.open_engine() {
+                Ok(engine) => self.engine = Some(engine),
                 Err(err) => {
                     if Instant::now() >= deadline {
                         self.pending_recovery = None;
@@ -188,9 +190,15 @@ impl PlaybackWorker {
                         });
                     } else {
                         let next = Instant::now() + RECOVERY_INTERVAL;
+                        let attempts = attempts + 1;
                         if let Some(pending) = self.pending_recovery.as_mut() {
                             pending.next_attempt = next;
+                            pending.attempts = attempts;
                         }
+                        eprintln!(
+                            "[bili-music] 重建音频引擎失败（第 {attempts} 次），{}ms 后重试: {err}",
+                            RECOVERY_INTERVAL.as_millis()
+                        );
                     }
                     return;
                 }

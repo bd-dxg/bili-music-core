@@ -22,6 +22,16 @@ pub(crate) trait AudioSink: Send {
     fn completed(&self) -> u64;
     fn generation(&self) -> u64;
     fn device_failed(&self) -> bool;
+    /// 输出流是否已失效、需要按当前默认设备重建（仅真实后端可能为真）。
+    fn needs_output_rebuild(&self) -> bool {
+        false
+    }
+    /// 重建输出流并返回新的输出采样率；失败时不影响当前会话状态。
+    fn rebuild_output(&self) -> Result<u32, PlaybackError> {
+        Err(PlaybackError::Unsupported(
+            "当前后端不支持重建输出流".into(),
+        ))
+    }
 }
 
 pub(crate) type AudioFactory = Box<dyn FnMut() -> Result<Box<dyn AudioSink>, PlaybackError> + Send>;
@@ -83,6 +93,14 @@ impl AudioSink for RealAudioSink {
 
     fn device_failed(&self) -> bool {
         self.engine.device_failed()
+    }
+
+    fn needs_output_rebuild(&self) -> bool {
+        self.engine.needs_output_rebuild()
+    }
+
+    fn rebuild_output(&self) -> Result<u32, PlaybackError> {
+        self.engine.rebuild_output()
     }
 }
 

@@ -146,6 +146,19 @@ impl AudioEngine {
         self.shared.device_failed()
     }
 
+    /// 音频输出流失效（默认设备切换/被移除）后是否需要重建输出流。
+    pub fn needs_output_rebuild(&self) -> bool {
+        self._output.needs_rebuild()
+    }
+
+    /// 按当前默认输出设备重建输出流；成功后返回新的输出采样率，环形缓冲与位置保持不变。
+    /// 失败时返回错误且保留重建标记，供调用方定时重试。
+    pub fn rebuild_output(&self) -> Result<u32, PlaybackError> {
+        let rate = self._output.rebuild()?;
+        self.shared.clear_device_failed();
+        Ok(rate)
+    }
+
     pub fn output_info(&self) -> &OutputInfo {
         &self.info
     }

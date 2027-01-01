@@ -2,6 +2,7 @@ use std::sync::Arc;
 use std::sync::mpsc::{Receiver, RecvTimeoutError};
 use std::time::{Duration, Instant};
 
+use crate::audio_core::PlaybackError;
 use crate::queue::{PlayMode, PlaybackQueue};
 
 use super::backend::{AudioFactory, AudioSink, SourceProvider};
@@ -42,6 +43,8 @@ pub(crate) struct PlaybackWorker {
     pending_recovery: Option<recovery::PendingRecovery>,
     recovery_position: Option<f64>,
     recovery_watch: Option<recovery::RecoveryWatch>,
+    /// 输出流重建连续失败次数，仅用于节流日志。
+    rebuild_failures: u32,
 }
 
 impl PlaybackWorker {
@@ -64,6 +67,7 @@ impl PlaybackWorker {
             pending_recovery: None,
             recovery_position: None,
             recovery_watch: None,
+            rebuild_failures: 0,
         }
     }
 
@@ -194,13 +198,17 @@ impl PlaybackWorker {
         self.emit_progress_now();
     }
 
+    /// 通过工厂创建音频后端并恢复当前音量；工厂失败时保留错误供调用方处理。
+    fn open_engine(&mut self) -> Result<Box<dyn AudioSink>, PlaybackError> {
+        let engine = (self.factory)()?;
+        engine.set_volume(self.volume);
+        Ok(engine)
+    }
+
     fn ensure_engine(&mut self) -> bool {
         if self.engine.is_none() {
-            match (self.factory)() {
-                Ok(engine) => {
-                    engine.set_volume(self.volume);
-                    self.engine = Some(engine);
-                }
+            match self.open_engine() {
+                Ok(engine) => self.engine = Some(engine),
                 Err(err) => {
                     self.session = None;
                     self.set_status(PlaybackStatus::Error);
