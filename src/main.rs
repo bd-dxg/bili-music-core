@@ -5,6 +5,7 @@
 mod audio;
 mod app_icon;
 mod platform;
+mod single_instance;
 mod tray;
 mod ui;
 
@@ -19,6 +20,13 @@ use slint::{CloseRequestResponse, ComponentHandle};
 use ui::UiController;
 
 fn main() -> Result<(), Box<dyn std::error::Error>> {
+    let instance = match single_instance::acquire() {
+        single_instance::Acquire::AlreadyRunning => {
+            println!("bili-music-core 已在运行，已唤醒已有窗口");
+            return Ok(());
+        }
+        single_instance::Acquire::Primary(instance) => instance,
+    };
     platform::init_app_identity();
     let ui = MainWindow::new()?;
     ui.set_app_icon(app_icon::window_icon());
@@ -41,6 +49,17 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     ui.show()?;
     let _tray = tray::Tray::new(&ui)?;
+
+    // 重复启动时把已有实例的主窗口唤到前台（监听线程 → 事件循环线程）。
+    let activate_ui = ui.as_weak();
+    instance.listen(move || {
+        let weak = activate_ui.clone();
+        let _ = slint::invoke_from_event_loop(move || {
+            if let Some(ui) = weak.upgrade() {
+                tray::show_main_window(&ui);
+            }
+        });
+    });
 
     let starter = Rc::clone(&controller);
     slint::Timer::single_shot(Duration::from_millis(0), move || {

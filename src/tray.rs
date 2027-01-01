@@ -232,7 +232,7 @@ mod tests {
 }
 
 /// 从托盘恢复主窗口：先解除最小化再显示（关闭窗口隐藏后同样适用）。
-fn show_main_window(ui: &MainWindow) {
+pub(crate) fn show_main_window(ui: &MainWindow) {
     ui.window().set_minimized(false);
     let _ = ui.show();
     #[cfg(windows)]
