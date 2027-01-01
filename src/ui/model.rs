@@ -155,6 +155,7 @@ pub(crate) enum ConfirmAction {
     DeletePlaylist { id: i64 },
     ClearCache,
     ClearHistory,
+    ImportData { path: String },
     ClearQueue,
     RemoveBulkFromPlaylist { playlist_id: i64, song_ids: Vec<i64> },
 }
@@ -165,6 +166,16 @@ pub(crate) struct ConfirmDialogState {
     pub title: String,
     pub message: String,
     pub confirm_label: String,
+}
+
+impl ConfirmDialogState {
+    /// 需要加粗强调的补充说明（默认无）。
+    pub(crate) fn emphasis(&self) -> &str {
+        match self.action {
+            ConfirmAction::ImportData { .. } => "程序会自动重启",
+            _ => "",
+        }
+    }
 }
 
 #[derive(Clone, Debug)]

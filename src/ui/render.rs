@@ -46,6 +46,7 @@ pub(crate) struct UiSnapshot {
     pub(crate) confirm_open: bool,
     pub(crate) confirm_title: String,
     pub(crate) confirm_message: String,
+    pub(crate) confirm_emphasis: String,
     pub(crate) confirm_label: String,
     pub(crate) song_actions_open: bool,
     pub(crate) song_actions_title: String,
@@ -185,6 +186,7 @@ pub(crate) fn snapshot(state: &AppState) -> UiSnapshot {
         confirm_open: confirm.is_some(),
         confirm_title: confirm.map(|d| d.title.clone()).unwrap_or_default(),
         confirm_message: confirm.map(|d| d.message.clone()).unwrap_or_default(),
+        confirm_emphasis: confirm.map(|d| d.emphasis().to_string()).unwrap_or_default(),
         confirm_label: confirm
             .map(|d| d.confirm_label.clone())
             .unwrap_or_else(|| "确认".to_string()),

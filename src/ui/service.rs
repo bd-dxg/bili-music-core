@@ -279,6 +279,12 @@ pub(crate) fn execute(service: &MusicService, command: WorkerCommand) -> WorkerE
                 .map_err(|err| music_error(err, "清空播放历史"));
             WorkerEvent::HistoryCleared { result }
         }
+        WorkerCommand::ExportData { path } => {
+            crate::ui::service_backup::export_event(service, path)
+        }
+        WorkerCommand::ImportData { path } => {
+            crate::ui::service_backup::import_event(service, path)
+        }
         WorkerCommand::Shutdown => WorkerEvent::Fatal(crate::ui::model::UiError {
             message: "后台服务已停止".to_string(),
         }),

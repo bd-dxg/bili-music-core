@@ -50,7 +50,7 @@ export component MainWindow inherits Window {
 
     // ---- 确认/歌曲操作/添加歌曲对话框 ----
     in-out property <bool> confirm-open: false; in-out property <string> confirm-title: "";
-    in-out property <string> confirm-message: ""; in-out property <string> confirm-label: "确认";
+    in-out property <string> confirm-message: ""; in-out property <string> confirm-emphasis: ""; in-out property <string> confirm-label: "确认";
     in-out property <bool> song-actions-open: false; in-out property <string> song-actions-title: "";
     in-out property <bool> song-actions-can-remove: false; in-out property <string> song-actions-remove-label: "";
     in-out property <bool> add-dialog-open: false; in-out property <string> add-dialog-playlist: "";
@@ -110,6 +110,7 @@ export component MainWindow inherits Window {
     callback begin-hotkey-capture(int); callback cancel-hotkey-capture();
     callback confirm-hotkey-capture(string); callback pick-hotkey-key(string); callback reset-hotkeys();
     callback set-update-mode(int); callback check-update();
+    callback export-data(); callback import-data();
 
     // ---- 缓存回调 ----
     callback open-cache-manager(); callback cache-dialog-close(); callback cache-toggle();
@@ -215,6 +216,7 @@ export component MainWindow inherits Window {
             confirm-open: root.confirm-open;
             confirm-title: root.confirm-title;
             confirm-message: root.confirm-message;
+            confirm-emphasis: root.confirm-emphasis;
             confirm-label: root.confirm-label;
             song-actions-open: root.song-actions-open;
             song-actions-title: root.song-actions-title;
@@ -274,6 +276,8 @@ export component MainWindow inherits Window {
             reset-hotkeys => { root.reset-hotkeys(); }
             set-update-mode(index) => { root.set-update-mode(index); }
             check-update => { root.check-update(); }
+            export-data => { root.export-data(); }
+            import-data => { root.import-data(); }
             cache-dialog-close => { root.cache-dialog-close(); }
             cache-toggle => { root.cache-toggle(); }
             cache-retry-failed => { root.cache-retry-failed(); }

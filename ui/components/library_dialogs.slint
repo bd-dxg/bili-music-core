@@ -18,6 +18,7 @@ export component LibraryDialogs inherits Rectangle {
     in property <bool> confirm-open;
     in property <string> confirm-title;
     in property <string> confirm-message;
+    in property <string> confirm-emphasis: "";
     in property <string> confirm-label;
     in property <bool> song-actions-open;
     in property <string> song-actions-title;
@@ -75,6 +76,7 @@ export component LibraryDialogs inherits Rectangle {
         height: root.height;
         title: root.confirm-title;
         message: root.confirm-message;
+        emphasis: root.confirm-emphasis;
         confirm-label: root.confirm-label;
         cancel => {
             root.confirm-cancel();

@@ -49,6 +49,7 @@ impl UiSnapshot {
         ui.set_confirm_open(self.confirm_open);
         ui.set_confirm_title(self.confirm_title.into());
         ui.set_confirm_message(self.confirm_message.into());
+        ui.set_confirm_emphasis(self.confirm_emphasis.into());
         ui.set_confirm_label(self.confirm_label.into());
         ui.set_song_actions_open(self.song_actions_open);
         ui.set_song_actions_title(self.song_actions_title.into());

@@ -40,6 +40,8 @@ export component UtilityDialogs inherits Rectangle {
     callback reset-hotkeys();
     callback set-update-mode(int);
     callback check-update();
+    callback export-data();
+    callback import-data();
     callback cache-dialog-close();
     callback cache-toggle();
     callback cache-retry-failed();
@@ -105,6 +107,12 @@ export component UtilityDialogs inherits Rectangle {
         }
         check-update => {
             root.check-update();
+        }
+        export-data => {
+            root.export-data();
+        }
+        import-data => {
+            root.import-data();
         }
     }
 

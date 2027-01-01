@@ -8,6 +8,7 @@ mod endpoints;
 mod install;
 mod manifest;
 mod mode;
+mod restart;
 mod staged;
 mod version;
 
@@ -19,6 +20,7 @@ pub use manifest::{
     is_sha256_hex, payload_text,
 };
 pub use mode::UpdateMode;
+pub use restart::{request_restart, take_restart_requested};
 pub use staged::{
     FAILED_FILE, LaunchPlan, PENDING_FILE, Staged, cleanup_replacer_scripts, clear_failed,
     clear_staged, failed_for, file_sha256, launch_if_ready, mark_failed, read_staged, stage_update,

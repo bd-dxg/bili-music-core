@@ -1,5 +1,6 @@
 use std::collections::HashSet;
 
+use bili_music_core::backup::ImportSummary;
 use bili_music_core::bilibili::VideoCard;
 use bili_music_core::music::{DeletedSong, RemovalOutcome};
 use bili_music_core::update::UpdateMode;
@@ -143,6 +144,12 @@ pub(crate) enum WorkerCommand {
         song_id: i64,
     },
     ClearHistory,
+    ExportData {
+        path: String,
+    },
+    ImportData {
+        path: String,
+    },
     Shutdown,
 }
 
@@ -223,5 +230,12 @@ pub(crate) enum WorkerEvent {
     },
     HistoryCleared {
         result: Result<(), UiError>,
+    },
+    DataExported {
+        path: String,
+        result: Result<(), UiError>,
+    },
+    DataImported {
+        result: Result<ImportSummary, UiError>,
     },
 }

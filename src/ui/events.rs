@@ -172,6 +172,24 @@ impl AppState {
                     Vec::new()
                 }
             }
+            WorkerEvent::DataExported { path, result } => {
+                match result {
+                    Ok(()) => self.set_success(format!("已导出数据到：{path}")),
+                    Err(err) => self.set_error(err.message),
+                }
+                Vec::new()
+            }
+            WorkerEvent::DataImported { result } => {
+                match result {
+                    Ok(_) => {
+                        // 导入后自动重启，无需额外轻通知（重启前只有 1.5 秒，长文案根本来不及看）。
+                        self.clear_notice();
+                        self.quit_after_import = true;
+                    }
+                    Err(err) => self.set_error(err.message),
+                }
+                Vec::new()
+            }
         }
     }
 

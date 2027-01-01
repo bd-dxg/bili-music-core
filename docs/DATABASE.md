@@ -18,6 +18,13 @@
 - `Database::open(path)` 自动创建缺失的父目录，只创建/迁移数据库，不覆盖已有数据库。
 - 测试全部使用 `Database::open_in_memory()` 或 `std::env::temp_dir()` 下带进程号与计数器的独立临时目录，测试结束清理；不触碰真实用户数据目录。
 
+### 数据导出与导入（`src/backup/`）
+
+- 导出为带格式标识（`bili-music-core-backup`）与版本号（当前 v1）的 JSON 文件，包含 `songs`、`playlists`（含系统歌单与服务端标记 `is_favorites`）、`playlist_songs`、`playback_history` 与白名单设置项（音量、播放模式、关闭行为、快捷键、更新模式、音乐库自定义顺序）。
+- 不导出音频缓存、封面缓存及 `audio_cache` 表与 `cache_enabled`、`playback_queue_ids` 等会话键。
+- 导入：先解析校验（格式、版本、必须包含且仅包含一个系统歌单），把当前数据自动备份到 `backup-before-import-<时间戳>.json`（与数据库同目录），再在单个事务中清空并写入用户数据（同时清空 `audio_cache` 与旧播放会话键），任何步骤失败全部回滚。
+- 导入后界面提示并自动退出并重启（同一可执行文件、同一参数），由新进程加载新数据。
+
 ### 连接配置（每次打开）
 
 ```sql

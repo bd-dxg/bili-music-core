@@ -2,6 +2,8 @@ import { Theme } from "../theme.slint";
 import { FlatButton } from "controls.slint";
 
 export component ConfirmDialog inherits Rectangle {
+    // 加粗强调的补充说明（为空时不占用空间）
+    in property <string> emphasis: "";
     in property <string> title;
     in property <string> message;
     in property <string> confirm-label: "确认";
@@ -51,6 +53,14 @@ export component ConfirmDialog inherits Rectangle {
                         font-size: 15px;
                         wrap: word-wrap;
                         vertical-stretch: 1;
+                    }
+
+                    if (root.emphasis != "") : Text {
+                        text: root.emphasis;
+                        color: Theme.text-primary;
+                        font-size: 15px;
+                        font-weight: 700;
+                        wrap: word-wrap;
                     }
                     HorizontalLayout {
                         alignment: end;

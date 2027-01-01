@@ -10,7 +10,9 @@ mod session;
 #[path = "preferences_order.rs"]
 mod order;
 
-pub use session::PlaybackSession;
+pub use session::{
+    PlaybackSession, SETTING_CURRENT_INDEX, SETTING_POSITION_SECS, SETTING_QUEUE_IDS,
+};
 pub use order::SETTING_LIBRARY_ORDER;
 
 pub const SETTING_VOLUME: &str = "volume";

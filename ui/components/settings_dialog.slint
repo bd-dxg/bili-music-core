@@ -31,6 +31,8 @@ export component SettingsDialog inherits Rectangle {
     callback reset-hotkeys();
     callback set-update-mode(int);
     callback check-update();
+    callback export-data();
+    callback import-data();
 
     background: #99000000;
 
@@ -240,8 +242,26 @@ export component SettingsDialog inherits Rectangle {
                     }
 
                     HorizontalLayout {
-                        alignment: end;
                         spacing: 8px;
+                        FlatButton {
+                            label: "导出数据";
+                            compact: true;
+                            min-width: 84px;
+                            clicked => {
+                                root.export-data();
+                            }
+                        }
+                        FlatButton {
+                            label: "导入数据";
+                            compact: true;
+                            min-width: 84px;
+                            clicked => {
+                                root.import-data();
+                            }
+                        }
+                        Rectangle {
+                            horizontal-stretch: 1;
+                        }
                         FlatButton {
                             label: "恢复默认热键";
                             min-width: 96px;
