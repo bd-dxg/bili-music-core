@@ -26,6 +26,7 @@ impl PlaybackWorker {
     pub(super) fn poll(&mut self) {
         self.check_recovery_watch();
         self.maybe_retry_recovery();
+        self.rebuild_output_if_needed();
         match self.plan_poll() {
             PollAction::None => {}
             PollAction::PauseNow => {
@@ -42,6 +43,37 @@ impl PlaybackWorker {
             PollAction::Error(err) => self.handle_error(err),
         }
         self.maybe_emit_progress();
+    }
+
+    /// 输出流失效（默认设备切换/被移除）后按新默认设备重建，保留播放位置继续出声；
+    /// 重建失败（如蓝牙音响尚未就绪）不报错，下次 tick 继续重试，避免一次设备切换就卡在错误状态。
+    /// 重建能力不依赖会话：即使当前无播放会话（如刚切歌间隙）也要把流恢复，否则标记无人消费。
+    fn rebuild_output_if_needed(&mut self) {
+        let Some(engine) = self.engine.as_deref() else {
+            return;
+        };
+        if !engine.needs_output_rebuild() {
+            return;
+        }
+        match engine.rebuild_output() {
+            Ok(rate) => {
+                self.rebuild_failures = 0;
+                if let Some(session) = self.session.as_mut() {
+                    session.sample_rate = rate.max(1);
+                    self.emit_progress_now();
+                }
+            }
+            Err(err) => {
+                // 每 tick 都重试，但只在首次与每 50 次（约 5 秒）输出一条日志，避免刷屏。
+                self.rebuild_failures += 1;
+                if self.rebuild_failures == 1 || self.rebuild_failures % 50 == 0 {
+                    eprintln!(
+                        "[bili-music] 重建音频输出流失败（第 {} 次），稍后重试: {err}",
+                        self.rebuild_failures
+                    );
+                }
+            }
+        }
     }
 
     fn plan_poll(&mut self) -> PollAction {

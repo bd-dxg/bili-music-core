@@ -198,6 +198,11 @@ impl EngineShared {
         self.device_failed.load(Ordering::SeqCst)
     }
 
+    /// 输出流重建成功后清除设备失败标记，允许后续播放继续使用该引擎。
+    pub fn clear_device_failed(&self) {
+        self.device_failed.store(false, Ordering::SeqCst);
+    }
+
     /// 记录错误并使会话进入 Error 状态；旧 generation 的错误会被忽略。
     pub fn fail(&self, generation: u64, error: PlaybackError) {
         if self.generation.load(Ordering::SeqCst) != generation {

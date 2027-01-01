@@ -191,6 +191,50 @@ fn play_after_recovery_timeout_resumes_from_saved_position() {
 }
 
 #[test]
+fn device_change_during_playback_rebuilds_engine_on_next_play() {
+    let events = EventLog::default();
+    let (controller, fake) = spawn_controller(Arc::clone(&events));
+    controller.send(PlaybackCommand::PlayQueue {
+        items: vec![item(1)],
+        start_index: 0,
+    });
+    wait_for(&events, |events| {
+        last_queue(events).is_some_and(|q| q.status == PlaybackStatus::Playing)
+    });
+
+    // 切换默认输出设备：旧流回调上报设备错误，工作器丢弃旧引擎。
+    fake.lock().device_failed = true;
+    fake.fail(PlaybackError::Device("设备已被移除".into()));
+    wait_for(&events, |events| {
+        events.iter().any(|event| {
+            matches!(event, PlaybackEvent::Error { message } if message.contains("音频输出设备不可用"))
+        })
+    });
+
+    // 用户再次点击播放：用新默认设备重建引擎并从当前位置继续，不应停在错误状态。
+    fake.lock().device_failed = false;
+    fake.set_position(12_000);
+    let base = events.lock().unwrap().len();
+    controller.send(PlaybackCommand::Play);
+    wait_for(&events, |events| {
+        last_queue(events).is_some_and(|q| q.status == PlaybackStatus::Playing)
+    });
+    assert!(
+        events.lock().unwrap()[base..]
+            .iter()
+            .all(|event| !matches!(event, PlaybackEvent::Error { .. })),
+        "换设备后重新播放应成功"
+    );
+    assert!(
+        wait_until(|| fake.lock().starts.len() >= 2),
+        "应重新打开设备并开始播放: {:?}",
+        fake.lock().starts
+    );
+    let inner = fake.lock();
+    assert_eq!(inner.state, Some(PlaybackState::Playing));
+}
+
+#[test]
 fn recover_retries_network_error_and_keeps_position() {
     let events = EventLog::default();
     let (controller, fake) = spawn_controller(Arc::clone(&events));
