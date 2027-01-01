@@ -171,7 +171,18 @@ pub(crate) fn ui_song(
         accent: (song.id - 1).rem_euclid(6) as i32,
         cover: song.cover.clone(),
         cache_status,
+        page: song_page(&song.extra_json),
     }
+}
+
+/// 从歌曲扩展元数据里读取分 P 序号（1 起）；缺失或非法时返回 `None`。
+pub(crate) fn song_page(extra_json: &str) -> Option<u32> {
+    let value: serde_json::Value = serde_json::from_str(extra_json).ok()?;
+    value
+        .get("page")?
+        .as_u64()
+        .and_then(|page| u32::try_from(page).ok())
+        .filter(|page| *page > 0)
 }
 
 pub(crate) fn playlist_meta(playlist: Playlist) -> PlaylistMeta {

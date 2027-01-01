@@ -127,6 +127,7 @@ impl AppState {
                 accent: item.accent,
                 cover: item.cover,
                 cache_status: None,
+                page: None,
             });
             self.progress = 0.0;
         }

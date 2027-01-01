@@ -71,6 +71,7 @@ export component SongList inherits Rectangle {
     callback select-song(int);
     callback toggle-favorite(int);
     callback song-more(int);
+    callback open-video(int);
     callback reorder(int, int);
     callback load-more();
 
@@ -185,6 +186,9 @@ export component SongList inherits Rectangle {
                     }
                     more-clicked => {
                         root.song-more(song.id);
+                    }
+                    open-video => {
+                        root.open-video(song.id);
                     }
                     drag-start => {
                         root.drag-from = index;

@@ -19,6 +19,7 @@ fn song() -> UiSong {
         accent: 0,
         cover: String::new(),
         cache_status: None,
+        page: None,
     }
 }
 

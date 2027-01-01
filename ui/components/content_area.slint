@@ -40,6 +40,7 @@ export component ContentArea inherits Rectangle {
     callback search-toggle(string);
     callback search-toggle-expand(string);
     callback search-confirm(int);
+    callback open-search-video(string);
     callback bulk-clear();
     callback bulk-enqueue();
     callback bulk-play-next();
@@ -48,6 +49,7 @@ export component ContentArea inherits Rectangle {
     callback select-song(int);
     callback toggle-favorite(int);
     callback song-more(int);
+    callback open-video(int);
     callback load-more();
     callback select-queue-song(int);
     callback queue-remove(int);
@@ -127,6 +129,9 @@ export component ContentArea inherits Rectangle {
             confirm(target) => {
                 root.search-confirm(target);
             }
+            open-video(key) => {
+                root.open-search-video(key);
+            }
         }
 
         if (root.active-nav != "library") : SongList {
@@ -146,6 +151,9 @@ export component ContentArea inherits Rectangle {
             }
             song-more(id) => {
                 root.song-more(id);
+            }
+            open-video(id) => {
+                root.open-video(id);
             }
             load-more => {
                 root.load-more();

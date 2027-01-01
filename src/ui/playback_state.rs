@@ -68,6 +68,7 @@ impl AppState {
                 accent: item.accent,
                 cover: item.cover,
                 cache_status: None,
+                page: None,
             });
             return Some(PlaybackCommand::PlayQueueAt {
                 items: restored.items,

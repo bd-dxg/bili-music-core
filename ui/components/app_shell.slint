@@ -50,10 +50,12 @@ export component AppShell inherits Rectangle {
     callback bulk-enqueue();
     callback bulk-play-next();
     callback bulk-remove-from-playlist();
+    callback open-search-video(string);
     callback reorder-songs(int, int);
     callback select-song(int);
     callback toggle-favorite(int);
     callback song-more(int);
+    callback open-video(int);
     callback load-more();
     callback select-queue-song(int);
     callback queue-remove(int);
@@ -156,6 +158,9 @@ export component AppShell inherits Rectangle {
                 search-confirm(target) => {
                     root.search-confirm(target);
                 }
+                open-search-video(key) => {
+                    root.open-search-video(key);
+                }
                 bulk-clear => {
                     root.bulk-clear();
                 }
@@ -179,6 +184,9 @@ export component AppShell inherits Rectangle {
                 }
                 song-more(id) => {
                     root.song-more(id);
+                }
+                open-video(id) => {
+                    root.open-video(id);
                 }
                 load-more => {
                     root.load-more();

@@ -404,3 +404,32 @@ Slint 回调 → UiController/AppState → PlaybackCommand → PlaybackControlle
 - 自动化：`cargo test` 全部通过（lib 153 + bin 119，含更新核心/`update_worker`/设置状态/模式持久化测试），`cargo clippy --all-targets -- -D warnings` 通过。
 - 使用临时 `LOCALAPPDATA`/`APPDATA` + `cua-driver` 观察设置弹窗：双栏布局无裁剪，当前版本/三档模式/状态文本显示正常；关闭模式禁用按钮、仅提示模式检查中状态与失败原因可显示。
 - 三档模式与更新状态、赞赏码显示效果已由用户实机确认。
+
+## 17. 跳转原视频
+
+### 17.1 新增与调整的界面模块
+
+| 文件 | 职责 |
+| --- | --- |
+| `ui/components/song_row.slint` | 作者后方显示 BV 号（14px 弱化色），可点击打开原视频；悬停时变主题强调色，带无障碍按钮语义 |
+| `ui/components/search_result_row.slint` | BV 号改为可点击，点击后打开原视频（合集首行与分 P 行同样可点） |
+| `ui/components/{song_list,search_page,content_area,app_shell}.slint`、`ui/main.slint` | 逐层转发 `open-video(id)` / `open-search-video(key)` 回调 |
+| `ui/types.slint` | `SongItem` 增加 `bvid`，`SearchResultItem` 增加 `page`（分 P 序号，0 表示无） |
+| `src/platform/link.rs`、`src/platform/mod.rs` | `open_in_browser`：Windows `ShellExecuteW` 调起默认浏览器，非 Windows 返回不支持 |
+| `src/bilibili/input.rs` | `watch_url(bvid, page)`：仅接受合法 BV 号，拼 `https://www.bilibili.com/video/{bvid}`，带分 P 时加 `?p=N` |
+| `src/ui/video_link.rs`、`video_link_tests.rs` | `song_video_url` / `search_video_url`：按歌曲 id 或搜索 key 取 BV 号与分 P 拼链接 |
+| `src/ui/service_add.rs`、`service_query.rs` | 添加歌曲时把分 P 序号写入 `songs.extra_json` 的 `page` 字段，列表加载时还原到 `UiSong.page` |
+| `src/ui/{bindings,controller,model,render_models}.rs` | 绑定两个打开回调、`UiController::open_url` 调浏览器并在失败时提示 |
+
+### 17.2 交互与数据流
+
+- 入口一：搜索页每条结果行的 BV 号可点击（含合集首行、分 P 行），直接跳到对应视频；分 P 行带 `?p=N` 定位。
+- 入口二：音乐库/「我喜欢的」/歌单/最近播放的歌曲行，作者右侧显示 BV 号，点击打开原视频；歌曲带分 P 序号时同样带 `?p=N`。
+- 打开失败（缺少有效 BV 号或调起浏览器失败）时在界面提示条显示原因，不影响播放与其他操作。
+- 链接只由合法 BV 号拼接、域名固定为 `https://www.bilibili.com/`，不接受用户输入的整串 URL 直接外开。
+- 带 `?p=N` 的链接搜索只返回单个分 P：结果里没有合集首行可展开，该卡不再按「分 P 默认折叠」过滤，直接显示并可勾选添加。
+
+### 17.3 验证状态
+
+- `cargo test` 全部通过（新增 `video_link_tests` 4 项：链接拼接与非法 BV 拒绝、`extra_json` 分 P 解析、搜索搜索结果/合集/分 P 链接、歌曲分 P 复原）；`cargo check --all-targets` 无 warning。
+- 界面点击跳转待用户实机验证。
