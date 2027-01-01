@@ -322,7 +322,7 @@ Slint 回调 → UiController/AppState → PlaybackCommand → PlaybackControlle
 
 | 文件 | 职责 |
 | --- | --- |
-| `ui/components/settings_dialog.slint` | 设置弹窗：左侧关闭窗口行为（最小化到托盘 / 直接退出）、音量/播放模式自动保存说明、全局快捷键列表、错误提示；右侧关于与更新区（当前版本、更新方式、状态、检查更新，见第 16 节）；底部恢复默认与关闭 |
+| `ui/components/settings_dialog.slint` | 设置弹窗：左侧关闭窗口行为（最小化到托盘 / 直接退出）、音量/播放模式自动保存说明、全局快捷键列表、错误提示；右侧关于与更新区（当前版本、更新方式、状态、检查更新，见第 16 节）；底部左侧「导出数据」「导入数据」按钮，右侧恢复默认热键与关闭 |
 | `ui/components/hotkey_row.slint` | 设置弹窗内的单行热键展示（动作名、当前组合、修改按钮） |
 | `ui/components/hotkey_capture.slint` | 热键捕获面板：输入单个字母/数字或点方向键按钮、确定/取消，捕获时替换热键列表避免弹窗溢出 |
 | `ui/components/sidebar.slint` | 新增「最近播放」导航入口与「设置」按钮 |
@@ -384,6 +384,7 @@ Slint 回调 → UiController/AppState → PlaybackCommand → PlaybackControlle
 | `ui/components/settings_update_section.slint` | 设置弹窗右侧「关于与更新」区：应用图标/名称/当前版本、更新方式三档按钮（关闭 / 仅提示 / 静默更新）、状态与检查更新按钮、支持作者赞赏码卡片 |
 | `assets/reward-code.png`、`src/app_icon.rs` | 内嵌的微信赞赏码图片与解码/缩放加载（`reward_image`，在 132×132 白色圆角卡片内展示 120×120） |
 | `ui/components/settings_dialog.slint` | 改为 700×520 双栏弹窗：左侧关闭行为与热键区，右侧内嵌 `SettingsUpdateSection`（头部标题与底部按钮保留） |
+| `ui/components/settings_dialog.slint`、`src/backup/`、`src/ui/backup_tests.rs` | 设置底栏新增「导出数据」「导入数据」：系统文件对话框选路径（rfd），导出为 JSON（歌曲库/歌单/设置/历史，不含缓存）；导入先弹确认再覆盖，导入前自动备份到 `backup-before-import-*.json`，成功后提示并自动重启加载新数据 |
 | `ui/components/controls.slint` | `FlatButton` 新增 `enabled` 属性（默认 true），禁用时弱化文字与边框且不响应点击 |
 | `ui/components/main_dialogs.slint` | 主窗口模态弹窗层组合（`LibraryDialogs` + `UtilityDialogs`）与回调转发，使 `main.slint` 只保留窗口壳与主布局 |
 | `ui/components/utility_dialogs.slint`、`ui/main.slint` | 透传更新模式、当前版本、状态文本、按钮可用性与标签属性，转发 `set-update-mode(int)` / `check-update` 回调；`main.slint` 挂载 `MainDialogs` |

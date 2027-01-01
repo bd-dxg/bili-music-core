@@ -1,7 +1,7 @@
 use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex, MutexGuard};
 
-use slint::Weak;
+use slint::{ComponentHandle, Weak};
 
 use crate::MainWindow;
 use crate::ui::model::{CoverCommand, SearchEvent, UpdateEvent, WorkerCommand, WorkerEvent};
@@ -59,6 +59,16 @@ pub(super) fn dispatch_from_worker(
             render::snapshot(&state)
         };
         snapshot.apply(&ui);
+        let quit_after_import = {
+            let mut state = lock_state(&state);
+            std::mem::take(&mut state.quit_after_import)
+        };
+        if quit_after_import {
+            // 导入后直接重启：不发提示、不等延迟，立即隐藏窗口并退出事件循环。
+            bili_music_core::update::request_restart();
+            ui.hide().ok();
+            slint::quit_event_loop().ok();
+        }
         if reset_search {
             ui.set_search_dialog_query("".into());
         }

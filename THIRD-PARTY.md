@@ -19,6 +19,7 @@ BiliMusic（即 bili-music-core）使用 Rust 生态的开源组件构建。本�
 | [image](https://github.com/image-rs/image) | 0.25.10 | MIT OR Apache-2.0 | 图片解码 |
 | [sha2](https://github.com/RustCrypto/hashes) | 0.10.9 | MIT OR Apache-2.0 | 哈希（更新包校验） |
 | [ed25519-dalek](https://github.com/dalek-cryptography/ed25519-dalek) | 2.2.0 | BSD-3-Clause | 更新包签名校验 |
+| [rfd](https://github.com/PolyMeilex/rfd) | 0.15.4 | MIT | 导出/导入数据的系统文件选择对话框 |
 
 ## 许可证兼容性
 

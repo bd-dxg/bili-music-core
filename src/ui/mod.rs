@@ -27,6 +27,7 @@ mod search_dialog_events;
 mod search_worker;
 mod service;
 mod service_add;
+mod service_backup;
 mod service_history;
 mod service_order;
 mod service_playlist;
@@ -40,6 +41,8 @@ mod worker;
 
 pub use controller::UiController;
 
+#[cfg(test)]
+mod backup_tests;
 #[cfg(test)]
 mod bulk_tests;
 #[cfg(test)]

@@ -76,8 +76,31 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     drop(_tray);
     drop(controller);
-    println!("已退出");
+    if bili_music_core::update::take_restart_requested() {
+        println!("数据已导入，重新启动程序");
+        // 先释放单实例锁，新进程启动时才不会被判为重复实例而直接退出。
+        drop(instance);
+        restart_process();
+    } else {
+        println!("已退出");
+    }
     Ok(())
+}
+
+/// 导入数据后用同一可执行文件、同一启动参数启动新进程；失败只记录日志，不阻断退出。
+fn restart_process() {
+    let exe = std::env::current_exe()
+        .map_err(|err| format!("获取程序路径失败: {err}"))
+        .and_then(|exe| {
+            std::process::Command::new(exe)
+                .args(std::env::args_os().skip(1))
+                .spawn()
+                .map(|_| ())
+                .map_err(|err| format!("启动新进程失败: {err}"))
+        });
+    if let Err(err) = exe {
+        eprintln!("[bili-music] {err}");
+    }
 }
 
 /// 主窗口创建/显示是异步的：首次立即尝试，之后短暂等待重试任务栏大图标、启动居中与 DWM 圆角，最多约 1 秒。

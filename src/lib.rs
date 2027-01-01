@@ -1,4 +1,5 @@
 pub mod audio_core;
+pub mod backup;
 pub mod bilibili;
 pub mod cache;
 pub mod cover;

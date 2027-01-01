@@ -68,6 +68,8 @@ pub(crate) struct AppState {
     pub(crate) hotkey_capturing: i32,
     pub(crate) hotkey_input: String,
     pub(crate) settings_error: String,
+    /// 数据导入成功后置位：立即退出程序并自动重启。
+    pub(crate) quit_after_import: bool,
     pub(crate) update_mode: UpdateMode,
     pub(crate) update_status: UpdateStatus,
     token_counter: u64,
@@ -127,6 +129,7 @@ impl AppState {
             hotkey_capturing: 0,
             hotkey_input: String::new(),
             settings_error: String::new(),
+            quit_after_import: false,
             update_mode: UpdateMode::default(),
             update_status: UpdateStatus::Idle,
             token_counter: 0,

@@ -40,6 +40,17 @@ impl AppState {
         }]
     }
 
+    /// 打开「导入数据」二次确认弹窗：提示会覆盖当前数据且导入前自动备份。
+    pub(crate) fn request_import_data(&mut self, path: String) {
+        self.close_settings();
+        self.confirm_dialog = Some(crate::ui::model::ConfirmDialogState {
+            action: crate::ui::model::ConfirmAction::ImportData { path },
+            title: "导入数据".to_string(),
+            message: "导入会覆盖当前的歌曲库、收藏、歌单、设置和播放历史（不包含缓存），且无法撤销；导入前会自动备份当前数据。确定继续吗？".to_string(),
+            confirm_label: "覆盖导入".to_string(),
+        });
+    }
+
     pub(crate) fn begin_hotkey_capture(&mut self, index: i32) {
         if action_from_index(index).is_some() {
             self.hotkey_capturing = index;

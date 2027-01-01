@@ -111,6 +111,7 @@ impl AppState {
             ConfirmAction::DeletePlaylist { id } => vec![WorkerCommand::DeletePlaylist { id }],
             ConfirmAction::ClearCache => Vec::new(),
             ConfirmAction::ClearHistory => vec![WorkerCommand::ClearHistory],
+            ConfirmAction::ImportData { path } => vec![WorkerCommand::ImportData { path }],
             ConfirmAction::ClearQueue => Vec::new(),
             ConfirmAction::RemoveBulkFromPlaylist {
                 playlist_id,

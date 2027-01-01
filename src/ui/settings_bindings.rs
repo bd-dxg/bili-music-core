@@ -104,7 +104,61 @@ impl UiController {
                 }
             });
         }
+        {
+            let ctrl = Rc::clone(self);
+            ui.on_export_data(move || {
+                if let Some(ui) = ctrl.ui.upgrade() {
+                    let Some(path) = pick_export_path() else {
+                        return;
+                    };
+                    // 关闭设置弹窗，导出结果通知才能不被弹窗遮罩挡住。
+                    ctrl.with_state(|state| state.close_settings());
+                    ctrl.apply_commands(&ui, vec![WorkerCommand::ExportData { path }]);
+                }
+            });
+        }
+        {
+            let ctrl = Rc::clone(self);
+            ui.on_import_data(move || {
+                if let Some(ui) = ctrl.ui.upgrade() {
+                    let Some(path) = pick_import_path() else {
+                        return;
+                    };
+                    ctrl.with_state(|state| state.request_import_data(path));
+                    ctrl.sync(&ui);
+                }
+            });
+        }
     }
+}
+
+#[cfg(windows)]
+fn pick_export_path() -> Option<String> {
+    rfd::FileDialog::new()
+        .set_title("导出数据")
+        .add_filter("数据备份", &["json"])
+        .set_file_name("bili-music-backup.json")
+        .save_file()
+        .map(|path| path.to_string_lossy().into_owned())
+}
+
+#[cfg(not(windows))]
+fn pick_export_path() -> Option<String> {
+    None
+}
+
+#[cfg(windows)]
+fn pick_import_path() -> Option<String> {
+    rfd::FileDialog::new()
+        .set_title("导入数据")
+        .add_filter("数据备份", &["json"])
+        .pick_file()
+        .map(|path| path.to_string_lossy().into_owned())
+}
+
+#[cfg(not(windows))]
+fn pick_import_path() -> Option<String> {
+    None
 }
 
 fn apply_hotkeys(ctrl: &Rc<UiController>, ui: &MainWindow, config: Option<HotKeyConfig>) {
