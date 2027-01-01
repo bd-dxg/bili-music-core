@@ -101,6 +101,18 @@ pub(crate) struct SearchCandidate {
     pub selected: bool,
 }
 
+impl SearchCandidate {
+    /// 合集首行：只能展开/收起，不能直接当成一首歌添加。
+    pub(crate) fn is_collection_header(&self) -> bool {
+        self.card.is_collection_header()
+    }
+
+    /// 合集拆出来的分 P 行。
+    pub(crate) fn is_collection_member(&self) -> bool {
+        self.card.is_collection_member()
+    }
+}
+
 #[derive(Clone, Debug, Default)]
 pub(crate) struct SearchDialogState {
     pub query: String,
@@ -113,6 +125,8 @@ pub(crate) struct SearchDialogState {
     pub existing_token: u64,
     pub add_token: u64,
     pub add_target: Option<i64>,
+    /// 已展开的合集（按 bvid 记录）。
+    pub expanded_collections: HashSet<String>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

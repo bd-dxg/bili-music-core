@@ -3,7 +3,7 @@ import { Theme } from "theme.slint";
 export { Theme } from "theme.slint";
 import { SongItem, PlaylistItem, QueueItem, SelectableSong, SearchResultItem } from "types.slint";
 import { AppShell } from "components/app_shell.slint";
-import { TitleBar } from "components/title_bar.slint";
+import { WindowFrame } from "components/window_frame.slint";
 import { MainDialogs } from "components/main_dialogs.slint";
 
 export component MainWindow inherits Window {
@@ -19,6 +19,7 @@ export component MainWindow inherits Window {
     min-height: 520px;
     background: Theme.bg-app;
 
+    // ---- 页面与列表 ----
     in-out property <string> page-title: "搜索歌曲"; in-out property <string> page-subtitle: "正在加载…";
     in-out property <string> active-nav: "library";
     in-out property <int> active-playlist-id: -1;
@@ -29,115 +30,97 @@ export component MainWindow inherits Window {
     in-out property <string> empty-title: "正在加载…"; in-out property <string> empty-hint: "请稍候";
     in-out property <bool> loading: true; in-out property <bool> loading-more: false;
     in-out property <bool> has-more: false;
-    in-out property <string> notice-text: "";
-    in-out property <bool> notice-error: false;
-    in-out property <bool> bulk-mode: false;
-    in-out property <int> bulk-selected-count: 0;
+    in-out property <string> notice-text: ""; in-out property <bool> notice-error: false;
+    in-out property <bool> bulk-mode: false; in-out property <int> bulk-selected-count: 0;
     in-out property <string> bulk-remove-label: "从歌单移除";
+
+    // ---- 播放器 ----
     in-out property <string> current-title: "未选择歌曲"; in-out property <string> current-artist: "从歌曲列表选择一首歌曲";
     in-out property <string> current-duration: "0:00"; in-out property <string> current-time: "0:00";
     in-out property <int> current-accent: 0; in-out property <image> current-cover;
     in-out property <bool> current-favorite: false; in-out property <bool> playing: false;
-    in-out property <float> progress-ratio: 0.0;
-    in-out property <float> volume-ratio: 0.7;
-    in-out property <string> volume-text: "70%";
-    in-out property <string> mode-label: "列表循环";
+    in-out property <float> progress-ratio: 0.0; in-out property <float> volume-ratio: 0.7;
+    in-out property <string> volume-text: "70%"; in-out property <string> mode-label: "列表循环";
+
+    // ---- 歌单对话框 ----
     in-out property <bool> playlist-dialog-open: false; in-out property <string> playlist-dialog-title: "新建歌单";
     in-out property <string> playlist-dialog-hint: "创建一个歌单来整理喜欢的音乐"; in-out property <string> playlist-dialog-confirm-label: "创建歌单";
     in-out property <string> playlist-dialog-error: ""; in-out property <bool> playlist-dialog-allow-delete: false;
     in-out property <string> playlist-dialog-name: ""; in-out property <string> playlist-dialog-description: "";
+
+    // ---- 确认/歌曲操作/添加歌曲对话框 ----
     in-out property <bool> confirm-open: false; in-out property <string> confirm-title: "";
     in-out property <string> confirm-message: ""; in-out property <string> confirm-label: "确认";
     in-out property <bool> song-actions-open: false; in-out property <string> song-actions-title: "";
-    in-out property <bool> song-actions-can-remove: false; in-out property <string> song-actions-remove-label: ""; in-out property <bool> add-dialog-open: false;
-    in-out property <string> add-dialog-playlist: ""; in-out property <string> add-dialog-error: "";
-    in-out property <bool> add-dialog-loading: false; in-out property <int> add-dialog-selected-count: 0;
-    in-out property <[SelectableSong]> add-dialog-candidates: [];
+    in-out property <bool> song-actions-can-remove: false; in-out property <string> song-actions-remove-label: "";
+    in-out property <bool> add-dialog-open: false; in-out property <string> add-dialog-playlist: "";
+    in-out property <string> add-dialog-error: ""; in-out property <bool> add-dialog-loading: false;
+    in-out property <int> add-dialog-selected-count: 0; in-out property <[SelectableSong]> add-dialog-candidates: [];
+
+    // ---- 搜索对话框 ----
     in-out property <string> search-dialog-query: "";
     in-out property <[SearchResultItem]> search-dialog-results: []; in-out property <bool> search-dialog-searching: false;
     in-out property <bool> search-dialog-has-searched: false; in-out property <string> search-dialog-error: "";
     in-out property <int> search-dialog-selected-count: 0; in-out property <bool> search-dialog-submitting: false;
+
+    // ---- 缓存管理 ----
     in-out property <bool> cache-consent-open: false; in-out property <bool> cache-dialog-open: false;
     in-out property <bool> cache-enabled: false; in-out property <string> cache-toggle-label: "启用缓存";
     in-out property <string> cache-usage-text: "0 B / 5.00 GB"; in-out property <string> cache-count-text: "已缓存 0 首 · 失败 0 首";
-    in-out property <bool> cache-has-failed: false; in-out property <bool> cache-can-clear: false; in-out property <bool> settings-open: false;
-    in-out property <bool> close-to-tray: true;
-    in-out property <string> hotkey-play-pause: "Ctrl+Alt+P";
-    in-out property <string> hotkey-previous: "Ctrl+Alt+←";
-    in-out property <string> hotkey-next: "Ctrl+Alt+→";
-    in-out property <string> hotkey-toggle-window: "Ctrl+Alt+H";
-    in-out property <int> hotkey-capturing: 0;
-    in-out property <string> hotkey-capture-title: "";
-    in-out property <string> hotkey-input: "";
-    in-out property <string> settings-error: "";
-    in-out property <int> update-mode: 2;
-    in-out property <string> current-version: "";
-    in-out property <string> update-status: "";
-    in-out property <bool> update-check-enabled: true;
+    in-out property <bool> cache-has-failed: false; in-out property <bool> cache-can-clear: false;
+
+    // ---- 设置与更新 ----
+    in-out property <bool> settings-open: false; in-out property <bool> close-to-tray: true;
+    in-out property <string> hotkey-play-pause: "Ctrl+Alt+P"; in-out property <string> hotkey-previous: "Ctrl+Alt+←";
+    in-out property <string> hotkey-next: "Ctrl+Alt+→"; in-out property <string> hotkey-toggle-window: "Ctrl+Alt+H";
+    in-out property <int> hotkey-capturing: 0; in-out property <string> hotkey-capture-title: "";
+    in-out property <string> hotkey-input: ""; in-out property <string> settings-error: "";
+    in-out property <int> update-mode: 2; in-out property <string> current-version: "";
+    in-out property <string> update-status: ""; in-out property <bool> update-check-enabled: true;
     in-out property <string> update-check-label: "检查更新";
 
-    callback navigate-library();
-    callback navigate-history();
-    callback clear-history-request();
-    callback open-settings();
-    callback settings-close();
-    callback set-close-to-tray(bool);
-    callback begin-hotkey-capture(int);
-    callback cancel-hotkey-capture();
-    callback confirm-hotkey-capture(string);
-    callback pick-hotkey-key(string);
-    callback reset-hotkeys();
-    callback set-update-mode(int);
-    callback check-update();
-    callback select-playlist(int);
-    callback playlist-more(int);
-    callback open-create-playlist();
-    callback playlist-dialog-cancel();
-    callback playlist-dialog-confirm(string, string);
-    callback playlist-dialog-delete();
-    callback select-song(int);
-    callback toggle-favorite(int);
-    callback toggle-current-favorite();
-    callback toggle-play();
-    callback play-prev();
-    callback play-next();
-    callback seek(float);
-    callback set-volume(float);
-    callback cycle-mode();
-    callback select-queue-song(int); callback queue-remove(int);
-    callback queue-move-up(int); callback queue-move-down(int);
-    callback queue-clear(); callback load-more();
-    callback dismiss-notice(); callback toggle-bulk-mode();
-    callback bulk-clear(); callback bulk-enqueue();
+    // ---- 导航与列表回调 ----
+    callback navigate-library(); callback navigate-history(); callback clear-history-request();
+    callback select-playlist(int); callback playlist-more(int); callback open-create-playlist();
+    callback select-song(int); callback toggle-favorite(int); callback song-more(int);
+    callback reorder-songs(int, int); callback load-more(); callback dismiss-notice();
+    callback toggle-bulk-mode(); callback bulk-clear(); callback bulk-enqueue();
     callback bulk-play-next(); callback bulk-remove-from-playlist();
-    callback reorder-songs(int, int); callback song-more(int);
+
+    // ---- 播放控制 ----
+    callback toggle-current-favorite(); callback toggle-play(); callback play-prev(); callback play-next();
+    callback seek(float); callback set-volume(float); callback cycle-mode();
+
+    // ---- 队列 ----
+    callback select-queue-song(int); callback queue-remove(int); callback queue-move-up(int);
+    callback queue-move-down(int); callback queue-clear();
+
+    // ---- 对话框回调 ----
+    callback playlist-dialog-cancel(); callback playlist-dialog-confirm(string, string); callback playlist-dialog-delete();
     callback confirm-cancel(); callback confirm-accept();
-    callback song-actions-cancel(); callback song-actions-remove();
-    callback song-actions-enqueue(); callback song-actions-play-next();
-    callback song-actions-add-to-playlist(int);
-    callback add-songs-open();
-    callback add-songs-close();
-    callback add-songs-toggle(int);
-    callback add-songs-confirm();
-    callback search-add-submit(string);
-    callback search-add-toggle(string);
-    callback search-add-confirm(int);
-    callback open-cache-manager();
-    callback cache-dialog-close();
-    callback cache-toggle();
-    callback cache-retry-failed();
-    callback cache-clear-request();
-    callback cache-consent-accept();
-    callback cache-consent-decline();
+    callback song-actions-cancel(); callback song-actions-remove(); callback song-actions-enqueue();
+    callback song-actions-play-next(); callback song-actions-add-to-playlist(int);
+    callback add-songs-open(); callback add-songs-close(); callback add-songs-toggle(int); callback add-songs-confirm();
+    callback search-add-submit(string); callback search-add-toggle(string);
+    callback search-add-toggle-expand(string); callback search-add-confirm(int);
+
+    // ---- 设置与更新回调 ----
+    callback open-settings(); callback settings-close(); callback set-close-to-tray(bool);
+    callback begin-hotkey-capture(int); callback cancel-hotkey-capture();
+    callback confirm-hotkey-capture(string); callback pick-hotkey-key(string); callback reset-hotkeys();
+    callback set-update-mode(int); callback check-update();
+
+    // ---- 缓存回调 ----
+    callback open-cache-manager(); callback cache-dialog-close(); callback cache-toggle();
+    callback cache-retry-failed(); callback cache-clear-request();
+    callback cache-consent-accept(); callback cache-consent-decline();
     callback quit-app();
 
     Rectangle {
         x: 0; y: 0; width: root.width; height: root.height; background: Theme.bg-app;
 
-        title-bar := TitleBar { x: 0; y: 0; width: parent.width; app-icon: root.app-icon; close-requested => { root.close(); } }
-
         AppShell {
-            x: 0; y: title-bar.height; width: parent.width; height: parent.height - title-bar.height;
+            x: 0; y: frame.title-height; width: parent.width; height: parent.height - frame.title-height;
             page-title: root.page-title;
             page-subtitle: root.page-subtitle;
             active-nav: root.active-nav;
@@ -186,6 +169,7 @@ export component MainWindow inherits Window {
             add-songs-open => { root.add-songs-open(); }
             search-submit(text) => { root.search-add-submit(text); }
             search-toggle(key) => { root.search-add-toggle(key); }
+            search-toggle-expand(key) => { root.search-add-toggle-expand(key); }
             search-confirm(target) => { root.search-add-confirm(target); }
             dismiss-notice => { root.dismiss-notice(); }
             toggle-bulk-mode => { root.toggle-bulk-mode(); }
@@ -293,7 +277,16 @@ export component MainWindow inherits Window {
             cache-clear-request => { root.cache-clear-request(); }
         }
 
-        // 无边框窗口的 1px 圆角外框，配合 DWM 原生圆角。
-        Rectangle { x: 0; y: 0; width: parent.width; height: parent.height; background: #00000000; border-width: 1px; border-color: Theme.border; border-radius: 8px; }
+        // 无边框窗口的标题条与 1px 圆角外框，叠在最上层。
+        frame := WindowFrame {
+            x: 0;
+            y: 0;
+            width: parent.width;
+            height: parent.height;
+            app-icon: root.app-icon;
+            close-requested => {
+                root.close();
+            }
+        }
     }
 }

@@ -30,6 +30,17 @@ impl LibraryService {
             .ok_or(MusicError::SongNotFound(id))
     }
 
+    /// 批量查询给定 bvid 下已有的 (bvid, cid)，用于搜索结果入库校验。
+    pub fn existing_bvid_cids(
+        &self,
+        bvids: &[String],
+    ) -> Result<std::collections::HashSet<(String, i64)>, MusicError> {
+        let found = self
+            .db
+            .with_conn(|conn| SongRepository::existing_bvid_cid_for_bvids(conn, bvids))?;
+        Ok(found)
+    }
+
     /// 按 (bvid, cid) 查询歌曲是否已存在（用于搜索结果重复识别）。
     pub fn find_by_bvid_cid(&self, bvid: &str, cid: i64) -> Result<Option<Song>, MusicError> {
         let song = self

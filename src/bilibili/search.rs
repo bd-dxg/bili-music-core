@@ -92,6 +92,8 @@ impl BilibiliClient {
 
     /// 关键词搜索并逐条补充视频详情（CID/准确标题/UP 主/封面/时长）。
     /// 逐条顺序请求以避免并发触发 B 站风控限速，并跳过个别失效视频；整批补充有总时长上限。
+    /// 多 P 合集除保留合集首条外，还会附上每个分 P 卡片（带 `page_number`），
+    /// 避免把几小时的合集当成一首歌添加进去。
     pub async fn search_video_cards(&self, keyword: &str) -> Result<Vec<VideoCard>, BilibiliError> {
         let videos = self.search_videos(keyword, 1).await?;
         let mut cards = Vec::with_capacity(videos.len());
@@ -109,8 +111,11 @@ impl BilibiliClient {
             let remaining = SEARCH_TOTAL_TIMEOUT
                 .saturating_sub(elapsed)
                 .min(VIEW_TIMEOUT);
-            match tokio::time::timeout(remaining, self.video_card(&video.bvid)).await {
-                Ok(Ok(card)) => cards.push(card),
+            match tokio::time::timeout(remaining, self.video_info(&video.bvid)).await {
+                Ok(Ok(info)) => {
+                    let mut items = collection_cards(&info, &video.bvid);
+                    cards.append(&mut items);
+                }
                 Ok(Err(err)) => last_error = Some(err),
                 Err(_) => {
                     last_error = Some(BilibiliError::Network("获取视频详情超时".to_string()));
@@ -185,6 +190,18 @@ impl BilibiliClient {
     }
 }
 
+/// 把详情整理成搜索页要展示的卡片列表：
+/// 单 P 只给一首；多 P 合集除保留合集首条以外，再追加每个分 P 供展开选择。
+fn collection_cards(info: &VideoInfo, requested_bvid: &str) -> Vec<VideoCard> {
+    let mut cards = vec![video_card_from_info(info.clone(), requested_bvid)];
+    if info.pages.len() <= 1 {
+        return cards;
+    }
+    let bvid = cards[0].bvid.clone();
+    cards.extend(crate::bilibili::pages::expand_cards(info, &bvid));
+    cards
+}
+
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SearchDataItem {
     pub bvid: String,
@@ -201,6 +218,7 @@ pub(crate) fn video_card_from_info(info: VideoInfo, requested_bvid: &str) -> Vid
         requested_bvid.to_string()
     };
     let title = clean_title(&info.title);
+    let page_count = u32::try_from(info.pages.len()).unwrap_or(u32::MAX);
     VideoCard {
         bvid,
         cid: info.cid,
@@ -213,6 +231,8 @@ pub(crate) fn video_card_from_info(info: VideoInfo, requested_bvid: &str) -> Vid
         cover: normalize_cover(&info.pic),
         duration: i64::try_from(info.duration).unwrap_or(i64::MAX),
         views: info.stat.view,
+        page_count,
+        page_number: None,
     }
 }
 

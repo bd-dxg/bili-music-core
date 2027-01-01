@@ -11,13 +11,17 @@ pub(crate) fn check_library_songs(
     service: &MusicService,
     keys: &[(String, i64)],
 ) -> Result<HashSet<(String, i64)>, MusicError> {
-    let mut existing = HashSet::new();
-    for (bvid, cid) in keys {
-        if service.library().find_by_bvid_cid(bvid, *cid)?.is_some() {
-            existing.insert((bvid.clone(), *cid));
-        }
-    }
-    Ok(existing)
+    // 一次搜索命中多个合集时 keys 可达上千条，逐条 find_by_bvid_cid 会变成 N 次查询；
+    // 改成按 bvid 分组一次查回已有 (bvid, cid) 再在内存里比对。
+    let mut bvids: Vec<String> = keys.iter().map(|(bvid, _)| bvid.clone()).collect();
+    bvids.sort();
+    bvids.dedup();
+    let existing = service.library().existing_bvid_cids(&bvids)?;
+    Ok(keys
+        .iter()
+        .filter(|key| existing.contains(key))
+        .cloned()
+        .collect())
 }
 
 /// 逐首添加歌曲到音乐库：重复跳过，其他错误记下提示并停止后续添加（已添加的保留）。

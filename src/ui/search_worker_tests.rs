@@ -23,6 +23,8 @@ impl SearchSource for FakeSource {
             cover: String::new(),
             duration: 213,
             views: 0,
+            page_count: 1,
+            page_number: None,
         }])
     }
 }

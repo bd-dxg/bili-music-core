@@ -1,3 +1,5 @@
+use std::collections::HashSet;
+
 use rusqlite::{Connection, params};
 
 use crate::music::models::{NewSong, Song, SongSort, SongUpdate};
@@ -55,6 +57,45 @@ impl SongRepository {
             Some(row) => Ok(Some(row?)),
             None => Ok(None),
         }
+    }
+
+    /// 批量查询给定 bvid 下已存在的 (bvid, cid) 对。
+    /// 用于搜索结果入库校验：一个合集可能有几百个分 P，逐条查询会变成 N 次。
+    ///
+    /// bvid 数量多于单条 SQL 的参数上限时分批查询合并结果，
+    /// 避免超长 `IN (?, ?, ...)` 触发 SQLite 变量个数限制。
+    pub fn existing_bvid_cid_for_bvids(
+        conn: &Connection,
+        bvids: &[String],
+    ) -> Result<HashSet<(String, i64)>, StorageError> {
+        // 保守取 900，低于 SQLite 老版本的 999 变量上限。
+        const MAX_PARAMS_PER_QUERY: usize = 900;
+        let mut found = HashSet::new();
+        for chunk in bvids.chunks(MAX_PARAMS_PER_QUERY) {
+            Self::existing_in_chunk(conn, chunk, &mut found)?;
+        }
+        Ok(found)
+    }
+
+    fn existing_in_chunk(
+        conn: &Connection,
+        bvids: &[String],
+        found: &mut HashSet<(String, i64)>,
+    ) -> Result<(), StorageError> {
+        let placeholders = std::iter::repeat_n("?", bvids.len())
+            .collect::<Vec<_>>()
+            .join(", ");
+        let sql = format!("SELECT bvid, cid FROM songs WHERE bvid IN ({placeholders})");
+        let mut stmt = conn.prepare(&sql)?;
+        let params: Vec<&dyn rusqlite::ToSql> =
+            bvids.iter().map(|b| b as &dyn rusqlite::ToSql).collect();
+        let mut rows = stmt.query(params.as_slice())?;
+        while let Some(row) = rows.next()? {
+            let bvid: String = row.get(0)?;
+            let cid: i64 = row.get(1)?;
+            found.insert((bvid, cid));
+        }
+        Ok(())
     }
 
     /// 返回 (当前页歌曲, 命中总数)。keyword 为空或仅空白时不过滤。
