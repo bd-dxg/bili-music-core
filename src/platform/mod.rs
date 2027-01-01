@@ -8,6 +8,8 @@ mod types;
 #[cfg(windows)]
 mod chrome;
 #[cfg(windows)]
+mod link;
+#[cfg(windows)]
 mod win;
 #[cfg(windows)]
 mod window;
@@ -24,12 +26,19 @@ pub use chrome::apply_window_chrome;
 #[cfg(windows)]
 pub(crate) use chrome::find_main_window;
 #[cfg(windows)]
+pub use link::open_in_browser;
+#[cfg(windows)]
 pub use theme::system_uses_light_theme;
 #[cfg(windows)]
 pub use win::PlatformIntegration;
 
 #[cfg(not(windows))]
 pub fn init_app_identity() {}
+
+#[cfg(not(windows))]
+pub fn open_in_browser(_url: &str) -> Result<(), String> {
+    Err("当前平台不支持打开浏览器".to_string())
+}
 
 #[cfg(not(windows))]
 pub fn apply_window_chrome() -> bool {

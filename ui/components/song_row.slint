@@ -12,6 +12,7 @@ export component SongRow inherits Rectangle {
     callback select-song(int);
     callback toggle-favorite(int);
     callback more-clicked();
+    callback open-video();
     callback drag-start();
     callback drag-move(float);
     callback drag-end();
@@ -177,11 +178,31 @@ export component SongRow inherits Rectangle {
                 font-weight: root.item.selected ? 600 : 400;
                 overflow: elide;
             }
-            Text {
-                text: root.item.artist;
-                color: Theme.text-secondary;
-                font-size: 14px;
-                overflow: elide;
+            HorizontalLayout {
+                spacing: 8px;
+                Text {
+                    text: root.item.artist;
+                    color: Theme.text-secondary;
+                    font-size: 14px;
+                    overflow: elide;
+                    horizontal-stretch: 1;
+                }
+                Text {
+                    text: root.item.bvid;
+                    color: bvid-touch.has-hover ? Theme.accent-text : Theme.text-muted;
+                    font-size: 14px;
+                    vertical-alignment: center;
+                    accessible-role: button;
+                    accessible-label: "在 B 站打开原视频";
+                    accessible-action-default => {
+                        root.open-video();
+                    }
+                    bvid-touch := TouchArea {
+                        clicked => {
+                            root.open-video();
+                        }
+                    }
+                }
             }
         }
         Text {

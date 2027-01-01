@@ -26,6 +26,7 @@ fn song_with_cover(id: i64, cover: &str) -> UiSong {
         accent: 0,
         cover: cover.to_string(),
         cache_status: None,
+        page: None,
     }
 }
 

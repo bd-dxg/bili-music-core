@@ -17,6 +17,7 @@ fn song(id: i64, title: &str) -> UiSong {
         accent: ((id - 1).rem_euclid(6)) as i32,
         cover: String::new(),
         cache_status: None,
+        page: None,
     }
 }
 

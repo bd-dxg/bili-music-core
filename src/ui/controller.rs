@@ -94,6 +94,25 @@ impl UiController {
         Some(sender)
     }
 
+    /// 用默认浏览器打开外部链接；失败时在界面上提示而不影响其他操作。
+    pub(crate) fn open_url(&self, url: Option<String>) {
+        let Some(url) = url else {
+            self.with_state(|state| state.set_error("无法打开原视频：未找到对应的视频信息"));
+            self.sync_with_current_ui();
+            return;
+        };
+        if let Err(err) = crate::platform::open_in_browser(&url) {
+            self.with_state(|state| state.set_error(err));
+            self.sync_with_current_ui();
+        }
+    }
+
+    fn sync_with_current_ui(&self) {
+        if let Some(ui) = self.ui.upgrade() {
+            self.sync(&ui);
+        }
+    }
+
     pub(crate) fn apply_commands(&self, ui: &MainWindow, commands: Vec<WorkerCommand>) {
         self.send(commands);
         self.flush_pending_playback();

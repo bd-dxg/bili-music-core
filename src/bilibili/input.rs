@@ -69,6 +69,18 @@ pub fn parse_video_input(input: &str) -> VideoInput {
     VideoInput::Keyword(trimmed.to_string())
 }
 
+/// 拼接 B 站视频播放页地址；带分 P 序号时附加 `?p=N` 定位到对应分 P。
+/// 仅接受合法 BV 号，其他输入返回 `None`。
+pub fn watch_url(bvid: &str, page: Option<u32>) -> Option<String> {
+    if !valid_bvid(bvid) {
+        return None;
+    }
+    match page.filter(|page| *page > 0) {
+        Some(page) => Some(format!("https://www.bilibili.com/video/{bvid}?p={page}")),
+        None => Some(format!("https://www.bilibili.com/video/{bvid}")),
+    }
+}
+
 fn is_short_host(host: &str) -> bool {
     SHORT_HOSTS.contains(&host)
 }

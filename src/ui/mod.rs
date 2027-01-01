@@ -35,6 +35,7 @@ mod song_events;
 mod state;
 mod update;
 mod update_worker;
+mod video_link;
 mod worker;
 
 pub use controller::UiController;
@@ -89,3 +90,5 @@ mod state_tests;
 mod test_support;
 #[cfg(test)]
 mod update_ui_tests;
+#[cfg(test)]
+mod video_link_tests;

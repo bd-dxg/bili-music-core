@@ -20,6 +20,7 @@ export component SearchPage inherits Rectangle {
     callback toggle(string);
     callback toggle-expand(string);
     callback confirm(int);
+    callback open-video(string);
 
     background: #00000000;
 
@@ -135,6 +136,9 @@ export component SearchPage inherits Rectangle {
                         }
                         expand-clicked => {
                             root.toggle-expand(item.key);
+                        }
+                        open-video => {
+                            root.open-video(item.key);
                         }
                     }
                 }

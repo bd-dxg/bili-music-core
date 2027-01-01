@@ -27,6 +27,7 @@ pub(crate) fn song_items(state: &AppState) -> Vec<SongItem> {
                 index_text: format!("{}", index + 1).into(),
                 title: song.title.clone().into(),
                 artist: song.artist.clone().into(),
+                bvid: song.bvid.clone().into(),
                 duration: format_time(song.duration).into(),
                 favorite: song.favorite,
                 accent: song.accent,
@@ -105,14 +106,27 @@ pub(crate) fn search_results(state: &AppState) -> Vec<SearchResultItem> {
             // 合集首行的勾选态 = 该合集下所有未入库分 P 是否都已选中。
             // 先把每个 bvid 的成员选中情况聚合一次，避免首行里再扫全表（O(n²)）。
             let collections = collection_selection_summary(dialog);
+            // 只有存在合集首行的 bvid 才折叠分 P：带 `?p=` 链接直接搜到单个分 P 时
+            // 结果里只有成员、没有首行，本来无首行可展开，必须直接显示。
+            let collapsed_bvids: std::collections::HashSet<&str> = dialog
+                .results
+                .iter()
+                .filter(|c| c.is_collection_header())
+                .map(|c| c.card.bvid.as_str())
+                .collect();
             let mut items = Vec::new();
             for (index, candidate) in dialog.results.iter().enumerate() {
                 let is_header = candidate.is_collection_header();
-                let is_member = candidate.is_collection_member();
+                let in_collection = collapsed_bvids.contains(candidate.card.bvid.as_str());
                 // 分 P 默认折叠：只有展开对应合集才显示。
-                if is_member && !dialog.expanded_collections.contains(&candidate.card.bvid) {
+                if candidate.is_collection_member()
+                    && in_collection
+                    && !dialog.expanded_collections.contains(&candidate.card.bvid)
+                {
                     continue;
                 }
+                // 没有合集首行时（`?p=` 链接直搜单个分 P）不当成缩进的分 P 行。
+                let is_member = candidate.is_collection_member() && in_collection;
                 let expanded = dialog.expanded_collections.contains(&candidate.card.bvid);
                 let header_selected = is_header
                     && collections

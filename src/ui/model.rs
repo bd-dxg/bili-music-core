@@ -45,6 +45,8 @@ pub(crate) struct UiSong {
     pub accent: i32,
     pub cover: String,
     pub cache_status: Option<CacheEntryStatus>,
+    /// 多 P 视频的分 P 序号（1 起）；未知或单 P 时为 `None`。
+    pub page: Option<u32>,
 }
 
 #[derive(Clone, Debug, PartialEq, Eq)]

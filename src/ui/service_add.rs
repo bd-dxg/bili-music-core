@@ -7,6 +7,12 @@ use bili_music_core::music::{MusicError, MusicService};
 use crate::ui::error::music_error;
 use crate::ui::model::AddSongsSummary;
 
+/// 把分 P 序号写进歌曲扩展元数据，供列表里打开原视频时定位到对应分 P。
+fn page_extra_json(page: Option<u32>) -> Option<String> {
+    page.filter(|page| *page > 0)
+        .map(|page| serde_json::json!({ "page": page }).to_string())
+}
+
 pub(crate) fn check_library_songs(
     service: &MusicService,
     keys: &[(String, i64)],
@@ -45,7 +51,7 @@ pub(crate) fn add_library_songs(
             artist: card.artist,
             cover: card.cover,
             duration: card.duration,
-            extra_json: None,
+            extra_json: page_extra_json(card.page_number),
         };
         match service.library().add_song(new) {
             Ok(song) => {

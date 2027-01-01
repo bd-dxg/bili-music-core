@@ -59,6 +59,21 @@ impl UiController {
         }
         {
             let ctrl = Rc::clone(self);
+            ui.on_open_video(move |song_id| {
+                let id = i64::from(song_id);
+                let url = ctrl.with_state(|state| state.song_video_url(id));
+                ctrl.open_url(url);
+            });
+        }
+        {
+            let ctrl = Rc::clone(self);
+            ui.on_open_search_video(move |key| {
+                let url = ctrl.with_state(|state| state.search_video_url(key.as_str()));
+                ctrl.open_url(url);
+            });
+        }
+        {
+            let ctrl = Rc::clone(self);
             ui.on_select_queue_song(move |song_id| {
                 if let Some(ui) = ctrl.ui.upgrade() {
                     let id = i64::from(song_id);

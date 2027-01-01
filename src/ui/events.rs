@@ -201,6 +201,7 @@ impl AppState {
             accent: item.accent,
             cover: item.cover.clone(),
             cache_status: None,
+            page: None,
         });
         if self.songs.iter().any(|song| song.id == item.song_id) {
             self.selected_id = Some(item.song_id);

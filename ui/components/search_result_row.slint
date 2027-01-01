@@ -7,6 +7,7 @@ export component SearchResultRow inherits Rectangle {
     in property <SearchResultItem> item;
     callback clicked();
     callback expand-clicked();
+    callback open-video();
 
     height: 58px;
     border-radius: 6px;
@@ -123,9 +124,19 @@ export component SearchResultRow inherits Rectangle {
                 }
                 Text {
                     text: root.item.bvid;
-                    color: Theme.text-muted;
+                    color: bvid-touch.has-hover ? Theme.accent-text : Theme.text-muted;
                     font-size: 14px;
                     vertical-alignment: center;
+                    accessible-role: button;
+                    accessible-label: "在 B 站打开原视频";
+                    accessible-action-default => {
+                        root.open-video();
+                    }
+                    bvid-touch := TouchArea {
+                        clicked => {
+                            root.open-video();
+                        }
+                    }
                 }
             }
         }

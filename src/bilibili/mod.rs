@@ -15,7 +15,7 @@ mod page_tests;
 pub use client::BilibiliClient;
 pub use constants::USER_AGENT;
 pub use error::BilibiliError;
-pub use input::{VideoInput, clean_page_title, page_from_url, parse_video_input};
+pub use input::{VideoInput, clean_page_title, page_from_url, parse_video_input, watch_url};
 pub use models::{VideoCard, VideoOwner};
 pub use search::SearchDataItem;
 pub use track::BilibiliTrack;

@@ -83,6 +83,7 @@ export component MainWindow inherits Window {
     callback navigate-library(); callback navigate-history(); callback clear-history-request();
     callback select-playlist(int); callback playlist-more(int); callback open-create-playlist();
     callback select-song(int); callback toggle-favorite(int); callback song-more(int);
+    callback open-video(int); callback open-search-video(string);
     callback reorder-songs(int, int); callback load-more(); callback dismiss-notice();
     callback toggle-bulk-mode(); callback bulk-clear(); callback bulk-enqueue();
     callback bulk-play-next(); callback bulk-remove-from-playlist();
@@ -181,6 +182,8 @@ export component MainWindow inherits Window {
             select-song(id) => { root.select-song(id); }
             toggle-favorite(id) => { root.toggle-favorite(id); }
             song-more(id) => { root.song-more(id); }
+            open-video(id) => { root.open-video(id); }
+            open-search-video(key) => { root.open-search-video(key); }
             load-more => { root.load-more(); }
             select-queue-song(id) => { root.select-queue-song(id); }
             queue-remove(index) => { root.queue-remove(index); }

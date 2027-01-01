@@ -181,3 +181,29 @@ fn header_still_expands_when_first_page_already_in_library() {
         .expect("应有合集首行");
     assert!(!collection.in_library, "合集首行不应被标记为已入库");
 }
+
+#[test]
+fn single_member_from_page_link_is_visible_without_header() {
+    // 带 `?p=N` 的链接直接搜到单个分 P：结果里没有合集首行可展开，
+    // 不能按「分 P 默认折叠」过滤掉，否则界面永远显示无结果。
+    let mut harness = Harness::in_memory();
+    let (token, _) = start_search(&mut harness, "https://www.bilibili.com/video/BV1hE4Q6KEUg?p=4");
+    let follow = harness.state.handle_search_event(SearchEvent::Results {
+        token,
+        result: Ok(vec![collection_card("BV1hE4Q6KEUg", 14, "03.爱情转移", 150, 4)]),
+    });
+    harness.drive(follow);
+
+    let snapshot = harness.snapshot();
+    assert_eq!(snapshot.search_results.len(), 1, "单个分 P 应直接显示");
+    assert!(!snapshot.search_results[0].is_collection);
+    assert!(
+        !snapshot.search_results[0].is_member,
+        "没有合集首行时不应缩进成合集分 P 行"
+    );
+    assert_eq!(snapshot.search_results[0].title.as_str(), "03.爱情转移");
+    // 展开回调不会把它当合集首行，但能正常勾选添加。
+    let key = snapshot.search_results[0].key.to_string();
+    harness.state.toggle_search_result(&key);
+    assert_eq!(harness.snapshot().search_dialog_selected_count, 1);
+}
