@@ -81,13 +81,14 @@
 
 ## 当前仓库状态与下一步（给新会话）
 
-- 当前分支 `main`（最新提交 `170496f`，Phase 7 已快进合并）；Phase 4、Phase 5A 本地音频缓存、AppUserModelID 小修、系统主题自适应、应用图标、全局快捷键（Phase 5C）、封面缓存与封面显示（Phase 5D）、播放历史与设置页（Phase 5E）、队列编辑/拖拽排序/批量操作（Phase 6）、内存优化与 1 小时快速浸泡（Phase 7）均已完成并合并到 `main`，工作区干净；仓库未配置远端，尚未 push/PR。
+- 当前分支 `main`（已配置 GitHub 公开远端 `bd-dxg/bili-music-core`，PR 流程交付）；Phase 4、Phase 5A 本地音频缓存、AppUserModelID 小修、系统主题自适应、应用图标、全局快捷键（Phase 5C）、封面缓存与封面显示（Phase 5D）、播放历史与设置页（Phase 5E）、队列编辑/拖拽排序/批量操作（Phase 6）、内存优化与 1 小时快速浸泡（Phase 7）均已完成并合并到 `main`。
 - Phase 7 内存优化与 1 小时快速浸泡已完成、最终 release 冒烟通过并合并到 `main`（`170496f`，详见 `docs/PHASE7_VERIFICATION.md`）；**8 小时长测尚未执行**，等待用户后续安排（可复用 `scripts/soak.ps1` / Dagu `bili-soak`）。
 - Phase 3D 已完成“B 站搜索与添加歌曲”：界面“＋ 搜索添加”支持关键词、BV 号、B 站视频链接/短链解析，展示标题/UP 主/封面色块/时长，识别已在音乐库歌曲，支持单首/批量添加，添加后音乐库刷新并可双击播放；详见 `docs/PHASE3D_VERIFICATION.md`。
 - Phase 4 Windows 集成代码已完成并接入：SMTC（标题/艺术家/状态/进度 + 媒体键/按钮）、托盘上一首/下一首与 tooltip、休眠挂起暂停并恢复原位播放（含设备瞬时不可用重试）、退出释放平台线程；详见 `docs/PHASE4_VERIFICATION.md`。
 - 验证：Phase 3D 基线 `cargo test` 132 passed / 9 ignored；接入 Phase 4 后 `cargo test` 146 passed / 9 ignored，`cargo clippy --all-targets -- -D warnings` 通过，`cargo build --release` 通过（21,104,128 字节）；睡眠唤醒网络重试修复待用户复测。
 - 当前仓库状态：Phase 4（`0e022c4`）、Phase 5A 本地音频缓存（`8634abe`）、Windows 11 媒体卡片 AppUserModelID 小修（`8b9ee72`）均已提交；系统深浅色主题自适应在 `feat/theme-adaptive` 完成并由用户实机确认通过。
 - 下一步：按用户安排执行 8 小时稳定性长测并回填验证。用户已明确：不做歌词；不做软件内快捷键，只做全局快捷键；保留 SMTC 启动即初始化（接受空闲 WS 约 47～49MB，其中约 39MB 为 Windows 共享系统模块页；Private 约 9.8MB）。
+- v1.1.0（待发布）：多 P 合集搜索识别与展开勾选、点击 BV 号跳转原视频（含 `?p=N` 定位分 P）、修复切换音频输出设备后无法继续播放、修复带 `?p=` 的链接搜索无结果；发布说明见 `docs/release-notes/v1.1.0.md`。
 - Phase 5C 全局快捷键已完成并经用户实机确认：默认固定 `Ctrl+Alt+P` 播放/暂停、`Ctrl+Alt+←/→` 上一首/下一首、`Ctrl+Alt+H` 显示/隐藏主窗口；热键冲突仅记录日志并降级；后续准备在 UI 上支持自定义；详见 `docs/PHASE5C_VERIFICATION.md`。
 - Phase 5D 封面缓存与封面显示已完成并经用户实机确认：封面始终启用、按需下载，160×160 缩略图缓存于 `%LOCALAPPDATA%\bili-music-core\covers`（200MB LRU），音乐库/收藏/歌单歌曲行、底部播放器、搜索结果行与系统媒体卡片显示真实封面；详见 `docs/PHASE5D_VERIFICATION.md`。
 - Phase 5E 播放历史、播放位置恢复与设置页已完成并经用户实机确认：侧边栏「最近播放」保留最近 200 条并可清空；启动恢复上次歌曲与位置并保持暂停；设置弹窗包含关闭行为、开机启动、音量/播放模式持久化与全局热键自定义；开机启动由助手验证注册表写入/删除，用户未测试重启自启；详见 `docs/PHASE5E_VERIFICATION.md`。
