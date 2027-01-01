@@ -23,6 +23,8 @@ fn card_for_page(base: &VideoCard, page: &crate::bilibili::models::VideoPage) ->
         cover: base.cover.clone(),
         duration: i64::try_from(page.duration).unwrap_or(i64::MAX),
         views: base.views,
+        page_count: base.page_count,
+        page_number: Some(page.page),
     }
 }
 

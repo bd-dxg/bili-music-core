@@ -1,0 +1,33 @@
+import { Theme } from "../theme.slint";
+import { TitleBar } from "title_bar.slint";
+
+// 无边框窗口的视觉外壳：顶部自绘标题条 + 覆盖全窗的 1px 圆角外框（配合 DWM 原生圆角）。
+// 由 MainWindow 放在最上层，保证外框覆盖在内容之上。
+export component WindowFrame inherits Rectangle {
+    in property <image> app-icon;
+    out property <length> title-height: 36px;
+    callback close-requested();
+
+    background: #00000000;
+
+    TitleBar {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        app-icon: root.app-icon;
+        close-requested => {
+            root.close-requested();
+        }
+    }
+
+    Rectangle {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        height: parent.height;
+        background: #00000000;
+        border-width: 1px;
+        border-color: Theme.border;
+        border-radius: 8px;
+    }
+}

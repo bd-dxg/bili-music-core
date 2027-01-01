@@ -49,11 +49,33 @@ pub struct VideoCard {
     pub cover: String,
     pub duration: i64,
     pub views: u64,
+    /// 该视频的分 P 总数（单 P 为 1，旧数据/未知为 0）。
+    pub page_count: u32,
+    /// 当前卡片对应的分 P 序号（把整段视频作为一首时为空）。
+    pub page_number: Option<u32>,
 }
 
 impl VideoCard {
+    /// 卡片在搜索结果里的唯一标识；多 P 合集首行与分 P 用不同前缀，
+    /// 因为首行的 cid 与第一 P 相同、否则两条会撞 key。
     pub fn key(&self) -> String {
-        format!("{}:{}", self.bvid, self.cid)
+        if let Some(page) = self.page_number {
+            format!("{}:{}:p{}", self.bvid, self.cid, page)
+        } else if self.page_count > 1 {
+            format!("{}:collection", self.bvid)
+        } else {
+            format!("{}:{}", self.bvid, self.cid)
+        }
+    }
+
+    /// 多 P 合集首行（page_count > 1 且无分 P 序号）。
+    pub fn is_collection_header(&self) -> bool {
+        self.page_count > 1 && self.page_number.is_none()
+    }
+
+    /// 多 P 合集拆出来的分 P 卡片。
+    pub fn is_collection_member(&self) -> bool {
+        self.page_count > 1 && self.page_number.is_some()
     }
 }
 

@@ -102,11 +102,23 @@ pub(crate) fn search_results(state: &AppState) -> Vec<SearchResultItem> {
         .search_dialog
         .as_ref()
         .map(|dialog| {
-            dialog
-                .results
-                .iter()
-                .enumerate()
-                .map(|(index, candidate)| SearchResultItem {
+            // 合集首行的勾选态 = 该合集下所有未入库分 P 是否都已选中。
+            // 先把每个 bvid 的成员选中情况聚合一次，避免首行里再扫全表（O(n²)）。
+            let collections = collection_selection_summary(dialog);
+            let mut items = Vec::new();
+            for (index, candidate) in dialog.results.iter().enumerate() {
+                let is_header = candidate.is_collection_header();
+                let is_member = candidate.is_collection_member();
+                // 分 P 默认折叠：只有展开对应合集才显示。
+                if is_member && !dialog.expanded_collections.contains(&candidate.card.bvid) {
+                    continue;
+                }
+                let expanded = dialog.expanded_collections.contains(&candidate.card.bvid);
+                let header_selected = is_header
+                    && collections
+                        .get(candidate.card.bvid.as_str())
+                        .is_some_and(|c| c.all_selected);
+                items.push(SearchResultItem {
                     key: candidate.card.key().into(),
                     title: candidate.card.title.clone().into(),
                     artist: if candidate.card.artist.is_empty() {
@@ -121,9 +133,58 @@ pub(crate) fn search_results(state: &AppState) -> Vec<SearchResultItem> {
                     accent: (index % 6) as i32,
                     cover: state.cover_image(&candidate.card.cover),
                     in_library: candidate.in_library,
-                    selected: candidate.selected && !candidate.in_library,
-                })
-                .collect()
+                    selected: if is_header {
+                        header_selected
+                    } else {
+                        candidate.selected && !candidate.in_library
+                    },
+                    is_collection: is_header,
+                    collection_expanded: is_header && expanded,
+                    page_count_text: if is_header {
+                        format!("{} 首", candidate.card.page_count).into()
+                    } else {
+                        "".into()
+                    },
+                    is_member,
+                });
+            }
+            items
         })
         .unwrap_or_default()
+}
+
+/// 每个合集（按 bvid）的分 P 选中汇总：全部未入库分 P 已被选中则为 `all_selected`。
+struct CollectionSelection {
+    all_selected: bool,
+}
+
+fn collection_selection_summary(
+    dialog: &crate::ui::model::SearchDialogState,
+) -> std::collections::HashMap<&str, CollectionSelection> {
+    use std::collections::HashMap;
+    let mut counts: HashMap<&str, (usize, usize)> = HashMap::new();
+    for candidate in &dialog.results {
+        if !candidate.is_collection_member() {
+            continue;
+        }
+        let entry = counts.entry(candidate.card.bvid.as_str()).or_insert((0, 0));
+        if candidate.in_library {
+            continue;
+        }
+        entry.0 += 1;
+        if candidate.selected {
+            entry.1 += 1;
+        }
+    }
+    counts
+        .into_iter()
+        .map(|(bvid, (total, selected))| {
+            (
+                bvid,
+                CollectionSelection {
+                    all_selected: total > 0 && total == selected,
+                },
+            )
+        })
+        .collect()
 }

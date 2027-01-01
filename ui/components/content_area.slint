@@ -38,6 +38,7 @@ export component ContentArea inherits Rectangle {
     callback add-songs-open();
     callback search-submit(string);
     callback search-toggle(string);
+    callback search-toggle-expand(string);
     callback search-confirm(int);
     callback bulk-clear();
     callback bulk-enqueue();
@@ -119,6 +120,9 @@ export component ContentArea inherits Rectangle {
             }
             toggle(key) => {
                 root.search-toggle(key);
+            }
+            toggle-expand(key) => {
+                root.search-toggle-expand(key);
             }
             confirm(target) => {
                 root.search-confirm(target);

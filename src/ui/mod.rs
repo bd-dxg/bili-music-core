@@ -23,6 +23,7 @@ mod render_apply;
 mod render_models;
 mod render_text;
 mod search_dialog;
+mod search_dialog_events;
 mod search_worker;
 mod service;
 mod service_add;
@@ -70,6 +71,8 @@ mod playlist_tests;
 mod queue_edit_tests;
 #[cfg(test)]
 mod search_add_tests;
+#[cfg(test)]
+mod search_collection_tests;
 #[cfg(test)]
 mod search_request_tests;
 #[cfg(test)]

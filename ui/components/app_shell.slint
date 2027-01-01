@@ -42,6 +42,7 @@ export component AppShell inherits Rectangle {
     callback add-songs-open();
     callback search-submit(string);
     callback search-toggle(string);
+    callback search-toggle-expand(string);
     callback search-confirm(int);
     callback dismiss-notice();
     callback toggle-bulk-mode();
@@ -148,6 +149,9 @@ export component AppShell inherits Rectangle {
                 }
                 search-toggle(key) => {
                     root.search-toggle(key);
+                }
+                search-toggle-expand(key) => {
+                    root.search-toggle-expand(key);
                 }
                 search-confirm(target) => {
                     root.search-confirm(target);

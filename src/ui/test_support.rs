@@ -167,6 +167,24 @@ pub(crate) fn search_card(bvid: &str, cid: i64, title: &str) -> VideoCard {
         cover: "https://i0.hdslb.com/example.jpg".to_string(),
         duration: 200,
         views: 12_345,
+        page_count: 1,
+        page_number: None,
+    }
+}
+
+/// 构造多 P 合集的某个分 P 卡片，用于验证搜索页的合集展开。
+pub(crate) fn collection_card(
+    bvid: &str,
+    cid: i64,
+    title: &str,
+    page_count: u32,
+    page_number: u32,
+) -> VideoCard {
+    VideoCard {
+        page_count,
+        page_number: Some(page_number),
+        duration: 300,
+        ..search_card(bvid, cid, title)
     }
 }
 

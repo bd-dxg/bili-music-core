@@ -193,6 +193,15 @@ impl UiController {
         }
         {
             let ctrl = Rc::clone(self);
+            ui.on_search_add_toggle_expand(move |key| {
+                if let Some(ui) = ctrl.ui.upgrade() {
+                    ctrl.with_state(|state| state.toggle_search_expand(key.as_str()));
+                    ctrl.sync(&ui);
+                }
+            });
+        }
+        {
+            let ctrl = Rc::clone(self);
             ui.on_search_add_confirm(move |target| {
                 if let Some(ui) = ctrl.ui.upgrade() {
                     let target = (target >= 0).then_some(i64::from(target));
