@@ -75,6 +75,7 @@ impl UiController {
                 if let Some(ui) = ctrl.ui.upgrade() {
                     ctrl.with_state(|state| state.cancel_confirm_dialog());
                     ctrl.sync(&ui);
+                    ctrl.finish_test_build_exit(false);
                 }
             });
         }
@@ -84,6 +85,7 @@ impl UiController {
                 if let Some(ui) = ctrl.ui.upgrade() {
                     let commands = ctrl.with_state(|state| state.accept_confirm_dialog());
                     ctrl.apply_commands(&ui, commands);
+                    ctrl.finish_test_build_exit(true);
                 }
             });
         }

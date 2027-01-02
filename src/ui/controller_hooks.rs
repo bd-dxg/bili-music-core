@@ -1,5 +1,7 @@
 use std::sync::atomic::Ordering;
 
+use slint::ComponentHandle;
+
 use bili_music_core::cache::CacheCommand;
 use bili_music_core::playback::PlaybackCommand;
 
@@ -63,6 +65,39 @@ impl UiController {
             return;
         };
         let _ = bili_music_core::update::launch_if_ready(&dir);
+    }
+
+    /// 限时测试包到期检查：到期则弹出提示弹窗（已在显示时不重复弹）。
+    pub(crate) fn check_test_build_expiry(&self) {
+        let Some(info) = bili_music_core::test_build::info() else {
+            return;
+        };
+        if !bili_music_core::test_build::is_expired(&info, bili_music_core::test_build::now_unix()) {
+            return;
+        }
+        if self.with_state(|state| state.request_test_build_expired(&info)) {
+            self.sync_with_current_ui();
+        }
+    }
+
+    /// 测试包到期提示确认/取消后的收尾：`open_download` 为真时先打开官网下载页，然后退出程序。
+    pub(crate) fn finish_test_build_exit(&self, open_download: bool) {
+        let exit = self.with_state(|state| state.take_test_build_exit());
+        if !exit {
+            return;
+        }
+        if open_download
+            && let Err(err) =
+                crate::platform::open_in_browser(bili_music_core::test_build::DOWNLOAD_URL)
+        {
+            eprintln!("[bili-music] 打开官网下载页失败: {err}");
+        }
+        self.persist_session_before_quit();
+        self.launch_staged_before_quit();
+        if let Some(ui) = self.ui.upgrade() {
+            ui.hide().ok();
+        }
+        slint::quit_event_loop().ok();
     }
 
     pub(crate) fn apply_cache_command(&self, ui: &MainWindow, command: Option<CacheCommand>) {

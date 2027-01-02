@@ -29,6 +29,7 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     };
     platform::init_app_identity();
     let ui = MainWindow::new()?;
+    ui.set_window_title(bili_music_core::test_build::window_title().into());
     ui.set_app_icon(app_icon::window_icon());
     ui.set_reward_image(app_icon::reward_image());
     let exit_on_close = Arc::new(AtomicBool::new(false));
@@ -49,6 +50,18 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
 
     ui.show()?;
     let _tray = tray::Tray::new(&ui)?;
+
+    // 限时测试包：启动时检查一次，之后每小时再查一次（程序常驻托盘跨过到期时刻也提示）。
+    controller.check_test_build_expiry();
+    let expiry_controller = Rc::clone(&controller);
+    let expiry_timer = slint::Timer::default();
+    expiry_timer.start(
+        slint::TimerMode::Repeated,
+        Duration::from_secs(3600),
+        move || {
+            expiry_controller.check_test_build_expiry();
+        },
+    );
 
     // 重复启动时把已有实例的主窗口唤到前台（监听线程 → 事件循环线程）。
     let activate_ui = ui.as_weak();

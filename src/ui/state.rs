@@ -72,6 +72,8 @@ pub(crate) struct AppState {
     pub(crate) settings_error: String,
     /// 数据导入成功后置位：立即退出程序并自动重启。
     pub(crate) quit_after_import: bool,
+    /// 测试包到期提示确认/取消后置位：退出程序（确认时另打开官网下载页）。
+    pub(crate) pending_test_build_exit: bool,
     pub(crate) update_mode: UpdateMode,
     pub(crate) update_status: UpdateStatus,
     token_counter: u64,
@@ -133,6 +135,7 @@ impl AppState {
             hotkey_input: String::new(),
             settings_error: String::new(),
             quit_after_import: false,
+            pending_test_build_exit: false,
             update_mode: UpdateMode::default(),
             update_status: UpdateStatus::Idle,
             token_counter: 0,
