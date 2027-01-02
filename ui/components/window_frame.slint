@@ -5,6 +5,7 @@ import { TitleBar } from "title_bar.slint";
 // 由 MainWindow 放在最上层，保证外框覆盖在内容之上。
 export component WindowFrame inherits Rectangle {
     in property <image> app-icon;
+    in property <string> app-title: "bili-music-core";
     out property <length> title-height: 36px;
     callback close-requested();
 
@@ -15,6 +16,7 @@ export component WindowFrame inherits Rectangle {
         y: 0;
         width: parent.width;
         app-icon: root.app-icon;
+        app-title: root.app-title;
         close-requested => {
             root.close-requested();
         }

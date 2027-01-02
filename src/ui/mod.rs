@@ -26,6 +26,7 @@ mod search_dialog;
 mod search_dialog_events;
 mod search_worker;
 mod service;
+mod test_build_dialogs;
 mod service_add;
 mod service_backup;
 mod service_history;
@@ -91,6 +92,8 @@ mod settings;
 mod settings_bindings;
 #[cfg(test)]
 mod state_tests;
+#[cfg(test)]
+mod test_build_tests;
 #[cfg(test)]
 mod test_support;
 #[cfg(test)]

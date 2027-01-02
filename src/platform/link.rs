@@ -29,10 +29,15 @@ fn is_bilibili_video_url(url: &str) -> bool {
     }
 }
 
-/// 用系统默认浏览器打开 B 站视频页。返回值小于等于 32 视为失败。
+/// 允许交给系统 shell 打开的外部地址：B 站视频页（可带合法 `?p=N`）与官网下载页。
+fn is_allowed_url(url: &str) -> bool {
+    url == bili_music_core::test_build::DOWNLOAD_URL || is_bilibili_video_url(url)
+}
+
+/// 用系统默认浏览器打开 B 站视频页或官网下载页。返回值小于等于 32 视为失败。
 pub fn open_in_browser(url: &str) -> Result<(), String> {
-    if !is_bilibili_video_url(url) {
-        return Err("仅支持打开 B 站视频链接".to_string());
+    if !is_allowed_url(url) {
+        return Err("仅支持打开 B 站视频链接或官网下载页".to_string());
     }
     let verb = HSTRING::from("open");
     let file = HSTRING::from(url);
@@ -55,7 +60,7 @@ pub fn open_in_browser(url: &str) -> Result<(), String> {
 
 #[cfg(test)]
 mod tests {
-    use super::is_bilibili_video_url;
+    use super::{is_allowed_url, is_bilibili_video_url};
     use bili_music_core::bilibili::watch_url;
 
     /// 链接生成方与白名单校验方必须保持契约，任一边改动都让测试失败。
@@ -69,6 +74,13 @@ mod tests {
             let url = watch_url(bvid, page).expect("合法 BV 号应能生成链接");
             assert!(is_bilibili_video_url(&url), "white-list rejected: {url}");
         }
+    }
+
+    #[test]
+    fn allows_only_the_official_download_page_as_non_video() {
+        assert!(is_allowed_url(bili_music_core::test_build::DOWNLOAD_URL));
+        assert!(!is_allowed_url("https://music.bddxg.top/"));
+        assert!(!is_allowed_url("https://evil.example/"));
     }
 
     #[test]

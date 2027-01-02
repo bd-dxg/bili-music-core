@@ -86,6 +86,15 @@ impl AppState {
     }
 
     pub(crate) fn cancel_confirm_dialog(&mut self) {
+        // 测试包到期提示不能取消关闭：取消同样退出程序。
+        if self
+            .confirm_dialog
+            .as_ref()
+            .is_some_and(|dialog| matches!(dialog.action, ConfirmAction::TestBuildExpired))
+        {
+            self.pending_test_build_exit = true;
+            return;
+        }
         self.confirm_dialog = None;
     }
 
@@ -104,6 +113,10 @@ impl AppState {
             }
             return Vec::new();
         }
+        if matches!(dialog.action, ConfirmAction::TestBuildExpired) {
+            self.pending_test_build_exit = true;
+            return Vec::new();
+        }
         if self.blocked_by_fatal() {
             return Vec::new();
         }
@@ -113,6 +126,7 @@ impl AppState {
             ConfirmAction::ClearHistory => vec![WorkerCommand::ClearHistory],
             ConfirmAction::ImportData { path } => vec![WorkerCommand::ImportData { path }],
             ConfirmAction::ClearQueue => Vec::new(),
+            ConfirmAction::TestBuildExpired => Vec::new(),
             ConfirmAction::RemoveBulkFromPlaylist {
                 playlist_id,
                 song_ids,

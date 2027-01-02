@@ -7,7 +7,7 @@ import { WindowFrame } from "components/window_frame.slint";
 import { MainDialogs } from "components/main_dialogs.slint";
 
 export component MainWindow inherits Window {
-    title: "bili-music-core";
+    title: root.window-title; in-out property <string> window-title: "bili-music-core";
     in property <image> app-icon;
     in property <image> reward-image;
     icon: root.app-icon;
@@ -293,6 +293,7 @@ export component MainWindow inherits Window {
             width: parent.width;
             height: parent.height;
             app-icon: root.app-icon;
+            app-title: root.window-title;
             close-requested => {
                 root.close();
             }

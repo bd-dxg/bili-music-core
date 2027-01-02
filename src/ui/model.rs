@@ -165,6 +165,8 @@ pub(crate) enum ConfirmAction {
     ImportData { path: String },
     ClearQueue,
     RemoveBulkFromPlaylist { playlist_id: i64, song_ids: Vec<i64> },
+    /// 限时测试包已到期：确认后打开官网下载正式版并退出程序。
+    TestBuildExpired,
 }
 
 #[derive(Clone, Debug)]
@@ -180,6 +182,7 @@ impl ConfirmDialogState {
     pub(crate) fn emphasis(&self) -> &str {
         match self.action {
             ConfirmAction::ImportData { .. } => "程序会自动重启",
+            ConfirmAction::TestBuildExpired => "请下载正式版继续使用",
             _ => "",
         }
     }
