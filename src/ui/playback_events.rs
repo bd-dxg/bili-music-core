@@ -1,4 +1,4 @@
-use crate::ui::model::{UiSong, WorkerCommand};
+use crate::ui::model::{PreviewState, UiSong, WorkerCommand};
 use crate::ui::state::{AppState, PlayMode};
 use bili_music_core::playback::{PlaybackEvent, PlaybackItem, PlaybackStatus, QueueSnapshot};
 
@@ -46,7 +46,8 @@ impl AppState {
 
     /// 发送保存会话命令：记录队列歌曲 id、当前索引与位置。
     pub(super) fn push_session_save(&mut self, position_secs: f64) {
-        if self.playback_queue.is_empty() {
+        // 试听不写入启动恢复用的播放会话，保留打断前保存的队列。
+        if self.playback_queue.is_empty() || self.preview.is_some() {
             return;
         }
         let Some(current_index) = self.playback_current_index else {
@@ -79,16 +80,36 @@ impl AppState {
         let QueueSnapshot {
             items,
             current_index,
+            preview,
             status,
             mode,
             volume,
         } = snapshot;
+        let previewing = preview.is_some();
+        // 试听只能从搜索页发起，界面先记住；播放核心报告试听已结束时清掉，
+        // 界面还没记下时（如先到了播放核心的回报）按 BV 号与分 P 对回结果行。
+        match &preview {
+            Some(item) if self.preview.is_none() => {
+                // 结果已刷新找不到对应行时用空标识：仍按试听处理，只是没有行高亮。
+                let key = self.search_key_of(&item.bvid, item.cid).unwrap_or_default();
+                self.preview = Some(PreviewState {
+                    key,
+                    item: item.clone(),
+                });
+            }
+            None => self.preview = None,
+            _ => {}
+        }
         self.playback_queue = items;
         self.playback_current_index = current_index;
         self.mode = PlayMode::from_audio(mode);
         self.volume = volume;
         self.set_playback_status(status);
-        let Some(item) = self.playback_current_item().cloned() else {
+        let Some(item) = preview
+            .as_ref()
+            .or_else(|| self.playback_current_item())
+            .cloned()
+        else {
             if self.playback_queue.is_empty() {
                 // 队列已清空：写入空队列会话，避免下次启动恢复旧队列。
                 self.pending_worker.push(WorkerCommand::SavePlaybackSession {
@@ -103,7 +124,7 @@ impl AppState {
         let same_song = self
             .current_song
             .as_ref()
-            .is_some_and(|song| song.id == item.song_id);
+            .is_some_and(|song| song.id == item.song_id && song.bvid == item.bvid && song.cid == item.cid);
         if same_song {
             if let Some(song) = self.current_song.as_mut() {
                 song.bvid = item.bvid;
@@ -131,7 +152,10 @@ impl AppState {
             });
             self.progress = 0.0;
         }
-        if status == PlaybackStatus::Playing && self.last_history_song_id != Some(item.song_id) {
+        if status == PlaybackStatus::Playing
+            && !previewing
+            && self.last_history_song_id != Some(item.song_id)
+        {
             self.last_history_song_id = Some(item.song_id);
             self.pending_worker
                 .push(WorkerCommand::RecordPlayed { song_id: item.song_id });

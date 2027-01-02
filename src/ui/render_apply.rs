@@ -35,6 +35,7 @@ impl UiSnapshot {
         ui.set_current_accent(self.current_accent);
         ui.set_current_cover(self.current_cover);
         ui.set_current_favorite(self.current_favorite);
+        ui.set_current_previewing(self.current_previewing);
         ui.set_playing(self.playing);
         ui.set_progress_ratio(self.progress_ratio);
         ui.set_volume_ratio(self.volume_ratio);

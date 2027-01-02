@@ -124,16 +124,29 @@ impl PlaybackWorker {
 
     fn handle_track_finished(&mut self) {
         self.recovery_watch = None;
+        if self.preview.is_some() {
+            // 试听播完不切队列里的下一首，停留在试听歌曲的停止状态。
+            self.stop_output();
+            self.set_status(PlaybackStatus::Stopped);
+            self.emit_queue();
+            self.emit_progress_now();
+            return;
+        }
         if self.queue.next().is_some() {
             self.start_play(0, false);
             return;
         }
+        self.stop_output();
+        self.set_status(PlaybackStatus::Stopped);
+        self.emit_progress_now();
+    }
+
+    /// 结束当前会话并停掉音频输出，不改变状态与队列。
+    pub(super) fn stop_output(&mut self) {
         self.session = None;
         if let Some(engine) = self.engine.as_deref() {
             engine.stop();
         }
-        self.set_status(PlaybackStatus::Stopped);
-        self.emit_progress_now();
     }
 
     fn handle_error(&mut self, err: PlaybackError) {
@@ -198,8 +211,7 @@ impl PlaybackWorker {
     }
 
     fn duration_secs(&self) -> f64 {
-        self.queue
-            .current()
+        self.active_item()
             .map(|item| item.duration.max(0) as f64)
             .unwrap_or(0.0)
     }
@@ -208,6 +220,7 @@ impl PlaybackWorker {
         let snapshot = QueueSnapshot {
             items: self.queue.items().to_vec(),
             current_index: self.queue.current_index(),
+            preview: self.preview.clone(),
             status: self.status,
             mode: self.mode,
             volume: self.volume,

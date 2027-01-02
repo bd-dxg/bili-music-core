@@ -2,7 +2,7 @@ use std::time::Instant;
 
 use crate::ui::model::{
     ActiveView, AddDialogState, ConfirmDialogState, PlaylistDialogMode, PlaylistDialogState,
-    RestoredPlayback, SearchDialogState, SongActionsState, UiError, UiPlaylist, UiSong,
+    PreviewState, RestoredPlayback, SearchDialogState, SongActionsState, UiError, UiPlaylist, UiSong,
     WorkerCommand,
 };
 pub(crate) use crate::ui::play_mode::PlayMode;
@@ -25,6 +25,8 @@ pub(crate) struct AppState {
     pub(crate) playlists: Vec<UiPlaylist>,
     pub(crate) selected_id: Option<i64>,
     pub(crate) current_song: Option<UiSong>,
+    /// 试听中的搜索结果（含试听结束后的停留），播放核心为空时清空。
+    pub(crate) preview: Option<PreviewState>,
     pub(crate) playing: bool,
     pub(crate) progress: f32,
     pub(crate) volume: f32,
@@ -86,6 +88,7 @@ impl AppState {
             playlists: Vec::new(),
             selected_id: None,
             current_song: None,
+            preview: None,
             playing: false,
             progress: 0.0,
             volume: 0.7,
@@ -219,7 +222,8 @@ impl AppState {
             return;
         };
         self.selected_id = Some(song_id);
-        if !self.playback_status.is_active() {
+        // 试听（含结束后停留）期间底栏保持显示试听歌曲，选中列表歌曲不替换它。
+        if !self.playback_status.is_active() && self.preview.is_none() {
             self.restored_playback = None;
             self.current_song = Some(song);
             self.progress = 0.0;
@@ -242,6 +246,7 @@ impl AppState {
         self.progress = 0.0;
         self.selected_id = None;
         self.current_song = None;
+        self.preview = None;
         self.pending_worker.clear();
         self.playlist_dialog = None;
         self.confirm_dialog = None;

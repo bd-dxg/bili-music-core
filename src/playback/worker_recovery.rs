@@ -39,6 +39,19 @@ fn clamp_position_secs(position_secs: f64, duration: i64) -> f64 {
 impl PlaybackWorker {
     /// 根据命令类型维护休眠恢复状态：用户显式操作会取消等待/清除保存的位置。
     pub(super) fn prepare_command(&mut self, command: &PlaybackCommand) {
+        // 换歌、切歌、清空队列与停止会结束试听；队列编辑、音量、模式、暂停/继续与进度拖动不影响。
+        if matches!(
+            command,
+            PlaybackCommand::PlayQueue { .. }
+                | PlaybackCommand::PlayQueueAt { .. }
+                | PlaybackCommand::PlayIndex(_)
+                | PlaybackCommand::Next
+                | PlaybackCommand::Previous
+                | PlaybackCommand::QueueClear
+                | PlaybackCommand::Stop
+        ) {
+            self.preview = None;
+        }
         match command {
             PlaybackCommand::SetVolume(_) | PlaybackCommand::SetMode(_) => {}
             PlaybackCommand::RecoverAfterSuspend { .. } => self.recovery_watch = None,
@@ -57,7 +70,7 @@ impl PlaybackWorker {
 
     /// 系统休眠恢复：丢弃可能失效的旧引擎，等待设备可用后重建并按原位置续播。
     pub(super) fn recover_after_suspend(&mut self, position_secs: f64) {
-        let Some(item) = self.queue.current().cloned() else {
+        let Some(item) = self.active_item().cloned() else {
             self.pending_recovery = None;
             return;
         };
@@ -144,7 +157,7 @@ impl PlaybackWorker {
         let Some(position) = self.recovery_position.take() else {
             return false;
         };
-        let Some(item) = self.queue.current().cloned() else {
+        let Some(item) = self.active_item().cloned() else {
             return false;
         };
         if !self.ensure_engine() {
@@ -171,7 +184,7 @@ impl PlaybackWorker {
         let position = pending.position_secs;
         let deadline = pending.deadline;
         let attempts = pending.attempts;
-        let Some(item) = self.queue.current().cloned() else {
+        let Some(item) = self.active_item().cloned() else {
             self.pending_recovery = None;
             return;
         };

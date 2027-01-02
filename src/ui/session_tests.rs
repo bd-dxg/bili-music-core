@@ -34,6 +34,7 @@ fn push_queue(harness: &mut Harness, index: usize, status: PlaybackStatus) {
         .handle_playback_event(PlaybackEvent::Queue(QueueSnapshot {
             items,
             current_index: Some(index),
+            preview: None,
             status,
             mode: AudioPlayMode::RepeatAll,
             volume: 0.7,

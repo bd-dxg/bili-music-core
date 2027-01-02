@@ -51,6 +51,16 @@ impl AppState {
         {
             return Some(PlaybackCommand::TogglePlay);
         }
+        // 试听结束（或出错）后停留在试听歌曲：播放键重播试听，不回到选中歌曲或恢复会话。
+        if self.preview.is_some()
+            && matches!(
+                self.playback_status,
+                PlaybackStatus::Stopped | PlaybackStatus::Error
+            )
+        {
+            self.restored_playback = None;
+            return Some(PlaybackCommand::TogglePlay);
+        }
         if let Some(restored) = self.restored_playback.take()
             && !restored.items.is_empty()
         {

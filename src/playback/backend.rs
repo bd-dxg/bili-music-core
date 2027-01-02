@@ -111,6 +111,11 @@ pub(crate) fn default_audio_factory() -> AudioFactory {
 /// 音源提供器：按歌曲 BVID/CID 构造可刷新的 TrackSource；播放时才解析有效 URL。
 pub trait SourceProvider: Send + Sync {
     fn source_for(&self, item: &PlaybackItem) -> Arc<dyn TrackSource>;
+
+    /// 试听用音源：默认与正式播放相同；带缓存的实现应跳过缓存读写，避免留下痕迹。
+    fn preview_source_for(&self, item: &PlaybackItem) -> Arc<dyn TrackSource> {
+        self.source_for(item)
+    }
 }
 
 struct FailingSource(String);
@@ -202,6 +207,14 @@ impl TrackSource for CachingTrack {
 }
 
 impl SourceProvider for BilibiliProvider {
+    /// 试听不碰缓存：不更新播放记录、不写缓存文件，也不从本地缓存读取。
+    fn preview_source_for(&self, item: &PlaybackItem) -> Arc<dyn TrackSource> {
+        match &self.client {
+            Some(client) => streaming_source(client, item),
+            None => self.failing_source(),
+        }
+    }
+
     fn source_for(&self, item: &PlaybackItem) -> Arc<dyn TrackSource> {
         let key = CacheKey::new(item.bvid.clone(), item.cid);
         if let Some(runtime) = &self.cache {
@@ -211,11 +224,7 @@ impl SourceProvider for BilibiliProvider {
                     return Arc::new(StaticSource::new(ResolvedAudio::local(path)));
                 }
                 if let Some(client) = &self.client {
-                    let inner: Arc<dyn TrackSource> = Arc::new(BilibiliTrack::new(
-                        Arc::clone(client),
-                        item.bvid.clone(),
-                        Some(item.cid),
-                    ));
+                    let inner = streaming_source(client, item);
                     return Arc::new(CachingTrack {
                         inner,
                         runtime: Arc::clone(runtime),
@@ -226,18 +235,29 @@ impl SourceProvider for BilibiliProvider {
             }
         }
         match &self.client {
-            Some(client) => Arc::new(BilibiliTrack::new(
-                Arc::clone(client),
-                item.bvid.clone(),
-                Some(item.cid),
-            )),
-            None => Arc::new(FailingSource(
-                self.init_error
-                    .clone()
-                    .unwrap_or_else(|| "B 站客户端不可用".to_string()),
-            )),
+            Some(client) => streaming_source(client, item),
+            None => self.failing_source(),
         }
     }
+}
+
+impl BilibiliProvider {
+    fn failing_source(&self) -> Arc<dyn TrackSource> {
+        Arc::new(FailingSource(
+            self.init_error
+                .clone()
+                .unwrap_or_else(|| "B 站客户端不可用".to_string()),
+        ))
+    }
+}
+
+/// 不读也不写缓存的纯流式音源。
+fn streaming_source(client: &Arc<BilibiliClient>, item: &PlaybackItem) -> Arc<dyn TrackSource> {
+    Arc::new(BilibiliTrack::new(
+        Arc::clone(client),
+        item.bvid.clone(),
+        Some(item.cid),
+    ))
 }
 
 #[cfg(test)]

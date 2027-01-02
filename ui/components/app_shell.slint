@@ -27,7 +27,7 @@ export component AppShell inherits Rectangle {
     in property <string> current-title; in property <string> current-artist;
     in property <string> current-duration; in property <string> current-time;
     in property <int> current-accent; in property <image> current-cover;
-    in property <bool> current-favorite; in property <bool> playing;
+    in property <bool> current-favorite; in property <bool> current-previewing: false; in property <bool> playing;
     in property <float> progress-ratio; in property <float> volume-ratio;
     in property <string> volume-text; in property <string> mode-label;
     property <bool> queue-open: false;
@@ -51,6 +51,7 @@ export component AppShell inherits Rectangle {
     callback bulk-play-next();
     callback bulk-remove-from-playlist();
     callback open-search-video(string);
+    callback search-preview(string);
     callback reorder-songs(int, int);
     callback select-song(int);
     callback toggle-favorite(int);
@@ -161,6 +162,9 @@ export component AppShell inherits Rectangle {
                 open-search-video(key) => {
                     root.open-search-video(key);
                 }
+                search-preview(key) => {
+                    root.search-preview(key);
+                }
                 bulk-clear => {
                     root.bulk-clear();
                 }
@@ -220,6 +224,7 @@ export component AppShell inherits Rectangle {
             current-accent: root.current-accent;
             current-cover: root.current-cover;
             current-favorite: root.current-favorite;
+            previewing: root.current-previewing;
             playing: root.playing;
             progress-ratio: root.progress-ratio;
             volume-ratio: root.volume-ratio;

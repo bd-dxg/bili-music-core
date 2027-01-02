@@ -38,7 +38,7 @@ export component MainWindow inherits Window {
     in-out property <string> current-title: "未选择歌曲"; in-out property <string> current-artist: "从歌曲列表选择一首歌曲";
     in-out property <string> current-duration: "0:00"; in-out property <string> current-time: "0:00";
     in-out property <int> current-accent: 0; in-out property <image> current-cover;
-    in-out property <bool> current-favorite: false; in-out property <bool> playing: false;
+    in-out property <bool> current-favorite: false; in-out property <bool> current-previewing: false; in-out property <bool> playing: false;
     in-out property <float> progress-ratio: 0.0; in-out property <float> volume-ratio: 0.7;
     in-out property <string> volume-text: "70%"; in-out property <string> mode-label: "列表循环";
 
@@ -103,7 +103,7 @@ export component MainWindow inherits Window {
     callback song-actions-play-next(); callback song-actions-add-to-playlist(int);
     callback add-songs-open(); callback add-songs-close(); callback add-songs-toggle(int); callback add-songs-confirm();
     callback search-add-submit(string); callback search-add-toggle(string);
-    callback search-add-toggle-expand(string); callback search-add-confirm(int);
+    callback search-add-toggle-expand(string); callback search-add-confirm(int); callback search-preview(string);
 
     // ---- 设置与更新回调 ----
     callback open-settings(); callback settings-close(); callback set-close-to-tray(bool);
@@ -156,6 +156,7 @@ export component MainWindow inherits Window {
             current-accent: root.current-accent;
             current-cover: root.current-cover;
             current-favorite: root.current-favorite;
+            current-previewing: root.current-previewing;
             playing: root.playing;
             progress-ratio: root.progress-ratio;
             volume-ratio: root.volume-ratio;
@@ -173,6 +174,7 @@ export component MainWindow inherits Window {
             search-toggle(key) => { root.search-add-toggle(key); }
             search-toggle-expand(key) => { root.search-add-toggle-expand(key); }
             search-confirm(target) => { root.search-add-confirm(target); }
+            search-preview(key) => { root.search-preview(key); }
             dismiss-notice => { root.dismiss-notice(); }
             toggle-bulk-mode => { root.toggle-bulk-mode(); }
             bulk-clear => { root.bulk-clear(); }

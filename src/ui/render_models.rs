@@ -132,8 +132,9 @@ pub(crate) fn search_results(state: &AppState) -> Vec<SearchResultItem> {
                     && collections
                         .get(candidate.card.bvid.as_str())
                         .is_some_and(|c| c.all_selected);
+                let key = candidate.card.key();
                 items.push(SearchResultItem {
-                    key: candidate.card.key().into(),
+                    key: key.clone().into(),
                     title: candidate.card.title.clone().into(),
                     artist: if candidate.card.artist.is_empty() {
                         "未知UP主".to_string()
@@ -160,6 +161,10 @@ pub(crate) fn search_results(state: &AppState) -> Vec<SearchResultItem> {
                         "".into()
                     },
                     is_member,
+                    previewing: state
+                        .preview
+                        .as_ref()
+                        .is_some_and(|preview| preview.key == key),
                 });
             }
             items

@@ -2,6 +2,7 @@ import { Theme } from "../theme.slint";
 
 export component HeartButton inherits Rectangle {
     in property <bool> active: false;
+    in property <bool> enabled: true;
     in property <length> button-size: 30px;
     in property <length> glyph-size: 18px;
     callback clicked();
@@ -9,11 +10,14 @@ export component HeartButton inherits Rectangle {
     width: root.button-size;
     height: root.button-size;
     border-radius: 7px;
-    background: touch.pressed ? Theme.bg-row-selected : (touch.has-hover && !root.active ? Theme.bg-row-hover : #00000000);
+    opacity: root.enabled ? 1.0 : 0.4;
+    background: !root.enabled ? #00000000 : (touch.pressed ? Theme.bg-row-selected : (touch.has-hover && !root.active ? Theme.bg-row-hover : #00000000));
     accessible-role: button;
     accessible-label: root.active ? "取消收藏" : "收藏";
     accessible-action-default => {
-        root.clicked();
+        if (root.enabled) {
+            root.clicked();
+        }
     }
 
     Text {
@@ -28,6 +32,7 @@ export component HeartButton inherits Rectangle {
     }
 
     touch := TouchArea {
+        enabled: root.enabled;
         clicked => {
             root.clicked();
         }
@@ -62,140 +67,6 @@ export component IconButton inherits Rectangle {
         horizontal-alignment: center;
         vertical-alignment: center;
         accessible-role: none;
-    }
-
-    touch := TouchArea {
-        clicked => {
-            root.clicked();
-        }
-    }
-}
-
-component PreviousIcon inherits Rectangle {
-    in property <color> icon-color;
-    width: 18px;
-    height: 18px;
-    background: #00000000;
-
-    Rectangle {
-        x: 2px;
-        y: 3px;
-        width: 2px;
-        height: 12px;
-        border-radius: 1px;
-        background: root.icon-color;
-    }
-    Path {
-        x: 5px;
-        y: 3px;
-        width: 11px;
-        height: 12px;
-        commands: "M 11 0 L 0 6 L 11 12 Z";
-        fill: root.icon-color;
-    }
-}
-
-component NextIcon inherits Rectangle {
-    in property <color> icon-color;
-    width: 18px;
-    height: 18px;
-    background: #00000000;
-
-    Path {
-        x: 2px;
-        y: 3px;
-        width: 11px;
-        height: 12px;
-        commands: "M 0 0 L 11 6 L 0 12 Z";
-        fill: root.icon-color;
-    }
-    Rectangle {
-        x: 14px;
-        y: 3px;
-        width: 2px;
-        height: 12px;
-        border-radius: 1px;
-        background: root.icon-color;
-    }
-}
-
-component PlayIcon inherits Rectangle {
-    in property <color> icon-color;
-    width: 18px;
-    height: 18px;
-    background: #00000000;
-
-    Path {
-        x: 4px;
-        y: 3px;
-        width: 10px;
-        height: 12px;
-        commands: "M 0 0 L 10 6 L 0 12 Z";
-        fill: root.icon-color;
-    }
-}
-
-component PauseIcon inherits Rectangle {
-    in property <color> icon-color;
-    width: 18px;
-    height: 18px;
-    background: #00000000;
-
-    Rectangle {
-        x: 5px;
-        y: 3px;
-        width: 3px;
-        height: 12px;
-        border-radius: 1px;
-        background: root.icon-color;
-    }
-    Rectangle {
-        x: 10px;
-        y: 3px;
-        width: 3px;
-        height: 12px;
-        border-radius: 1px;
-        background: root.icon-color;
-    }
-}
-
-export component TransportButton inherits Rectangle {
-    in property <string> icon: "play";
-    in property <bool> accent: false;
-    in property <length> button-size: 32px;
-    callback clicked();
-
-    property <color> icon-color: root.accent ? #ffffff : Theme.text-primary;
-    property <string> accessible-name: root.icon == "previous" ? "上一首" : (root.icon == "next" ? "下一首" : (root.icon == "pause" ? "暂停" : "播放"));
-    width: root.button-size;
-    height: root.button-size;
-    border-radius: 8px;
-    background: root.accent ? (touch.pressed ? Theme.accent-hover : (touch.has-hover ? Theme.accent-hover : Theme.accent)) : (touch.pressed ? Theme.bg-row-selected : (touch.has-hover ? Theme.bg-row-hover : #00000000));
-    accessible-role: button;
-    accessible-label: root.accessible-name;
-    accessible-action-default => {
-        root.clicked();
-    }
-
-    if (root.icon == "previous") : PreviousIcon {
-        x: (parent.width - self.width) / 2;
-        y: (parent.height - self.height) / 2;
-        icon-color: root.icon-color;
-    }
-    if (root.icon == "next") : NextIcon {
-        x: (parent.width - self.width) / 2;
-        y: (parent.height - self.height) / 2;
-        icon-color: root.icon-color;
-    }
-    if (root.icon == "play") : PlayIcon {
-        x: (parent.width - self.width) / 2 + 1px;
-        y: (parent.height - self.height) / 2;
-        icon-color: root.icon-color;
-    }
-    if (root.icon == "pause") : PauseIcon {
-        x: (parent.width - self.width) / 2;
-        y: (parent.height - self.height) / 2;
-        icon-color: root.icon-color;
     }
 
     touch := TouchArea {

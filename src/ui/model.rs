@@ -103,6 +103,13 @@ pub(crate) struct SearchCandidate {
     pub selected: bool,
 }
 
+/// 正在试听的搜索结果：`key` 对应结果行的标识，用来高亮行与切换停止/播放。
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub(crate) struct PreviewState {
+    pub key: String,
+    pub item: PlaybackItem,
+}
+
 impl SearchCandidate {
     /// 合集首行：只能展开/收起，不能直接当成一首歌添加。
     pub(crate) fn is_collection_header(&self) -> bool {

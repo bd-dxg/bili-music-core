@@ -45,6 +45,9 @@ pub(crate) struct PlaybackWorker {
     recovery_watch: Option<recovery::RecoveryWatch>,
     /// 输出流重建连续失败次数，仅用于节流日志。
     rebuild_failures: u32,
+    /// 试听槽：与队列分离的临时歌曲，播完或停止后仍保留，按播放键可重播；
+    /// 其他播放命令会清掉它。
+    preview: Option<PlaybackItem>,
 }
 
 impl PlaybackWorker {
@@ -68,6 +71,7 @@ impl PlaybackWorker {
             recovery_position: None,
             recovery_watch: None,
             rebuild_failures: 0,
+            preview: None,
         }
     }
 
@@ -125,6 +129,8 @@ impl PlaybackWorker {
             PlaybackCommand::QueueRemove { index } => self.remove_queue_item(index),
             PlaybackCommand::QueueMove { from, to } => self.move_queue_item(from, to),
             PlaybackCommand::QueueClear => self.clear_queue(),
+            PlaybackCommand::Preview { item } => self.play_preview(item),
+            PlaybackCommand::StopPreview => self.stop_preview(),
             PlaybackCommand::PlayIndex(index) => {
                 if self.queue.set_current(index) {
                     self.start_play(0, false);
@@ -166,7 +172,7 @@ impl PlaybackWorker {
     }
 
     fn start_play(&mut self, start_frame: u64, paused: bool) {
-        let Some(item) = self.queue.current().cloned() else {
+        let Some(item) = self.active_item().cloned() else {
             return;
         };
         self.recovery_position = None;
@@ -177,7 +183,11 @@ impl PlaybackWorker {
             return;
         };
         let prev_generation = engine.generation();
-        let source = self.provider.source_for(&item);
+        let source = if self.preview.is_some() {
+            self.provider.preview_source_for(&item)
+        } else {
+            self.provider.source_for(&item)
+        };
         engine.play(source, start_frame);
         if paused {
             engine.pause();
@@ -194,6 +204,26 @@ impl PlaybackWorker {
         } else {
             PlaybackStatus::Playing
         });
+        self.emit_queue();
+        self.emit_progress_now();
+    }
+
+    /// 当前出声（或停止后停留）的歌曲：试听优先，其次是队列当前曲。
+    pub(super) fn active_item(&self) -> Option<&PlaybackItem> {
+        self.preview.as_ref().or_else(|| self.queue.current())
+    }
+
+    fn play_preview(&mut self, item: PlaybackItem) {
+        self.preview = Some(item);
+        self.start_play(0, false);
+    }
+
+    fn stop_preview(&mut self) {
+        if self.preview.take().is_none() {
+            return;
+        }
+        self.stop_output();
+        self.set_status(PlaybackStatus::Stopped);
         self.emit_queue();
         self.emit_progress_now();
     }

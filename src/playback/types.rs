@@ -32,6 +32,8 @@ impl PlaybackStatus {
 pub struct QueueSnapshot {
     pub items: Vec<PlaybackItem>,
     pub current_index: Option<usize>,
+    /// 正在试听（或试听结束后停留）的临时歌曲：不属于队列，不进音乐库。
+    pub preview: Option<PlaybackItem>,
     pub status: PlaybackStatus,
     pub mode: PlayMode,
     pub volume: f32,
@@ -94,6 +96,11 @@ pub enum PlaybackCommand {
     },
     /// 清空队列并停止播放。
     QueueClear,
+    /// 试听一首不在队列里的歌：打断当前播放，结束后停留在试听歌曲；队列编辑不影响试听，
+    /// 其他播放命令会结束试听。
+    Preview { item: PlaybackItem },
+    /// 停止试听并回到队列当前歌曲的停止状态。
+    StopPreview,
     SetVolume(f32),
     SetMode(PlayMode),
     Stop,

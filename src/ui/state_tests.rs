@@ -79,6 +79,7 @@ fn playback_commands_and_events_drive_ui_state() {
     let queue = QueueSnapshot {
         items,
         current_index: Some(start_index),
+        preview: None,
         status: PlaybackStatus::Playing,
         mode: bili_music_core::queue::PlayMode::RepeatAll,
         volume: 0.7,
@@ -180,6 +181,7 @@ fn current_song_context_keeps_favorite_from_known_song() {
     state.handle_playback_event(PlaybackEvent::Queue(QueueSnapshot {
         items: vec![item],
         current_index: Some(0),
+        preview: None,
         status: PlaybackStatus::Playing,
         mode: bili_music_core::queue::PlayMode::RepeatAll,
         volume: 0.7,

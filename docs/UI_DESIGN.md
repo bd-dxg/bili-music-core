@@ -434,3 +434,33 @@ Slint 回调 → UiController/AppState → PlaybackCommand → PlaybackControlle
 
 - `cargo test` 全部通过（新增 `video_link_tests` 4 项：链接拼接与非法 BV 拒绝、`extra_json` 分 P 解析、搜索搜索结果/合集/分 P 链接、歌曲分 P 复原）；`cargo check --all-targets` 无 warning。
 - 界面点击跳转待用户实机验证。
+
+## 18. 搜索结果试听
+
+### 18.1 新增与调整的界面模块
+
+| 文件 | 职责 |
+| --- | --- |
+| `ui/components/search_result_row.slint` | 行尾（时长与「已添加」之间）常驻试听按钮：未试听显示播放图标，正在试听显示停止图标并高亮整行；合集首行不显示 |
+| `ui/components/controls.slint` | 拆为三个文件：`controls.slint` 保留 `HeartButton`（新增 `enabled`，禁用时置灰不可点）、`IconButton`、`FlatButton`、`SeekBar`；`icons.slint` 放播放控制矢量图标（新增 `StopIcon`）；`transport_button.slint` 放 `TransportButton`（新增 `stop` 图标，`accessible-name` 可从外部设置） |
+| `ui/components/bottom_player.slint` | 新增 `previewing`：标题旁显示「试听」标记，心形按钮置灰 |
+| `ui/components/{search_page,content_area,app_shell}.slint`、`ui/main.slint` | 逐层转发 `search-preview(key)` 回调与 `current-previewing` 属性 |
+| `ui/types.slint` | `SearchResultItem` 增加 `previewing` |
+| `src/playback/types.rs` | `PlaybackCommand::Preview` / `StopPreview`；`QueueSnapshot.preview` 回报当前试听项 |
+| `src/playback/worker*.rs` | 播放核心增加与队列分离的试听槽：试听优先于队列当前曲出声；播完停留在停止状态；播放队列、切歌、清空队列、停止会结束试听，队列编辑、音量、模式、暂停/继续、拖动进度不影响 |
+| `src/playback/backend.rs` | `SourceProvider::preview_source_for`：试听用不读不写缓存的流式音源 |
+| `src/ui/{model,state,search_dialog,playback_events,playback_state,render_models}.rs` | 发起/停止试听、跟踪试听项、屏蔽播放历史与播放会话保存、底栏与结果行状态 |
+
+### 18.2 交互与数据流
+
+- 点击试听打断当前播放并整首播放该视频；试听不进队列、不进音乐库，队列面板不显示试听歌曲。
+- 正在试听的行高亮，再点同一条停止，点其他行切换；已入库的行同样可试听。
+- 试听期间底栏显示试听歌曲并标「试听」，播放/暂停与进度条控制试听，心形置灰。
+- 试听播完或手动停止后停留在试听歌曲（停止状态），按播放键重播试听；要回原队列去队列面板点击。
+- 试听中做其他播放操作（音乐库双击播放、上一首/下一首、清空队列）直接结束试听并执行新操作。
+- 试听不记播放历史、不写启动恢复用的播放会话、不写音频缓存（也不读缓存）。
+
+### 18.3 验证状态
+
+- `cargo test` 全部通过（新增 `playback::tests_preview` 3 项、`ui::search_preview_tests` 3 项）；`cargo clippy --all-targets` 无 warning。
+- 界面效果与真实音频试听待用户实机验证。

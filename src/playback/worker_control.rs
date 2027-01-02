@@ -47,10 +47,11 @@ impl PlaybackWorker {
                 self.set_status(PlaybackStatus::Playing);
             }
             PlaybackStatus::Stopped | PlaybackStatus::Error => {
-                if self.queue.current().is_none() && !self.queue.is_empty() {
+                let queue_without_current = !self.queue.is_empty() && self.queue.current().is_none();
+                if self.preview.is_none() && queue_without_current {
                     self.queue.set_current(0);
                 }
-                if self.queue.current().is_some() && !self.retry_failed_recovery() {
+                if self.active_item().is_some() && !self.retry_failed_recovery() {
                     self.start_play(0, false);
                 }
             }
@@ -70,7 +71,7 @@ impl PlaybackWorker {
         if !secs.is_finite() || !self.status.is_active() {
             return;
         }
-        let Some(item) = self.queue.current().cloned() else {
+        let Some(item) = self.active_item().cloned() else {
             return;
         };
         let duration = item.duration.max(0) as f64;
