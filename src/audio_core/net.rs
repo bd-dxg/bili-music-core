@@ -38,6 +38,12 @@ fn valid_url(url: &str) -> bool {
     })
 }
 
+/// 每次请求都带 Range 头（首帧为 `bytes=0-`）：B 站境外 CDN 节点会拦截不带 Range 的整段 GET（回 403/567），
+/// 带上后境内境外节点都按标准 Range 语义返回整段或 206。
+fn range_header(offset: u64) -> String {
+    format!("bytes={offset}-")
+}
+
 #[allow(clippy::too_many_arguments)]
 async fn fetch_once(
     client: &reqwest::Client,
@@ -53,9 +59,7 @@ async fn fetch_once(
     for (name, value) in &audio.headers {
         request = request.header(name, value);
     }
-    if *offset > 0 {
-        request = request.header(reqwest::header::RANGE, format!("bytes={}-", *offset));
-    }
+    request = request.header(reqwest::header::RANGE, range_header(*offset));
     let response = match request.send().await {
         Ok(resp) => resp,
         Err(err) => {
@@ -291,5 +295,11 @@ mod tests {
         assert!(!valid_url("file:///C:/music.m4s"));
         assert!(!valid_url("https://user:pass@cdn.example.com/a.m4s"));
         assert!(!valid_url("not a url"));
+    }
+
+    #[test]
+    fn range_header_always_starts_at_offset() {
+        assert_eq!(range_header(0), "bytes=0-");
+        assert_eq!(range_header(4096), "bytes=4096-");
     }
 }

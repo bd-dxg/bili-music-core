@@ -13,7 +13,9 @@ pub(crate) fn friendly_error(err: &PlaybackError) -> String {
     match err {
         PlaybackError::Device(_) => "音频输出设备不可用，请检查系统音频设备".to_string(),
         PlaybackError::Http(401 | 403 | 404 | 410) => "播放地址已失效，请重试".to_string(),
-        PlaybackError::Http(code) => format!("音频请求失败（HTTP {code}），请稍后重试"),
+        PlaybackError::Http(code) => format!(
+            "音频请求失败（HTTP {code}），请稍后重试；持续失败请检查网络或代理"
+        ),
         PlaybackError::Network(_) => "网络连接中断，播放失败，请重试".to_string(),
         PlaybackError::Source(msg) => friendly_source(msg),
         PlaybackError::Unsupported(_) | PlaybackError::Decode(_) => {
