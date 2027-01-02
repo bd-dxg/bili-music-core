@@ -74,6 +74,16 @@ impl UiController {
         }
         {
             let ctrl = Rc::clone(self);
+            ui.on_search_preview(move |key| {
+                if let Some(ui) = ctrl.ui.upgrade() {
+                    let command =
+                        ctrl.with_state(|state| state.preview_search_result(key.as_str()));
+                    ctrl.apply_playback_command(&ui, command);
+                }
+            });
+        }
+        {
+            let ctrl = Rc::clone(self);
             ui.on_select_queue_song(move |song_id| {
                 if let Some(ui) = ctrl.ui.upgrade() {
                     let id = i64::from(song_id);

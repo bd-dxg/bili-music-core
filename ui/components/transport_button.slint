@@ -1,0 +1,54 @@
+// 播放控制按钮：按 icon 名称显示上一首/下一首/播放/暂停/停止图标，带无障碍语义。
+import { Theme } from "../theme.slint";
+import { PreviousIcon, NextIcon, PlayIcon, PauseIcon, StopIcon } from "icons.slint";
+
+export component TransportButton inherits Rectangle {
+    in property <string> icon: "play";
+    in property <bool> accent: false;
+    in property <length> button-size: 32px;
+    callback clicked();
+
+    property <color> icon-color: root.accent ? #ffffff : Theme.text-primary;
+    in property <string> accessible-name: root.icon == "previous" ? "上一首" : (root.icon == "next" ? "下一首" : (root.icon == "pause" ? "暂停" : (root.icon == "stop" ? "停止" : "播放")));
+    width: root.button-size;
+    height: root.button-size;
+    border-radius: 8px;
+    background: root.accent ? (touch.pressed ? Theme.accent-hover : (touch.has-hover ? Theme.accent-hover : Theme.accent)) : (touch.pressed ? Theme.bg-row-selected : (touch.has-hover ? Theme.bg-row-hover : #00000000));
+    accessible-role: button;
+    accessible-label: root.accessible-name;
+    accessible-action-default => {
+        root.clicked();
+    }
+
+    if (root.icon == "previous") : PreviousIcon {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        icon-color: root.icon-color;
+    }
+    if (root.icon == "next") : NextIcon {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        icon-color: root.icon-color;
+    }
+    if (root.icon == "play") : PlayIcon {
+        x: (parent.width - self.width) / 2 + 1px;
+        y: (parent.height - self.height) / 2;
+        icon-color: root.icon-color;
+    }
+    if (root.icon == "pause") : PauseIcon {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        icon-color: root.icon-color;
+    }
+    if (root.icon == "stop") : StopIcon {
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        icon-color: root.icon-color;
+    }
+
+    touch := TouchArea {
+        clicked => {
+            root.clicked();
+        }
+    }
+}

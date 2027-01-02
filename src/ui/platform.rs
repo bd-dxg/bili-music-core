@@ -50,7 +50,12 @@ impl AppState {
             .current_song
             .as_ref()
             .and_then(|song| self.cover_path(&song.cover));
-        if let Some(item) = self.playback_current_item() {
+        if let Some(item) = self
+            .preview
+            .as_ref()
+            .map(|preview| &preview.item)
+            .or_else(|| self.playback_current_item())
+        {
             return (item.title.clone(), item.artist.clone(), state, cover);
         }
         if let Some(song) = &self.current_song {

@@ -41,6 +41,7 @@ export component ContentArea inherits Rectangle {
     callback search-toggle-expand(string);
     callback search-confirm(int);
     callback open-search-video(string);
+    callback search-preview(string);
     callback bulk-clear();
     callback bulk-enqueue();
     callback bulk-play-next();
@@ -131,6 +132,9 @@ export component ContentArea inherits Rectangle {
             }
             open-video(key) => {
                 root.open-search-video(key);
+            }
+            preview(key) => {
+                root.search-preview(key);
             }
         }
 

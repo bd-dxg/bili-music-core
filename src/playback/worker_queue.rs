@@ -94,6 +94,11 @@ impl PlaybackWorker {
             return;
         }
         if was_current {
+            if self.preview.is_some() {
+                // 试听中移除队列当前曲：不动正在出声的试听，只刷新队列。
+                self.emit_queue();
+                return;
+            }
             if self.queue.current().is_none() {
                 self.session = None;
                 if let Some(engine) = self.engine.as_deref() {

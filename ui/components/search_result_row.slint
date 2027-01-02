@@ -1,6 +1,7 @@
 import { Theme } from "../theme.slint";
 import { SearchResultItem } from "../types.slint";
 import { CoverArt } from "cover_art.slint";
+import { TransportButton } from "transport_button.slint";
 
 // 搜索结果单行：普通歌曲、合集首行（带可旋转展开箭头与 [合集] 标签）、合集分 P 行。
 export component SearchResultRow inherits Rectangle {
@@ -8,10 +9,11 @@ export component SearchResultRow inherits Rectangle {
     callback clicked();
     callback expand-clicked();
     callback open-video();
+    callback preview-clicked();
 
     height: 58px;
     border-radius: 6px;
-    background: root.item.selected ? Theme.accent-soft : (row-touch.has-hover && !root.item.in_library ? Theme.bg-row-hover : #00000000);
+    background: (root.item.selected || root.item.previewing) ? Theme.accent-soft : (row-touch.has-hover && !root.item.in_library ? Theme.bg-row-hover : #00000000);
     accessible-role: checkbox;
     accessible-label: root.item.title + "，" + root.item.artist;
     accessible-action-default => {
@@ -147,6 +149,15 @@ export component SearchResultRow inherits Rectangle {
             color: Theme.text-secondary;
             font-size: 14px;
             vertical-alignment: center;
+        }
+        // 合集首行不是一首歌，不提供试听。
+        if (!root.item.is-collection) : TransportButton {
+            icon: root.item.previewing ? "stop" : "play";
+            accessible-name: root.item.previewing ? "停止试听" : "试听";
+            button-size: 28px;
+            clicked => {
+                root.preview-clicked();
+            }
         }
         if (root.item.in_library && !root.item.is-collection) : Text {
             text: "已添加";

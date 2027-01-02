@@ -1,6 +1,7 @@
 use bili_music_core::bilibili::VideoCard;
+use bili_music_core::playback::{PlaybackCommand, PlaybackItem};
 
-use crate::ui::model::{SearchCommand, SearchDialogState, WorkerCommand};
+use crate::ui::model::{PreviewState, SearchCommand, SearchDialogState, WorkerCommand};
 use crate::ui::state::AppState;
 
 impl AppState {
@@ -44,6 +45,61 @@ impl AppState {
             token,
             input: trimmed,
         }]
+    }
+
+    /// 试听搜索结果：正在试听同一首则停止，否则打断当前播放从这首开始；合集首行不能试听。
+    pub(crate) fn preview_search_result(&mut self, key: &str) -> Option<PlaybackCommand> {
+        if self.blocked_by_fatal() {
+            return None;
+        }
+        if self.preview.as_ref().is_some_and(|preview| preview.key == key) {
+            self.preview = None;
+            return Some(PlaybackCommand::StopPreview);
+        }
+        let dialog = self.search_dialog.as_ref()?;
+        if dialog.searching || dialog.submitting {
+            return None;
+        }
+        let (index, card) = dialog
+            .results
+            .iter()
+            .enumerate()
+            .find(|(_, candidate)| candidate.card.key() == key)
+            .filter(|(_, candidate)| !candidate.is_collection_header())
+            .map(|(index, candidate)| (index, candidate.card.clone()))?;
+        let item = PlaybackItem {
+            // 试听不在音乐库，没有歌曲 id；用 0 避免与任何真实歌曲关联。
+            song_id: 0,
+            bvid: card.bvid.clone(),
+            cid: card.cid,
+            title: card.title.clone(),
+            artist: card.artist.clone(),
+            duration: card.duration,
+            favorite: false,
+            accent: (index % 6) as i32,
+            cover: card.cover.clone(),
+        };
+        self.preview = Some(PreviewState {
+            key: key.to_string(),
+            item: item.clone(),
+        });
+        self.restored_playback = None;
+        self.suspend_resume_position = None;
+        Some(PlaybackCommand::Preview { item })
+    }
+
+    /// 按 BV 号与分 P 找回搜索结果的行标识，供播放核心回报的试听项对回结果行。
+    pub(crate) fn search_key_of(&self, bvid: &str, cid: i64) -> Option<String> {
+        self.search_dialog
+            .as_ref()?
+            .results
+            .iter()
+            .find(|candidate| {
+                !candidate.is_collection_header()
+                    && candidate.card.bvid == bvid
+                    && candidate.card.cid == cid
+            })
+            .map(|candidate| candidate.card.key())
     }
 
     pub(crate) fn toggle_search_result(&mut self, key: &str) {

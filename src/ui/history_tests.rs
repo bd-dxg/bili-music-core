@@ -167,6 +167,7 @@ fn playing_song_records_history_and_refreshes_history_view() {
             bili_music_core::playback::QueueSnapshot {
                 items: vec![item.clone()],
                 current_index: Some(0),
+                preview: None,
                 status: bili_music_core::playback::PlaybackStatus::Playing,
                 mode: bili_music_core::queue::PlayMode::RepeatAll,
                 volume: 0.7,

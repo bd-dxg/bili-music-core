@@ -1,0 +1,104 @@
+// 播放控制的矢量图标（18px 画布），供 TransportButton 等按钮组件使用。
+export component PreviousIcon inherits Rectangle {
+    in property <color> icon-color;
+    width: 18px;
+    height: 18px;
+    background: #00000000;
+
+    Rectangle {
+        x: 2px;
+        y: 3px;
+        width: 2px;
+        height: 12px;
+        border-radius: 1px;
+        background: root.icon-color;
+    }
+    Path {
+        x: 5px;
+        y: 3px;
+        width: 11px;
+        height: 12px;
+        commands: "M 11 0 L 0 6 L 11 12 Z";
+        fill: root.icon-color;
+    }
+}
+
+export component NextIcon inherits Rectangle {
+    in property <color> icon-color;
+    width: 18px;
+    height: 18px;
+    background: #00000000;
+
+    Path {
+        x: 2px;
+        y: 3px;
+        width: 11px;
+        height: 12px;
+        commands: "M 0 0 L 11 6 L 0 12 Z";
+        fill: root.icon-color;
+    }
+    Rectangle {
+        x: 14px;
+        y: 3px;
+        width: 2px;
+        height: 12px;
+        border-radius: 1px;
+        background: root.icon-color;
+    }
+}
+
+export component PlayIcon inherits Rectangle {
+    in property <color> icon-color;
+    width: 18px;
+    height: 18px;
+    background: #00000000;
+
+    Path {
+        x: 4px;
+        y: 3px;
+        width: 10px;
+        height: 12px;
+        commands: "M 0 0 L 10 6 L 0 12 Z";
+        fill: root.icon-color;
+    }
+}
+
+export component StopIcon inherits Rectangle {
+    in property <color> icon-color;
+    width: 18px;
+    height: 18px;
+    background: #00000000;
+
+    Rectangle {
+        x: 4px;
+        y: 4px;
+        width: 10px;
+        height: 10px;
+        border-radius: 1px;
+        background: root.icon-color;
+    }
+}
+
+export component PauseIcon inherits Rectangle {
+    in property <color> icon-color;
+    width: 18px;
+    height: 18px;
+    background: #00000000;
+
+    Rectangle {
+        x: 5px;
+        y: 3px;
+        width: 3px;
+        height: 12px;
+        border-radius: 1px;
+        background: root.icon-color;
+    }
+    Rectangle {
+        x: 10px;
+        y: 3px;
+        width: 3px;
+        height: 12px;
+        border-radius: 1px;
+        background: root.icon-color;
+    }
+}

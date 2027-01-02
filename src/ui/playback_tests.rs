@@ -39,6 +39,7 @@ fn playing_snapshot(harness: &Harness, current_index: usize) -> QueueSnapshot {
     QueueSnapshot {
         items: items(harness),
         current_index: Some(current_index),
+        preview: None,
         status: PlaybackStatus::Playing,
         mode: AudioPlayMode::RepeatAll,
         volume: 0.7,
@@ -66,6 +67,7 @@ fn play_queue_command_carries_bvid_cid_and_respects_selected_song() {
         .handle_playback_event(PlaybackEvent::Queue(QueueSnapshot {
             items,
             current_index: Some(start_index),
+            preview: None,
             status: PlaybackStatus::Playing,
             mode: AudioPlayMode::RepeatAll,
             volume: 0.7,

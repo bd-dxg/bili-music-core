@@ -76,6 +76,8 @@ mod queue_edit_tests;
 #[cfg(test)]
 mod search_add_tests;
 #[cfg(test)]
+mod search_preview_tests;
+#[cfg(test)]
 mod search_collection_tests;
 #[cfg(test)]
 mod search_request_tests;

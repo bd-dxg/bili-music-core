@@ -32,6 +32,8 @@ pub(crate) struct UiSnapshot {
     pub(crate) current_accent: i32,
     pub(crate) current_cover: slint::Image,
     pub(crate) current_favorite: bool,
+    /// 底栏当前显示的是试听歌曲（心形置灰、显示「试听」标记）。
+    pub(crate) current_previewing: bool,
     pub(crate) playing: bool,
     pub(crate) progress_ratio: f32,
     pub(crate) volume_ratio: f32,
@@ -172,6 +174,7 @@ pub(crate) fn snapshot(state: &AppState) -> UiSnapshot {
         current_accent,
         current_cover,
         current_favorite,
+        current_previewing: state.preview.is_some(),
         playing: state.playing,
         progress_ratio: state.progress,
         volume_ratio: state.volume,

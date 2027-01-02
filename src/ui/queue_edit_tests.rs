@@ -16,6 +16,7 @@ fn empty_queue_snapshot_clears_persisted_session() {
         .handle_playback_event(PlaybackEvent::Queue(QueueSnapshot {
             items: Vec::new(),
             current_index: None,
+            preview: None,
             status: bili_music_core::playback::PlaybackStatus::Stopped,
             mode: bili_music_core::queue::PlayMode::RepeatAll,
             volume: 0.7,

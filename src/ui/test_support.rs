@@ -152,6 +152,7 @@ pub(crate) fn set_platform_playing(harness: &mut Harness, current_index: usize) 
         .handle_playback_event(PlaybackEvent::Queue(QueueSnapshot {
             items,
             current_index: Some(current_index),
+            preview: None,
             status: PlaybackStatus::Playing,
             mode: AudioPlayMode::RepeatAll,
             volume: 0.7,
